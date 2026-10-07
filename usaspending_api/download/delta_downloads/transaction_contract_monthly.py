@@ -348,13 +348,15 @@ class ContractMixin:
             self.sf.col("initial_report_date"),
             self.sf.col("last_modified_date"),
         ]
-        # For DELTA downloads, insert correction indicator at the beginning
+        # For delta downloads, prepend the correction_delete_indicator column. If the record was previously created
+        # then we know it was updated and deserves a status of "C".
         if self.monthly_type == MonthlyType.DELTA:
-            correction_indicator = self.sf.when(
-                self.sf.col("transaction_delta_id").isNotNull(),
-                self.sf.lit("C")
-            ).otherwise(self.sf.lit(""))
-            cols.insert(0, correction_indicator.alias("correction_delete_indicator"))
+            correction_indicator = (
+                self.sf.when(self.sf.col("create_date") < self.sf.lit(self.filters.delta_start_date), self.sf.lit("C"))
+                .otherwise(self.sf.lit(""))
+                .alias("correction_delete_ind")
+            )
+            cols = [correction_indicator, *cols]
 
         return cols
 

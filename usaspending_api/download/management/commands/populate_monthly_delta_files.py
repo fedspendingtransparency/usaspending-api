@@ -91,7 +91,7 @@ class Command(BaseCommand):
         if award_type == "Contracts":
             source.queryset = source.queryset.annotate(
                 correction_delete_ind=Case(
-                    When(etl_update_date__lt=generate_since, then=Value("C")),
+                    When(create_date__lt=generate_since, then=Value("C")),
                     default=Value(""),
                     output_field=CharField(),
                 )

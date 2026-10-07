@@ -113,15 +113,13 @@ def test_all_agencies(monthly_download_delta_data, monkeypatch):
     )
     file_list = listdir("csv_downloads")
     assert f"FY(All)_All_Contracts_Delta_{TODAY}.zip" in file_list
-    os.remove(
-        os.path.normpath(f"csv_downloads/FY(All)_All_Contracts_Delta_{TODAY}.zip")
-    )
+    os.remove(os.path.normpath(f"csv_downloads/FY(All)_All_Contracts_Delta_{TODAY}.zip"))
 
 
 @pytest.mark.django_db(transaction=True)
 def test_specific_agency(monthly_download_delta_data, monkeypatch):
     contract_data = [
-        "",
+        "C",
         "1",
         "test1",
         "CONT_AWD_1_0_0",
@@ -417,9 +415,7 @@ def test_specific_agency(monthly_download_delta_data, monkeypatch):
         "",
         "",
         "",
-        f"{HOST}/award/CONT_AWD_1_0_0/"
-        if "localhost" in HOST
-        else f"https://{HOST}/award/CONT_AWD_1_0_0/",
+        f"{HOST}/award/CONT_AWD_1_0_0/" if "localhost" in HOST else f"https://{HOST}/award/CONT_AWD_1_0_0/",
         "",
         "2020-05-07 00:00:00+00",
     ]
@@ -431,9 +427,7 @@ def test_specific_agency(monthly_download_delta_data, monkeypatch):
     )
     file_list = listdir("csv_downloads")
     assert f"FY(All)_001_Contracts_Delta_{TODAY}.zip" in file_list
-    with zipfile.ZipFile(
-        os.path.normpath(f"csv_downloads/FY(All)_001_Contracts_Delta_{TODAY}.zip"), "r"
-    ) as zip_ref:
+    with zipfile.ZipFile(os.path.normpath(f"csv_downloads/FY(All)_001_Contracts_Delta_{TODAY}.zip"), "r") as zip_ref:
         zip_ref.extractall("csv_downloads")
         assert f"FY(All)_001_Contracts_Delta_{TODAY}_1.csv" in listdir("csv_downloads")
     with open(
@@ -445,9 +439,7 @@ def test_specific_agency(monthly_download_delta_data, monkeypatch):
         for row in csv_reader:
             if row_count == 0:
                 # 63 is the character limit for column names
-                expected_row = [
-                    s[:63] for s in query_paths["transaction_search"]["d1"].keys()
-                ]
+                expected_row = [s[:63] for s in query_paths["transaction_search"]["d1"].keys()]
                 # These cols are prepended during file processing
                 expected_row = ["correction_delete_ind", "agency_id"] + expected_row
                 assert row == expected_row
@@ -455,12 +447,8 @@ def test_specific_agency(monthly_download_delta_data, monkeypatch):
                 assert row == contract_data
             row_count += 1
     assert row_count == 2
-    os.remove(
-        os.path.normpath(f"csv_downloads/FY(All)_001_Contracts_Delta_{TODAY}.zip")
-    )
-    os.remove(
-        os.path.normpath(f"csv_downloads/FY(All)_001_Contracts_Delta_{TODAY}_1.csv")
-    )
+    os.remove(os.path.normpath(f"csv_downloads/FY(All)_001_Contracts_Delta_{TODAY}.zip"))
+    os.remove(os.path.normpath(f"csv_downloads/FY(All)_001_Contracts_Delta_{TODAY}_1.csv"))
 
 
 @pytest.mark.django_db(transaction=True)
@@ -512,9 +500,7 @@ def test_award_types(client, monthly_download_delta_data, monkeypatch):
         awarding_toptier_agency_name="Test_Agency",
         awarding_subtier_agency_name="Test_Agency",
     )
-    baker.make(
-        "awards.TransactionDelta", transaction_id=2, created_at=datetime.datetime.now()
-    )
+    baker.make("awards.TransactionDelta", transaction_id=2, created_at=datetime.datetime.now())
     call_command(
         "populate_monthly_delta_files",
         "--agencies=1",
@@ -524,6 +510,4 @@ def test_award_types(client, monthly_download_delta_data, monkeypatch):
     )
     file_list = listdir("csv_downloads")
     assert f"FY(All)_001_Assistance_Delta_{TODAY}.zip" in file_list
-    os.remove(
-        os.path.normpath(f"csv_downloads/FY(All)_001_Assistance_Delta_{TODAY}.zip")
-    )
+    os.remove(os.path.normpath(f"csv_downloads/FY(All)_001_Assistance_Delta_{TODAY}.zip"))

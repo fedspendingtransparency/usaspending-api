@@ -5,7 +5,7 @@ import re
 from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import boto3
 from django.core.management import BaseCommand, CommandParser
@@ -114,16 +114,6 @@ class Command(BaseCommand):
             help="Specific award categories",
         )
         parser.add_argument(
-            "-fy",
-            "--fiscal-years",
-            dest="fiscal_years",
-            nargs="+",
-            default=self.fiscal_year_choices,
-            choices=self.fiscal_year_choices,
-            type=int,
-            help="Specific fiscal years",
-        )
-        parser.add_argument(
             "-e",
             "--empty-files",
             dest="empty_files",
@@ -168,21 +158,47 @@ class Command(BaseCommand):
             help="Location where downloads will be stored",
         )
         parser.add_argument(
+            "-ad",
+            "--as-of-date",
+            dest="as_of_date",
+            type=str,
+            default=None,
+            help=(
+                "Overwrite the dynamically generated 'as_of_date' used in the download file name. Requires a format "
+                "of yyyyMMdd (e.g., 20260930). If not provided a default of the date the job started is used across "
+                "all files generated."
+            ),
+        )
+
+        full_group = parser.add_argument_group(
+            title="full", description=f"Options that are only valid for the '{MonthlyType.FULL.value}' monthly type"
+        )
+        full_group.add_argument(
+            "-fy",
+            "--fiscal-years",
+            dest="fiscal_years",
+            nargs="+",
+            default=None,  # Default value is handled during validation
+            choices=self.fiscal_year_choices,
+            type=int,
+            help="Specific fiscal years; defaults to all fiscal years",
+        )
+
+        delta_group = parser.add_argument_group(
+            title="delta", description=f"Options that are only valid for the '{MonthlyType.DELTA.value}' monthly type"
+        )
+        delta_group.add_argument(
             "-d",
             "--delta-start-date",
             dest="delta_start_date",
             default=None,
             type=str,
-            help="Start date for delta downloads (YYYY-MM-DD). Required for --monthly-type=delta",
+            help=f"Start date for delta downloads (YYYY-MM-DD); required for '{MonthlyType.DELTA.value}' monthly type",
         )
 
     def handle(self, *args, **options) -> None:
-        validated_options = self.validate_agency_options(options)
+        validated_options = self.validate_options(options)
         self.verbosity = validated_options["verbosity"]
-
-        if validated_options["monthly_type"] == MonthlyType.DELTA.value:
-            if not validated_options.get("delta_start_date"):
-                raise ValueError("--delta-start-date is required when using --monthly-type=delta")
 
         # This is the setting used by current download process(es). We override with monthly download bucket name
         # to provide more shared functionality between downloads.
@@ -199,7 +215,7 @@ class Command(BaseCommand):
             category: self.get_empty_dataframe(category) for category in validated_options["empty_files"]
         }
 
-        current_date = datetime.strftime(datetime.today(), "%Y%m%d")
+        current_date = validated_options["as_of_date"] or datetime.strftime(datetime.today(), "%Y%m%d")
         download_prefixes_to_skip = (
             [] if validated_options["overwrite"] else self.get_existing_download_file_prefixes(current_date)
         )
@@ -210,7 +226,7 @@ class Command(BaseCommand):
             validated_options["agencies"],
             validated_options["fiscal_years"],
             validated_options["award_categories"],
-            validated_options.get("delta_start_date"),
+            validated_options["delta_start_date"],
         )
 
         download_status = {"success": [], "failed": []}
@@ -221,6 +237,11 @@ class Command(BaseCommand):
                 max_workers=validated_options["num_threads"]
             ) as generate_download_executor,
         ):
+            # There is the possibility that generating the Spark downloads inside of threads may introduce a race
+            # condition that fails randomly. This should be monitored, but the benefits of a threaded approach
+            # outweigh the changes needed if it occurs. If the race condition does show and proves to be problem then
+            # this should set "max_workers=1" in the thread pool above and move more into the finalizing of the
+            # download.
             generate_download_futures = [
                 DownloadFuture(
                     download=download,
@@ -231,7 +252,9 @@ class Command(BaseCommand):
 
             # This is left at the default to ensure number of workers are appropriate to the Spark Driver's resources.
             # These steps will be almost entirely Python processes that cannot be handed off to the Spark Executors.
-            with concurrent.futures.ThreadPoolExecutor() as finalize_download_executor:
+            with concurrent.futures.ThreadPoolExecutor(
+                max_workers=validated_options["num_threads"]
+            ) as finalize_download_executor:
                 finalize_download_futures = {
                     finalize_download_executor.submit(self.finalize_download, index, download, future): download
                     for index, (download, future) in enumerate(
@@ -266,8 +289,7 @@ class Command(BaseCommand):
         if spark_created_by_command:
             self.spark.stop()
 
-    def validate_agency_options(self, options: dict) -> dict:
-        result = deepcopy(options)
+    def validate_agency_options(self, options: dict[str, Any]) -> None:
         if options["all_agencies"] and len(options["agencies"]) > 0:
             raise ValueError("Only one of the following arguments is allowed: '--all-agencies' or '--agencies'")
 
@@ -275,13 +297,32 @@ class Command(BaseCommand):
             raise ValueError("One of the following arguments is required: '--all-agencies' or '--agencies'")
 
         if options["all_agencies"]:
-            result["agencies"] = [*self.toptier_to_abbreviation_lookup.keys()]
+            options["agencies"] = [*self.toptier_to_abbreviation_lookup.keys()]
         else:
-            result["agencies"] = [
+            options["agencies"] = [
                 val if val in self.toptier_to_abbreviation_lookup.keys() else self.abbreviation_to_toptier_lookup[val]
-                for val in result["agencies"]
+                for val in options["agencies"]
             ]
 
+    def validate_options(self, options: dict[str, Any]) -> dict[str, Any]:
+        """
+        This validates the usage of the options, not the actual content.
+        The content is validated by Pydantic within the filter classes themselves.
+        """
+        result = deepcopy(options)
+        self.validate_agency_options(result)
+
+        match result["monthly_type"]:
+            case MonthlyType.DELTA:
+                if result["delta_start_date"] is None:
+                    raise ValueError(f"--delta-start-date is required for '{MonthlyType.DELTA.value}' monthly type")
+                if result["fiscal_years"] is not None:
+                    raise ValueError(f"--fiscal-years is not supported for '{MonthlyType.DELTA.value}' monthly type")
+            case MonthlyType.FULL:
+                if result.get("fiscal_years") is None:
+                    # This is handled outside the "default" value in argparse so delta logic can correct user input
+                    # if fiscal_years is provided
+                    result["fiscal_years"] = self.fiscal_year_choices
         return result
 
     def get_downloads_to_process(
@@ -423,7 +464,7 @@ class Command(BaseCommand):
     @staticmethod
     def thread_log_message(index: int, message: str) -> str:
         """Convenience method to consistently format logs across threads"""
-        return f"Thread #{index:03d} -- {message}"
+        return f"Thread #{index:04d} -- {message}"
 
     def get_empty_dataframe(self, category: AwardCategory) -> DataFrame:
         """

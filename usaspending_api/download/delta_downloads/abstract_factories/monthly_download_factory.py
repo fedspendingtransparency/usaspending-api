@@ -55,36 +55,11 @@ class AbstractMonthlyDownloadFactory(ABC):
 
         return result_filters
 
-    def get_delta_filters(self) -> Column | DuckDBSparkColumn:
-        """
-        Build filters specific to DELTA downloads.
-        Returns records that have been modified since delta_start_date.
-        """
-        if not self.filters.delta_start_date:
-            raise ValueError("delta_start_date is required for DELTA downloads")
-
-        # Convert YYYY-MM-DD to date type for comparison
-        delta_date = self.sf.to_date(self.sf.lit(self.filters.delta_start_date), "yyyy-MM-dd")
-
-        # Get records modified since delta_start_date
-        # Records are considered "delta" if:
-        # 1. They were updated/created after the delta_start_date (etl_update_date >= delta_start_date)
-        # 2. OR they are marked as corrections in the TransactionDelta table
-        delta_filters = (
-                                self.sf.col("etl_update_date") >= delta_date
-                        ) | (
-                            self.sf.col("transaction_delta_id").isNotNull()
-                        )
-
-        return delta_filters
+    @abstractmethod
+    def _create_delta_download(self) -> MonthlyDownload: ...
 
     @abstractmethod
-    def _create_delta_download(self) -> MonthlyDownload:
-        ...
-
-    @abstractmethod
-    def _create_full_download(self) -> MonthlyDownload:
-        ...
+    def _create_full_download(self) -> MonthlyDownload: ...
 
     def get_download(self, monthly_type: MonthlyType) -> MonthlyDownload:
         match monthly_type:

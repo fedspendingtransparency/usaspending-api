@@ -233,6 +233,8 @@ class TransactionDownload:
             # Dates
             self.transaction_search.action_date,
             sf.year(self.transaction_search.fiscal_action_date).alias("action_date_fiscal_year"),
+            self.transaction_search.create_date,
+            self.transaction_search.etl_update_date,
             self.transaction_search.initial_report_date,
             self.transaction_search.last_modified_date,
             self.transaction_search.period_of_performance_current_end_date,

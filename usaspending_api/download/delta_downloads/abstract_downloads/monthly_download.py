@@ -7,10 +7,13 @@ from pyspark.sql import DataFrame
 from usaspending_api.download.delta_downloads.abstract_downloads.base_download import (
     AbstractDownload,
 )
+from usaspending_api.download.delta_downloads.filters.monthly_download_filters import MonthlyDownloadFilters
 from usaspending_api.download.delta_downloads.helpers.enums import AwardCategory, MonthlyType
 
 
 class AbstractMonthlyDownload(AbstractDownload):
+    filters: MonthlyDownloadFilters
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -25,17 +28,15 @@ class AbstractMonthlyDownload(AbstractDownload):
         self._add_category_filter()
 
         if self.monthly_type == MonthlyType.DELTA:
-            self._add_delta_filters()
+            self._add_delta_filter()
 
     @property
     @abstractmethod
-    def category(self) -> AwardCategory:
-        ...
+    def category(self) -> AwardCategory: ...
 
     @property
     @abstractmethod
-    def monthly_type(self) -> MonthlyType:
-        ...
+    def monthly_type(self) -> MonthlyType: ...
 
     @property
     def download_table(self) -> DataFrame | DuckDBSparkDataFrame:
@@ -43,9 +44,7 @@ class AbstractMonthlyDownload(AbstractDownload):
 
     @property
     def file_name_prefix(self) -> str:
-        agency = (
-                self.filters.awarding_toptier_agency_code or "All"
-        )
+        agency = self.filters.awarding_toptier_agency_code or "All"
         category = self.category.title
         monthly_type = self.monthly_type.title
         year = self.filters.fiscal_year or "(All)"
@@ -56,12 +55,16 @@ class AbstractMonthlyDownload(AbstractDownload):
         match self.monthly_type:
             case MonthlyType.DELTA:
                 if self.filters.fiscal_year is not None:
-                    raise ValueError("'fiscal_year' is not supported for monthly_type of 'DELTA'")
+                    raise ValueError(f"'fiscal_year' is not supported for monthly_type of '{MonthlyType.DELTA.value}'")
                 if self.filters.delta_start_date is None:
-                    raise ValueError("'delta_start_date' is required for monthly_type of 'DELTA'")
+                    raise ValueError(f"'delta_start_date' is required for monthly_type of '{MonthlyType.DELTA.value}'")
             case MonthlyType.FULL:
                 if self.filters.fiscal_year is None:
-                    raise ValueError("'fiscal_year' is required for monthly_type of 'FULL'")
+                    raise ValueError(f"'fiscal_year' is required for monthly_type of '{MonthlyType.FULL.value}'")
+                if self.filters.delta_start_date is not None:
+                    raise ValueError(
+                        f"'delta_start_date' is not supported for monthly_type of '{MonthlyType.FULL.value}'"
+                    )
 
     def _add_category_filter(self) -> None:
         match self.category:
@@ -74,24 +77,17 @@ class AbstractMonthlyDownload(AbstractDownload):
 
         self._dynamic_filters &= category_filter
 
-    def _add_delta_filters(self) -> None:
+    def _add_delta_filter(self) -> None:
         """
         Add delta-specific filters to limit results to only changed records.
         This is called only for DELTA downloads.
         """
-        if not self.filters.delta_start_date:
-            raise ValueError("delta_start_date is required for DELTA downloads")
-
         # Convert YYYY-MM-DD to date type for comparison
         delta_date = self.sf.to_date(self.sf.lit(self.filters.delta_start_date), "yyyy-MM-dd")
 
         # Filter for records modified since delta_start_date
         # This includes new records, updated records, and corrections
-        delta_filter = (
-                               self.sf.col("etl_update_date") >= delta_date
-                       ) | (
-                           self.sf.col("transaction_delta_id").isNotNull()
-                       )
+        delta_filter = self.sf.col("etl_update_date") >= delta_date
 
         self._dynamic_filters &= delta_filter
 

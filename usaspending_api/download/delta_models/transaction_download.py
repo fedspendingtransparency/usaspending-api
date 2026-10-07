@@ -38,6 +38,8 @@ _common_schema = StructType(
         # Dates
         StructField("action_date", DateType()),
         StructField("action_date_fiscal_year", IntegerType()),
+        StructField("create_date", TimestampType()),
+        StructField("etl_update_date", TimestampType()),
         StructField("initial_report_date", TimestampType()),
         StructField("last_modified_date", TimestampType()),
         StructField("period_of_performance_current_end_date", DateType()),

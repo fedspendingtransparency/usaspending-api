@@ -12,7 +12,7 @@ class MonthlyDownloadFilters(BaseModel):
     fiscal_year: int | None = None
     delta_start_date: str | None = None
 
-    @field_validator("as_of_date", mode='before')
+    @field_validator("as_of_date", mode="before")
     @classmethod
     def validate_as_of_date_and_set_default(cls, value: Any) -> str:
         if isinstance(value, str):
@@ -30,7 +30,7 @@ class MonthlyDownloadFilters(BaseModel):
             raise ValueError(f"Received unsupported type of '{type(value)}'; expected 'str'")
         return value
 
-    @field_validator("delta_start_date", mode='before')
+    @field_validator("delta_start_date")
     @classmethod
     def validate_delta_start_date(cls, value: Any) -> Optional[str]:
         """Validate delta_start_date format: YYYY-MM-DD"""
