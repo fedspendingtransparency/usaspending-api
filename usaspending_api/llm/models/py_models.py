@@ -608,7 +608,7 @@ SetAsideCode = Literal[
 ]
 
 ExtentCompetedCode = Literal[
-    "Full and Open Competition",
+    "A",
     "B",
     "C",
     "D",
