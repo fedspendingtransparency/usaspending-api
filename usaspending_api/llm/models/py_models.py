@@ -346,12 +346,14 @@ class PscCodeLists(CodeLists):
 
         code_pattern = re.compile(r"[A-Z0-9]{1,4}")
         return [
-            build_psc_path(path[-1])
-            if isinstance(path, list)
-            and len(path) > 1
-            and all(isinstance(segment, str) for segment in path)
-            and code_pattern.fullmatch(path[-1])
-            else path
+            (
+                build_psc_path(path[-1])
+                if isinstance(path, list)
+                and len(path) > 1
+                and all(isinstance(segment, str) for segment in path)
+                and code_pattern.fullmatch(path[-1])
+                else path
+            )
             for path in paths
         ]
 
@@ -605,7 +607,7 @@ SetAsideCode = Literal[
 ]
 
 ExtentCompetedCode = Literal[
-    "A",
+    "Full and Open Competition",
     "B",
     "C",
     "D",
@@ -1300,7 +1302,6 @@ class QueryReviewDecision(BaseModel):
     """The structured decision the model submits; also used as the tool input schema."""
 
     verdict: QueryReviewVerdict = Field(
-        ...,
         description=(
             "answerable: filters can be built from the query as written. "
             "answerable_after_rephrase: filters can be built only after the query is reworded. "

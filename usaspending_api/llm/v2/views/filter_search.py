@@ -48,7 +48,7 @@ def _stream_response(event_source: AsyncGenerator[str, None]) -> StreamingHttpRe
     return response
 
 
-BLOCKED_MESSAGE = "Smart Assist can't answer that, please try a different search."
+BLOCKED_MESSAGE = "Smart Assist can’t help with that, please try a different search."
 ERROR_MESSAGE = "An error has occurred."
 REVIEW_START_MESSAGE = "Reviewing your search"
 REVIEW_COMPLETE_MESSAGE = "Review complete."

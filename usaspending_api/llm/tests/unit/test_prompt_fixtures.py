@@ -1,11 +1,11 @@
 """Guidance that cannot be checked without a model call is pinned here, so that editing a prompt does not silently
 drop it. The behavior itself is covered by the eval cases."""
 
-from pathlib import Path
+from django.conf import settings
 
 import yaml
 
-FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+FIXTURES = settings.APP_DIR / "llm" / "fixtures"
 
 
 def _prompt_text(name: str) -> str:

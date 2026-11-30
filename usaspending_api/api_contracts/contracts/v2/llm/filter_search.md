@@ -5,7 +5,7 @@ HOST: https://api.usaspending.gov
 
 This endpoint provides a streaming response for LLM-powered search operations with advanced filtering capabilities. The response is delivered as a series of JSON chunks, allowing real-time updates on search progress, tool execution, and results.
 
-Every request starts with a query review. The review decides whether the question can be turned into search filters, and runs automatically. No approval is needed from the user:
+Every request starts with a query review. The review decides whether the question can be turned into search filters, and runs automatically.
 
 - **Approved:** the search runs on the query as written.
 - **Approved with rephrase:** the search runs on a reworded query. The reworded query is reported in the `search_start` event.
@@ -49,7 +49,7 @@ This endpoint accepts a natural language query and returns a streaming response 
         + `type` (required, enum[string])
             The type of event in the streaming response.
             + Members
-                + `tool_start` - A step or tool has started. The first one is the query review ("Reviewing your search").
+                + `tool_start` - A step or tool has started. The first one is the query review ("Checking your question").
                 + `tool_complete` - A step or tool has finished.
                 + `tool_error` - A tool failed. The search continues.
                 + `search_start` - The search has begun. `message` states the query being searched. `result` holds the original and searched queries.
@@ -102,7 +102,7 @@ Requests are checked by an Amazon Bedrock Guardrail before anything else runs, a
 
 If the request is rejected by the Guardrail, the stream contains a single `search_blocked` event. The `message` is always the same and does not say what was matched.
 
-        {"type": "search_blocked", "message": "Smart Assist can't answer that, please try a different search."}
+        {"type": "search_blocked", "message": "Smart Assist can’t help with that, please try a different search."}
 
 If the Guardrail is unavailable or misconfigured, the stream contains a single `search_error` event.
 

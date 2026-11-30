@@ -24,7 +24,7 @@ async def open_query_review(
     """
     Start a query review for ``query``: join or create its Smart Assist search and open the review's session.
 
-    Shared by the query-review endpoint and the eval framework, so both run the same setup. The caller runs
+    Shared by the filter-search endpoint and the eval framework, so both run the same setup. The caller runs
     ``evaluate`` and then finishes the session (see ``session_logging.finish_session``).
     """
     if search is None:
