@@ -2,6 +2,7 @@ import html
 import re
 from abc import ABC, abstractmethod
 from datetime import date
+from enum import StrEnum, auto
 from functools import cached_property
 from typing import Annotated, Any, Callable, Literal, get_args
 
@@ -1295,7 +1296,10 @@ class FilterSearchEvent(BaseModel):
     result: Any = None
 
 
-QueryReviewVerdict = Literal["answerable", "answerable_after_rephrase", "out_of_scope"]
+class QueryReviewVerdict(StrEnum):
+    ANSWERABLE = auto()
+    ANSWERABLE_AFTER_REPHRASE = auto()
+    OUT_OF_SCOPE = auto()
 
 
 class QueryReviewDecision(BaseModel):

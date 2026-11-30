@@ -1,9 +1,8 @@
 """Guidance that cannot be checked without a model call is pinned here, so that editing a prompt does not silently
 drop it. The behavior itself is covered by the eval cases."""
 
-from django.conf import settings
-
 import yaml
+from django.conf import settings
 
 FIXTURES = settings.APP_DIR / "llm" / "fixtures"
 

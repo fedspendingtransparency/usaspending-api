@@ -8,7 +8,7 @@ from usaspending_api.common.helpers.aws_helpers import (
 )
 from usaspending_api.llm.assistants.filter_search import FilterSearchAssistant
 from usaspending_api.llm.models.db_models import Assistant, Message, Session, SmartAssistSearch
-from usaspending_api.llm.models.py_models import QueryReviewDecision, QueryReviewOutput
+from usaspending_api.llm.models.py_models import QueryReviewDecision, QueryReviewOutput, QueryReviewVerdict
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +98,7 @@ class QueryReview:
 
     @classmethod
     def _answerable(cls, search_id: str | None) -> QueryReviewOutput:
-        return QueryReviewOutput(verdict="answerable", search_id=search_id)
+        return QueryReviewOutput(verdict=QueryReviewVerdict.ANSWERABLE, search_id=search_id)
 
     @classmethod
     def build_output(cls, decision: QueryReviewDecision, search_id: str | None) -> QueryReviewOutput:
@@ -106,16 +106,16 @@ class QueryReview:
         output = cls._answerable(search_id)
         rewritten = (decision.rewritten_query or "").strip()
         # A rewrite verdict with nothing to approve is not actionable; let the search proceed as typed.
-        if decision.verdict == "answerable_after_rephrase" and rewritten:
+        if decision.verdict == QueryReviewVerdict.ANSWERABLE_AFTER_REPHRASE and rewritten:
             output = QueryReviewOutput(
-                verdict="answerable_after_rephrase",
+                verdict=QueryReviewVerdict.ANSWERABLE_AFTER_REPHRASE,
                 message=decision.message,
                 rewritten_query=rewritten,
                 search_id=search_id,
             )
-        elif decision.verdict == "out_of_scope":
+        elif decision.verdict == QueryReviewVerdict.OUT_OF_SCOPE:
             output = QueryReviewOutput(
-                verdict="out_of_scope",
+                verdict=QueryReviewVerdict.OUT_OF_SCOPE,
                 message=decision.message.strip() or DEFAULT_OUT_OF_SCOPE_MESSAGE,
                 search_id=search_id,
             )
