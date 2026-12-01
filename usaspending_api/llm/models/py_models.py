@@ -540,8 +540,7 @@ def _format_defc_description(rows: tuple[dict, ...]) -> str:
     lines = [
         "Disaster/Emergency Fund Codes (DEFC) filter. Select DEFCs by label, not by code. Only COVID-19 and "
         "Infrastructure DEFCs are supported (matching what the Advanced Search page allows). A group label selects "
-        "every DEFC in the group; use an individual label for a specific DEFC. The codes in brackets are context "
-        "only; do not send them.",
+        "every DEFC in the group; use an individual label for a specific DEFC. The codes in brackets are context only.",
     ]
     for group_name in DEFC_GROUPS:
         group_rows = [row for row in rows if row["group_name"] == group_name]
@@ -563,8 +562,8 @@ async def abuild_defc_description() -> str:
 
 
 def _resolve_defc_values(value: Any, info: ValidationInfo) -> Any:
-    """Convert DEFC labels to codes. Raw codes are only accepted outside of llm input, where they are passed on
-    (upper cased) for execute_filter's existing DB check."""
+    """Convert DEFC labels to codes. Raw codes are only accepted outside llm input, where they are passed on
+    (upper-cased) for execute_filter's existing DB check."""
     if not isinstance(value, list) or not value:
         return value
     labels_only = _labels_only(info)
@@ -695,7 +694,7 @@ ExtentCompetedCode = Literal[
 PRICING_TYPE_CODES = tuple(code for code in gsdm_maps["type_of_contract_pricing_map"] if code != "_DEFAULT")
 PricingTypeCode = Literal[PRICING_TYPE_CODES]
 
-# DEV-16859: the llm picks these labels (same names the frontend and API show) and they are converted to codes.
+# The llm picks these labels (same names the frontend and API show) and they are converted to codes.
 SET_ASIDE_CODES_BY_LABEL = {gsdm_maps["type_set_aside_map"][code]: [code] for code in get_args(SetAsideCode)}
 EXTENT_COMPETED_CODES_BY_LABEL = {
     gsdm_maps["extent_competed_map"][code]: [code] for code in get_args(ExtentCompetedCode)
