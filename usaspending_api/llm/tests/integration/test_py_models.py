@@ -706,23 +706,28 @@ class TestTimePeriodFY:
 
 
 class TestSetAside:
-    def test_valid_codes_accepted(self):
+    """Label/code conversion and rejection for every converted filter lives in test_label_filters.py."""
+
+    def test_persisted_codes_accepted(self):
         assert Filters(setAside=["BI", "IEE", "ISBEE"]).setAside == ["BI", "IEE", "ISBEE"]
 
-    def test_invalid_code_error_names_the_valid_codes(self):
+    def test_labels_accepted_and_persisted_as_codes(self):
+        assert Filters(setAside=["Buy Indian", "indian economic enterprise"]).setAside == ["BI", "IEE"]
+
+    def test_invalid_value_error_names_the_valid_labels(self):
         with pytest.raises(ValidationError) as exc_info:
             Filters(setAside=["NOT_A_CODE"])
 
         message = str(exc_info.value)
-        assert "Invalid setAside code(s): ['NOT_A_CODE']" in message
-        assert "BI = Buy Indian" in message
-        assert "ISBEE = Indian Small Business Economic Enterprise" in message
+        assert "Invalid setAside value(s): ['NOT_A_CODE']" in message
+        assert "'Buy Indian'" in message
+        assert "'Indian Small Business Economic Enterprise'" in message
 
     def test_recipient_type_value_points_to_recipient_type(self):
         with pytest.raises(ValidationError) as exc_info:
             Filters(setAside=["native_american_owned_business"])
 
-        assert "are recipientType values, not set-aside codes" in str(exc_info.value)
+        assert "are recipientType values, not set-asides" in str(exc_info.value)
 
 
 class TestAwardType:
