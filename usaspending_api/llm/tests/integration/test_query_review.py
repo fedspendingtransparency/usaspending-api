@@ -9,6 +9,7 @@ from usaspending_api.llm.assistants.query_review import (
 )
 from usaspending_api.llm.models.db_models import Assistant, Session
 from usaspending_api.llm.models.py_models import QueryReviewDecision
+from usaspending_api.llm.tools.submit_query_decision import submit_query_decision_tool
 
 SEARCH_ID = "22222222-2222-2222-2222-222222222222"
 
@@ -41,7 +42,9 @@ def mock_bedrock_client():
 def _bedrock_response(decision: dict | None) -> dict:
     content = [{"text": "ok"}]
     if decision is not None:
-        content = [{"toolUse": {"toolUseId": "t1", "name": QueryReview.TOOL_NAME, "input": decision}}]
+        content = [
+            {"toolUse": {"toolUseId": "t1", "name": submit_query_decision_tool.description.name, "input": decision}}
+        ]
     return {
         "output": {"message": {"role": "assistant", "content": content}},
         "usage": {"inputTokens": 10, "outputTokens": 5},
@@ -123,4 +126,4 @@ async def test_throttling_is_retried(mock_assistant, mock_session, mock_bedrock_
 
 def test_decision_tool_is_forced(mock_assistant, mock_session):
     tool_config = QueryReview(mock_assistant, mock_session).tool_config
-    assert tool_config["toolChoice"] == {"tool": {"name": QueryReview.TOOL_NAME}}
+    assert tool_config["toolChoice"] == {"tool": {"name": submit_query_decision_tool.description.name}}

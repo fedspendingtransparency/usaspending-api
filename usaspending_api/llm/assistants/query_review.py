@@ -9,6 +9,7 @@ from usaspending_api.common.helpers.aws_helpers import (
 from usaspending_api.llm.assistants.filter_search import FilterSearchAssistant
 from usaspending_api.llm.models.db_models import Assistant, Message, Session, SmartAssistSearch
 from usaspending_api.llm.models.py_models import QueryReviewDecision, QueryReviewOutput, QueryReviewVerdict
+from usaspending_api.llm.tools.submit_query_decision import submit_query_decision_tool
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,7 @@ async def open_query_review(
         search=search,
         ai_model=assistant_config.ai_model,
         assistant=assistant_config,
-        tools=[QueryReview.TOOL_NAME],
+        tools=[submit_query_decision_tool.description.name],
         system_prompt=assistant_config.system_prompt,
     )
     return QueryReview(assistant=assistant_config, session=session)
@@ -46,7 +47,6 @@ class QueryReview:
     This is a single model call that submits a structured decision through one tool. It does not use the lookup tools.
     """
 
-    TOOL_NAME = "submit_query_decision"
     DEFAULT_SYSTEM_MESSAGE = (
         "You decide whether a user's query can be turned into filters for searching USAspending award data."
     )
@@ -68,17 +68,10 @@ class QueryReview:
 
     @property
     def tool_config(self) -> dict[str, Any]:
+        spec = submit_query_decision_tool.description.model_dump()
         return {
-            "tools": [
-                {
-                    "toolSpec": {
-                        "name": self.TOOL_NAME,
-                        "description": "Submit the decision about whether and how the query can be searched.",
-                        "inputSchema": {"json": QueryReviewDecision.model_json_schema()},
-                    }
-                }
-            ],
-            "toolChoice": {"tool": {"name": self.TOOL_NAME}},
+            "tools": [{"toolSpec": {"inputSchema": {"json": spec.pop("input_schema")}, **spec}}],
+            "toolChoice": {"tool": {"name": submit_query_decision_tool.description.name}},
         }
 
     @retry_on_throttling
@@ -144,7 +137,7 @@ class QueryReview:
             (
                 block["toolUse"]["input"]
                 for block in output_message["content"]
-                if "toolUse" in block and block["toolUse"]["name"] == self.TOOL_NAME
+                if "toolUse" in block and block["toolUse"]["name"] == submit_query_decision_tool.description.name
             ),
             None,
         )
