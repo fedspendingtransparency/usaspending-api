@@ -4,7 +4,7 @@ from usaspending_api.llm.models.py_models import AITool, AIToolDescription, AITo
 async def submit_query_decision(**tool_input) -> AIToolResult:
     """Validate the model's decision."""
     decision = QueryReviewDecision.model_validate(tool_input)
-    return AIToolResult(results=decision.model_dump(mode="json"))
+    return AIToolResult(results={"decision": decision})
 
 
 submit_query_decision_tool = AITool(

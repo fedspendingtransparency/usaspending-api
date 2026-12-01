@@ -145,4 +145,5 @@ class QueryReview:
             logger.warning(f"Query review did not submit a decision: session={self.session.id}")
             return self._answerable(self.search_id)
 
-        return self.build_output(QueryReviewDecision.model_validate(tool_input), self.search_id)
+        tool_result = await submit_query_decision_tool.function(**tool_input)
+        return self.build_output(tool_result.results.get("decision"), self.search_id)
