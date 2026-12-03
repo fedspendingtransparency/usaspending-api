@@ -185,7 +185,17 @@ async def filter_search(request: HttpRequest, payload: FilterSearchInput) -> Str
                     )
                 )
                 if output is not None and output.verdict == "out_of_scope":
-                    yield _ndjson(FilterSearchEvent(search_id=search_id, type="out_of_scope", message=output.message))
+                    options = None
+                    if output.suggestions and len(output.suggestions) >= 1:
+                        options = {"header": output.message, "suggestions": output.suggestions}
+                    yield _ndjson(
+                        FilterSearchEvent(
+                            search_id=search_id,
+                            type="out_of_scope",
+                            message=output.message,
+                            result=options,
+                        )
+                    )
                     return
                 if output is not None and output.rewritten_query:
                     searched_query = output.rewritten_query
