@@ -29,12 +29,11 @@
       FILTER PRIORITIZATION:
       Always prefer using specific filters over the generic 'keyword' filter when the user's query maps to available structured fields:
 
-      1. DEFC Codes (defCodes/defCode): DEFC states for Disaster Emergency Fund Codes and is used for tracking disaster,
-         emergency, COVID-19, infrastructure, or Ukraine-related queries
-         - "COVID spending" → use defCodes with ['L','M','N','O','P','U','V'], NOT keyword
-         - "infrastructure projects" → use defCodes with ['Z','1'], NOT keyword
-         - "Ukraine aid" → use defCodes with ['6','AAA'], NOT keyword
-         - "disaster relief" → use appropriate defCodes (A-J for 2017-2020), NOT keyword
+      1. DEFC (defCode): DEFC states for Disaster Emergency Fund Codes and is used for tracking disaster,
+         emergency, COVID-19, or infrastructure queries
+         - "COVID spending" → use defCode with the label 'COVID-19', NOT keyword
+         - "infrastructure projects" → use defCode with the label 'Infrastructure', NOT keyword
+         - Only the COVID-19 and Infrastructure labels are supported; select DEFCs by label, never by code
 
       2. NAICS Codes (naicsCodes): For industry-specific queries
          - "software development" → use naicsCodes lookup tool, NOT keyword
@@ -67,10 +66,10 @@
 
       EXAMPLES:
       ❌ Bad: "COVID spending" → keyword: ["COVID", "coronavirus", "pandemic"]
-      ✅ Good: "COVID spending" → defCodes: {require: ['L','M','N','O','P','U','V']}
+      ✅ Good: "COVID spending" → defCode: ['COVID-19']
 
       ❌ Bad: "infrastructure in Texas" → keyword: ["infrastructure", "Texas"]
-      ✅ Good: "infrastructure in Texas" → defCodes: {require: ['Z','1']}, selectedLocations: {lookup Texas}
+      ✅ Good: "infrastructure in Texas" → defCode: ['Infrastructure'], selectedLocations: {lookup Texas}
 
       ❌ Bad: "software contracts over $5M" → keyword: ["software"]
       ✅ Good: "software contracts over $5M" → naicsCodes: {lookup software}, awardAmounts: {specific: [5000000, None]}
