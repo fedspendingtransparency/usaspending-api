@@ -111,6 +111,7 @@ class QueryReview:
                 verdict=QueryReviewVerdict.OUT_OF_SCOPE,
                 message=decision.message.strip() or DEFAULT_OUT_OF_SCOPE_MESSAGE,
                 search_id=search_id,
+                suggestions=decision.suggestions,
             )
         return output
 

@@ -1425,6 +1425,14 @@ class QueryReviewDecision(BaseModel):
             "Never invent dates, amounts or names, and never combine several searches into one."
         ),
     )
+    suggestions: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Suggestions for how the user should reformat their query"
+            "Should only be populated when the user query is out of scope and is in an invalid shape"
+            "Examples of invalid shape questions would be comparisons, rankings, totals, etc"
+        ),
+    )
 
 
 class QueryReviewOutput(QueryReviewDecision):
