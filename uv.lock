@@ -210,6 +210,23 @@ wheels = [
 ]
 
 [[package]]
+name = "awscli"
+version = "1.42.61"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "botocore" },
+    { name = "colorama" },
+    { name = "docutils" },
+    { name = "pyyaml" },
+    { name = "rsa" },
+    { name = "s3transfer" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/8b/e8/c1b58bff1ddf1a31444e3892f6bac1cc6ac6615c26925b3872ac825a00c3/awscli-1.42.61.tar.gz", hash = "sha256:c9f8e5869c4b0147f2b472ef7fa8e24be0942a3b0f4bb53dd0e7ce17d17af077", size = 1877707, upload-time = "2025-10-28T19:26:53.044Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/00/d9/2acc30679c8bd252070d2184bb6505218765cda81f28c12534d25c239b54/awscli-1.42.61-py3-none-any.whl", hash = "sha256:042b532c37513d82ff6756e469dfdcb5a01a54100eba519928a2d82da828bcb6", size = 4631483, upload-time = "2025-10-28T19:26:49.82Z" },
+]
+
+[[package]]
 name = "boto3"
 version = "1.40.61"
 source = { registry = "https://pypi.org/simple" }
@@ -619,11 +636,11 @@ wheels = [
 
 [[package]]
 name = "docutils"
-version = "0.16"
+version = "0.19"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/2f/e0/3d435b34abd2d62e8206171892f174b180cd37b09d57b924ca5c2ef2219d/docutils-0.16.tar.gz", hash = "sha256:c2de3a60e9e7d07be26b7f2b00ca0309c207e06c100f9cc2a94931fc75a478fc", size = 1962041, upload-time = "2020-01-12T13:55:25.917Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6b/5c/330ea8d383eb2ce973df34d1239b3b21e91cd8c865d21ff82902d952f91f/docutils-0.19.tar.gz", hash = "sha256:33995a6753c30b7f577febfc2c50411fec6aac7f7ffeb7c4cfe5991072dcf9e6", size = 2056383, upload-time = "2022-07-05T20:17:31.045Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/81/44/8a15e45ffa96e6cf82956dd8d7af9e666357e16b0d93b253903475ee947f/docutils-0.16-py2.py3-none-any.whl", hash = "sha256:0c5b78adfbf7762415433f5515cd5c9e762339e23369dbe8000d84a4bf4ab3af", size = 548181, upload-time = "2020-01-12T13:55:21.393Z" },
+    { url = "https://files.pythonhosted.org/packages/93/69/e391bd51bc08ed9141ecd899a0ddb61ab6465309f1eb470905c0c8868081/docutils-0.19-py3-none-any.whl", hash = "sha256:5e1de4d849fee02c63b040a4a3fd567f4ab104defd8a5511fbbc24a8a017efbc", size = 570472, upload-time = "2022-07-05T20:17:26.388Z" },
 ]
 
 [[package]]
@@ -2299,6 +2316,9 @@ dependencies = [
 ansible = [
     { name = "ansible" },
 ]
+awscli = [
+    { name = "awscli" },
+]
 dev = [
     { name = "click" },
     { name = "docker" },
@@ -2335,6 +2355,7 @@ requires-dist = [
     { name = "ansible", marker = "extra == 'ansible'", specifier = "==14.4.*" },
     { name = "asyncpg", specifier = "==0.29.*" },
     { name = "attrs", specifier = "==23.2.*" },
+    { name = "awscli", marker = "extra == 'awscli'", specifier = ">=1.42,<1.43" },
     { name = "boto3", specifier = ">=1.37" },
     { name = "certifi", specifier = "==2024.7.4" },
     { name = "click", marker = "extra == 'dev'", specifier = "==8.5.*" },
@@ -2355,7 +2376,7 @@ requires-dist = [
     { name = "djangorestframework", specifier = "==3.17.*" },
     { name = "docker", specifier = ">=7.1.0" },
     { name = "docker", marker = "extra == 'dev'", specifier = "==7.1.0" },
-    { name = "docutils", specifier = ">=0.10,<0.17" },
+    { name = "docutils", specifier = ">=0.18.1,<=0.19" },
     { name = "dredd-hooks", marker = "extra == 'dev'", specifier = "==0.2.0" },
     { name = "drf-api-tracking", specifier = "==1.8.4" },
     { name = "drf-extensions", specifier = "==0.7.*" },
@@ -2434,7 +2455,7 @@ requires-dist = [
     { name = "uwsgi", marker = "extra == 'server'", specifier = "==2.0.23" },
     { name = "xlrd3", specifier = "==1.1.0" },
 ]
-provides-extras = ["dev", "spark", "server", "ansible"]
+provides-extras = ["dev", "spark", "server", "ansible", "awscli"]
 
 [[package]]
 name = "uwsgi"
