@@ -1384,6 +1384,7 @@ class FilterSearchEvent(BaseModel):
         "search_start",
         "search_error",
         "search_complete",
+        "further_reading",
         "tool_start",
         "tool_complete",
         "tool_error",

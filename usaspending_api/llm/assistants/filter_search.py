@@ -14,6 +14,7 @@ from usaspending_api.common.helpers.aws_helpers import (
 )
 from usaspending_api.llm.models.db_models import Assistant, Message, Session, SmartAssistSearch, ToolUse
 from usaspending_api.llm.models.py_models import AITool, abuild_defc_description
+from usaspending_api.llm.services.further_reading import build_further_reading
 from usaspending_api.llm.tools.exceptions import GENERIC_TOOL_FAILURE_INSTRUCTIONS, ToolUseRuntimeError
 
 logger = logging.getLogger(__name__)
@@ -359,7 +360,7 @@ class FilterSearchAssistant:
         async for event in self.handle_tool_use(tool_requests, forced_message):
             yield event
 
-    async def handle_tool_use(self, tool_requests: list[dict], message: Message) -> AsyncGenerator[dict, None]:
+    async def handle_tool_use(self, tool_requests: list[dict], message: Message) -> AsyncGenerator[dict, None]:  # noqa: PLR0915
         tool_result_message = {"role": "user", "content": []}
         for tool_request in tool_requests:
             tool_use = tool_request["toolUse"]
@@ -401,8 +402,17 @@ class FilterSearchAssistant:
                 )
 
                 completion_event = None
+                further_reading_event = None
                 if tool.description.name == self.COMPLETION_TOOL_NAME:
                     await self._record_search(final_filter_hash=result["results"]["hash"])
+                    further_reading = await build_further_reading(result["results"]["hash"])
+                    if further_reading:
+                        further_reading_event = {
+                            "search_id": self.search_id,
+                            "type": "further_reading",
+                            "result": further_reading,
+                            "message": "Further reading.",
+                        }
                     completion_event = {
                         "search_id": self.search_id,
                         "type": "search_complete",
@@ -419,6 +429,9 @@ class FilterSearchAssistant:
                 tool_result = {"toolUseId": tool_use["toolUseId"], "content": [{"json": result}]}
                 tool_result_message["content"].append({"toolResult": tool_result})
 
+                # Sent before search_complete, which is terminal, so clients receive it before the stream ends.
+                if further_reading_event:
+                    yield further_reading_event
                 if completion_event:
                     yield completion_event
             except Exception as e:

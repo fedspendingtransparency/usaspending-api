@@ -53,6 +53,7 @@ This endpoint accepts a natural language query and returns a streaming response 
                 + `tool_complete` - A step or tool has finished.
                 + `tool_error` - A tool failed. The search continues.
                 + `search_start` - The search has begun. `message` states the query being searched. `result` holds the original and searched queries.
+                + `further_reading` - Pages related to the final filters. Sent once, just before `search_complete`, and only when there is something to suggest. `result` is described under Further Reading.
                 + `search_complete` - Terminal. The search completed. `result` is the final filter hash.
                 + `search_error` - Terminal. An error occurred, or the service is unavailable.
                 + `search_blocked` - Terminal. The request was rejected by content moderation. Nothing was searched.
@@ -91,10 +92,22 @@ This endpoint accepts a natural language query and returns a streaming response 
 1. If the request is stopped by moderation, the stream is a single `search_blocked` or `search_error` event. See Request Moderation.
 2. `tool_start` ("Reviewing your search"), then `tool_complete`.
 3. Either:
-    - `search_start`, then any number of `tool_start` / `tool_complete` / `tool_error` events, then a terminal `search_complete` or `search_error`; or
+    - `search_start`, then any number of `tool_start` / `tool_complete` / `tool_error` events, then an optional `further_reading`, then a terminal `search_complete` or `search_error`; or
     - a terminal `out_of_scope`. Nothing else follows.
 
 Every stream ends with exactly one terminal event: `search_complete`, `search_error`, `search_blocked` or `out_of_scope`. Clients should treat an unrecognized `type` as non-terminal so that new event types can be added without breaking them.
+
+## Further Reading
+
+The `further_reading` event suggests pages related to the entities in the final filters. It carries identifiers only, not URLs. Clients build the links themselves. Any group with nothing to suggest is left out, and an entity is only included when it can be linked (for example, a recipient with no profile is left out). `result` is an object with any of these keys:
+
++ `states` - `code` (two-letter state code), `name` and `fips`.
++ `agencies` - `toptier_code`, `name` and `abbreviation` (may be null). Subtier agencies are reported as their toptier agency.
++ `recipients` - `name`, `recipient_hash` and `recipient_level` (`C`, `R` or `P`). A recipient profile ID is `<recipient_hash>-<recipient_level>`.
++ `federal_accounts` - `account_code` (for example `535-2724`) and `name`.
++ `glossary_terms` - `slug` and `term`, for terms that explain the filters used. At most three.
+
+        {"search_id": "a3e2c8f1-4b6d-4e9a-9c21-7f8b2d1e5a04", "type": "further_reading", "message": "Further reading.", "result": {"states": [{"code": "CA", "name": "California", "fips": "06"}], "agencies": [{"toptier_code": "097", "name": "Department of Defense", "abbreviation": "DOD"}], "glossary_terms": [{"slug": "award-type", "term": "Award Type"}]}}
 
 ## Request Moderation
 
@@ -123,6 +136,7 @@ Represents a single chunk in the streaming response.
         + `tool_complete`
         + `tool_error`
         + `search_start`
+        + `further_reading`
         + `search_complete`
         + `search_error`
         + `search_blocked`
