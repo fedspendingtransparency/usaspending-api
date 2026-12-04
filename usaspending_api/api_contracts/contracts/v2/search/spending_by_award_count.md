@@ -102,6 +102,23 @@ This endpoint takes award filters, and returns the number of awards in each awar
 + `def_codes` (optional, array[DEFC], fixed-type)
   If the `def_codes` provided are in the COVID-19 group and the subaward flag is set to `False`, the query will only return prime awards that have at least one File C record with the supplied DEFC and also have non-zero COVID-19 related obligations or outlays.
   If the `def_codes` provided are in the COVID-19 or IIJA group and the subaward parameter is set to `True`, the query will only return results that have a sub_action_date on or after the enactment date of the public law associated with that disaster code.
++ `filter_expression` (optional, FilterExpressionObject)
+    Combines sets of the filters above with AND / OR / NOT. It is ANDed with any other filters in the request. See [Filter Expression](../../../search_filters.md#filter-expression). Not supported when `spending_level` is `subawards`.
+
+### FilterExpressionObject (object)
+A node of a filter expression tree. A node is either a leaf (`filters`) or an operator (`op` with `children` or `child`).
+
++ `op` (optional, enum[string])
+    + Members
+        + `and`
+        + `or`
+        + `not`
++ `children` (optional, array[FilterExpressionObject], fixed-type)
+    Required for `and` and `or` (at least 2).
++ `child` (optional, FilterExpressionObject)
+    Required for `not`.
++ `filters` (optional, object)
+    A leaf. Any of the filters above except `filter_expression`. Several filters in one leaf are ANDed.
 
 ### TimePeriodObject (object)
 This TimePeriodObject can fall into different categories based on the request.

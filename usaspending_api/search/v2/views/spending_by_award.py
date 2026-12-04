@@ -13,7 +13,7 @@ from django.db.models import F, QuerySet
 from django.utils.text import slugify
 from opensearchpy.helpers.query import Q as ES_Q
 from opensearchpy.helpers.response import Response as ES_Response
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -48,7 +48,7 @@ from usaspending_api.common.elasticsearch.search_wrappers import (
     AwardSearch,
     SubawardSearch,
 )
-from usaspending_api.common.exceptions import UnprocessableEntityException
+from usaspending_api.common.exceptions import InvalidParameterException, UnprocessableEntityException
 from usaspending_api.common.helpers.api_helper import (
     raise_if_award_types_not_valid_subset,
     raise_if_sort_key_not_valid,
@@ -73,6 +73,7 @@ from usaspending_api.common.pydantic_base_models import (
 from usaspending_api.common.query_with_filters import QueryWithFilters
 from usaspending_api.common.recipient_lookups import annotate_prime_award_recipient_id
 from usaspending_api.common.validator.award_filter import AWARD_FILTER_NO_RECIPIENT_ID
+from usaspending_api.common.validator.filter_expression import FILTER_EXPRESSION_KEY, validate_filter_expression
 from usaspending_api.common.validator.pagination import PAGINATION
 from usaspending_api.common.validator.tinyshield import TinyShield
 from usaspending_api.recipient.models import RecipientProfile
@@ -153,7 +154,11 @@ ES_ALTERNATIVE_SORT_FIELDS = {
 }
 
 
-class Filters(BaseModel):
+class LeafFilters(BaseModel):
+    """The flat filters. Also the shape of one leaf of a filter_expression, where unknown keys are rejected."""
+
+    model_config = ConfigDict(extra="forbid")
+
     agencies: list[AgencyObject] | None = None
     award_amounts: list[AwardAmount] | None = None
     award_ids: list[str] | None = None
@@ -179,6 +184,20 @@ class Filters(BaseModel):
     tas_codes: TASCodeObject | list[TASCodeComponentObject] | None = None
     time_period: list[TimePeriod] | None = None
     treasury_account_components: list[TreasuryAccountComponentsObject] | None = None
+
+
+class Filters(LeafFilters):
+    # Unknown top-level keys have always been ignored, so only the leaves are strict
+    model_config = ConfigDict(extra="ignore")
+
+    filter_expression: dict[str, Any] | None = None
+
+    @field_validator(FILTER_EXPRESSION_KEY)
+    @classmethod
+    def validate_expression(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        if value is None:
+            return value
+        return validate_filter_expression(value, lambda leaf: LeafFilters(**leaf).model_dump(exclude_none=True))
 
 
 class SpendingByAwardRequest(BaseModel):
@@ -230,6 +249,8 @@ class SpendingByAwardVisualizationViewSet(APIView):
         self.filters = validated_request.filters.model_dump(exclude_none=True)
 
         self.spending_level = SpendingLevel(validated_request.spending_level)
+        if self.spending_level == SpendingLevel.SUBAWARD and FILTER_EXPRESSION_KEY in self.filters:
+            raise InvalidParameterException(f"{FILTER_EXPRESSION_KEY} is not supported for subawards")
         json_request, models = self.validate_request_data(request.data)
 
         self.constants = GLOBAL_MAP[self.spending_level.value]
@@ -606,7 +627,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
             "results": results,
             "page_metadata": {"page": self.pagination["page"], "hasNext": has_next},
             "messages": get_generic_filters_message(
-                self.original_filters.keys(), [elem["name"] for elem in models]
+                self.original_filters.keys(), [elem["name"] for elem in models] + [FILTER_EXPRESSION_KEY]
             ),
         }
 
@@ -1045,7 +1066,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
             },
             "messages": get_generic_filters_message(
                 self.original_filters.keys(),
-                [elem["name"] for elem in AWARD_FILTER_NO_RECIPIENT_ID],
+                [elem["name"] for elem in AWARD_FILTER_NO_RECIPIENT_ID] + [FILTER_EXPRESSION_KEY],
             ),
         }
 

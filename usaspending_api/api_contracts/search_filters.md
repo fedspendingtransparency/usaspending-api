@@ -38,6 +38,7 @@ Available filters are in the order they appear on the Search & Download Page.
 | [Type of Contract Pricing](#type-of-contract-pricing) |
 | [Set-Aside Type](#set-aside-type) |
 | [Extent Completed](#extent-completed) |
+| [Filter Expression (AND / OR / NOT)](#filter-expression) |
 
 ---
 ## Standard Location Object
@@ -607,3 +608,53 @@ Request parameter description:
 
 Request parameter description:
 * `object_classes` (List) : Top level key name for filter. Contains list of object class code Strings.
+
+## Filter Expression
+
+**Description:** By default the filters in a request are ANDed, and the values inside one filter are ORed. `filter_expression` combines whole sets of filters with AND, OR and NOT. It is ANDed with the other filters in the request. Supported by `spending_by_award` and `spending_by_award_count` (awards only, not subawards).
+
+A node is one of:
+
+| Node | Shape |
+| ---- | ----- |
+| leaf | `{"filters": {<any filters except filter_expression>}}` (several filters in a leaf are ANDed) |
+| and | `{"op": "and", "children": [node, node, ...]}` |
+| or | `{"op": "or", "children": [node, node, ...]}` |
+| not | `{"op": "not", "child": node}` |
+
+Limits (HTTP 422 when exceeded): `and` / `or` need at least 2 children, at most 3 levels of operators, 20 leaves and 100 filter values.
+
+**Example Request:** awards for space technology (NAICS OR PSC OR keyword), within one time period:
+```
+{
+    "time_period": [{"start_date": "2023-10-01", "end_date": "2024-09-30"}],
+    "award_type_codes": ["A", "B", "C", "D"],
+    "filter_expression": {
+        "op": "or",
+        "children": [
+            {"filters": {"naics_codes": {"require": ["927110"]}}},
+            {"filters": {"psc_codes": {"require": [["Research and Development", "AR"]]}}},
+            {"filters": {"keywords": ["space technology"]}}
+        ]
+    }
+}
+```
+
+**Example Request:** (small business OR veteran-owned) AND NOT the Department of Defense:
+```
+{
+    "award_type_codes": ["A", "B", "C", "D"],
+    "filter_expression": {
+        "op": "and",
+        "children": [
+            {"op": "or", "children": [
+                {"filters": {"recipient_type_names": ["small_business"]}},
+                {"filters": {"recipient_type_names": ["veteran_owned_business"]}}
+            ]},
+            {"op": "not", "child": {"filters": {"agencies": [{"type": "awarding", "tier": "toptier", "name": "Department of Defense"}]}}}
+        ]
+    }
+}
+```
+
+NOT also matches awards where the excluded field is empty.

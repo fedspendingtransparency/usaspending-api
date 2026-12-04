@@ -19,10 +19,12 @@ from usaspending_api.common.helpers.generic_helper import (
 )
 from usaspending_api.common.query_with_filters import QueryWithFilters
 from usaspending_api.common.validator.award_filter import AWARD_FILTER_NO_RECIPIENT_ID
+from usaspending_api.common.validator.filter_expression import FILTER_EXPRESSION_KEY, validate_filter_expression
 from usaspending_api.common.validator.pagination import PAGINATION
 from usaspending_api.common.validator.tinyshield import TinyShield
 from usaspending_api.search.filters.elasticsearch.filter import QueryType
 from usaspending_api.search.v2.views.enums import SpendingLevel
+from usaspending_api.search.v2.views.spending_by_award import LeafFilters
 
 logger = logging.getLogger(__name__)
 
@@ -95,16 +97,25 @@ class SpendingByAwardCountVisualizationViewSet(APIView):
         subawards = (
             json_request["subawards"]
             if "subawards" in json_request
-            else True if json_request["spending_level"] == SpendingLevel.SUBAWARD.value else False
+            else True
+            if json_request["spending_level"] == SpendingLevel.SUBAWARD.value
+            else False
         )
         if subawards and json_request.get("filters", {}).get("object_classes"):
-            raise InvalidParameterException(
-                "The 'object_classes' parameter applies only to 'awards'"
-            )
+            raise InvalidParameterException("The 'object_classes' parameter applies only to 'awards'")
 
         filters = json_request.get("filters", None)
         if filters is None:
             raise InvalidParameterException("Missing required request parameters: 'filters'")
+
+        # TinyShield only returns the filters it has models for, so the expression is validated separately
+        expression = (self.original_filters or {}).get(FILTER_EXPRESSION_KEY)
+        if expression is not None:
+            if subawards:
+                raise InvalidParameterException(f"{FILTER_EXPRESSION_KEY} is not supported for subawards")
+            filters[FILTER_EXPRESSION_KEY] = validate_filter_expression(
+                expression, lambda leaf: LeafFilters(**leaf).model_dump(exclude_none=True)
+            )
 
         if "award_type_codes" in filters and "no intersection" in filters["award_type_codes"]:
             # "Special case": there will never be results when the website provides this value
@@ -120,7 +131,9 @@ class SpendingByAwardCountVisualizationViewSet(APIView):
         raw_response = {
             "results": results,
             "spending_level": "subawards" if subawards else json_request["spending_level"],
-            "messages": get_generic_filters_message(self.original_filters.keys(), [elem["name"] for elem in models]),
+            "messages": get_generic_filters_message(
+                self.original_filters.keys(), [elem["name"] for elem in models] + [FILTER_EXPRESSION_KEY]
+            ),
         }
 
         return Response(raw_response)

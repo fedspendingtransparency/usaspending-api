@@ -331,6 +331,23 @@ Non Loan Assistance Awards can be searched for specifically by using the Non Loa
   If the `def_codes` provided are in the COVID-19 or IIJA group and the subaward parameter is set to `True`, the query will only return results that have a sub_action_date on or after the enactment date of the public law associated with that disaster code.
     + Example: Providing the `Z` DEF code and setting the subaward parameter to `True` will only return results where the `sub_action_date` is on or after `11/15/2021` since this is the enactment date of the public law associated with disaster code `Z`.
 + `award_unique_id` (optional, string)
++ `filter_expression` (optional, FilterExpressionObject)
+    Combines sets of the filters above with AND / OR / NOT. It is ANDed with any other filters in the request. See [Filter Expression](../../../search_filters.md#filter-expression). Not supported when `spending_level` is `subawards`.
+
+### FilterExpressionObject (object)
+A node of a filter expression tree. A node is either a leaf (`filters`) or an operator (`op` with `children` or `child`).
+
++ `op` (optional, enum[string])
+    + Members
+        + `and`
+        + `or`
+        + `not`
++ `children` (optional, array[FilterExpressionObject], fixed-type)
+    Required for `and` and `or` (at least 2).
++ `child` (optional, FilterExpressionObject)
+    Required for `not`.
++ `filters` (optional, object)
+    A leaf. Any of the filters above except `filter_expression`. Several filters in one leaf are ANDed.
 
 ### TimePeriodObject (object)
 This TimePeriodObject can fall into different categories based on the request.

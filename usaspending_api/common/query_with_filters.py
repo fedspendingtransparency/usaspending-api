@@ -13,6 +13,7 @@ from usaspending_api.common.helpers.api_helper import (
     DUPLICATE_DISTRICT_LOCATION_PARAMETERS,
     INCOMPATIBLE_DISTRICT_LOCATION_PARAMETERS,
 )
+from usaspending_api.common.validator.filter_expression import FILTER_EXPRESSION_KEY, NOT_OP
 from usaspending_api.references.models import DisasterEmergencyFundCode
 from usaspending_api.references.models.psc import PSC
 from usaspending_api.search.filters.elasticsearch.filter import QueryType, _Filter
@@ -1025,6 +1026,9 @@ class QueryWithFilters:
         # does not affect the source dictionary
         filters_copy = copy.deepcopy(filters)
 
+        # The expression is built separately and ANDed with the flat filters
+        expression = filters_copy.pop(FILTER_EXPRESSION_KEY, None)
+
         # tas_codes are unique in that the same query is spread across two keys
         must_queries = self._handle_tas_query(must_queries, filters_copy)
         for filter_type, filter_values in filters_copy.items():
@@ -1054,12 +1058,40 @@ class QueryWithFilters:
                 list_pointer.extend(query)
             else:
                 list_pointer.append(query)
+        if expression:
+            must_queries.append(self._expression_query(expression, nested_path=nested_path, **options))
         nested_query = ES_Q("nested", path="financial_accounts_by_award", query=ES_Q("bool", must=nested_must_queries))
         if must_queries and nested_must_queries:
             must_queries.append(nested_query)
         elif nested_must_queries:
             must_queries = nested_query
         return ES_Q("bool", must=must_queries)
+
+    def _expression_query(self, expression: dict, **options) -> ES_Q:
+        if self.query_type != QueryType.AWARDS:
+            raise InvalidParameterException(f"{FILTER_EXPRESSION_KEY} is only supported for award searches.")
+        return self._build_expression(expression, **options)
+
+    def _build_expression(self, node: dict, **options) -> ES_Q:
+        """Translate a validated filter_expression node into an Elasticsearch query.
+
+        A leaf reuses generate_elasticsearch_query so each leaf behaves exactly like a set of flat filters.
+        """
+        if "filters" in node:
+            return self.generate_elasticsearch_query(node["filters"], **options)
+
+        op = node["op"]
+        children = (
+            [self._build_expression(child, **options) for child in node["children"]]
+            if op != NOT_OP
+            else [self._build_expression(node["child"], **options)]
+        )
+        clauses = {
+            "and": {"must": children},
+            "or": {"should": children, "minimum_should_match": 1},
+            NOT_OP: {"must_not": children},
+        }
+        return ES_Q("bool", **clauses[op])
 
     def _handle_tas_query(self, must_queries: list, filters: dict) -> list:
         if filters.get(TreasuryAccounts.underscore_name) or filters.get(TasCodes.underscore_name):
