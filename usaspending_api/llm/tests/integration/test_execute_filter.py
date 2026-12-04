@@ -715,7 +715,7 @@ class TestAIToolImplementation:
         """The ExecuteFilterInput schema is decoupled from the full Filters model."""
         schema = execute_filter_tool.description.input_schema
 
-        assert schema == ExecuteFilterInput.model_json_schema()
+        assert schema == ExecuteFilterInput.tool_input_schema()
         assert schema != Filters.model_json_schema()
 
     def test_execute_filter_input_exposes_every_filter_field(self):

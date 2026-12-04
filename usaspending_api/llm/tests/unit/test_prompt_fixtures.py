@@ -42,3 +42,30 @@ def test_query_review_spells_out_abbreviations_in_topic_rewrites():
     text = _prompt_text("query-review-v1")
 
     assert 'spell out any abbreviation in full: "AI" becomes "artificial intelligence"' in text
+
+
+def test_query_review_v2_treats_alternatives_and_exclusions_as_one_search():
+    text = _prompt_text("query-review-v2")
+
+    assert "Alternatives or exclusions across different kinds of filter" in text
+    assert 'Keep the user\'s "or", "either", "except", "not" and "excluding" wording in rewritten_query' in text
+    # everything v1 pinned still holds
+    assert "It is a last resort" in text
+    assert "Comparisons are out_of_scope" in text
+
+
+def test_filter_search_v4_says_when_to_use_the_filter_expression():
+    text = _prompt_text("filter-preference-v4")
+
+    assert "Use filterExpression only when the user asks for alternatives of different kinds" in text
+    assert "Never use it just to be thorough" in text
+    assert "recipientType at the top level" in text
+
+
+def test_active_assistants_use_the_expected_prompts_and_model():
+    assistants = yaml.safe_load((FIXTURES / "assistants.yaml").read_text(encoding="utf8"))
+    active = {a["fields"]["name"]: a["fields"] for a in assistants if a["fields"]["is_active"]}
+
+    assert active["filter-search"]["system_prompt"] == 5  # filter-preference-v4
+    assert active["query-review"]["system_prompt"] == 6  # query-review-v2
+    assert {active["filter-search"]["ai_model"], active["query-review"]["ai_model"]} == {1}  # claude 4.5

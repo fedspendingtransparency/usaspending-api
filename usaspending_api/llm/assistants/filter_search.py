@@ -92,32 +92,49 @@ class FilterSearchAssistant:
         return rekeyed
 
     @classmethod
+    def _sanitize_filter_set(cls, filter_set: dict) -> None:
+        """Fix empty-string keys in one set of filters (the top level or a leaf of filterExpression), in place."""
+        for field in ("selectedAwardingAgencies", "selectedFundingAgencies"):
+            if field in filter_set:
+                filter_set[field] = cls._rekey_empty_string_key(
+                    filter_set[field],
+                    lambda agency: (
+                        f"{agency.get('id')}_{agency.get('agencyType')}"
+                        if agency.get("id") is not None and agency.get("agencyType")
+                        else None
+                    ),
+                )
+
+        if "selectedLocations" in filter_set:
+            filter_set["selectedLocations"] = cls._rekey_empty_string_key(
+                filter_set["selectedLocations"], lambda location: location.get("identifier")
+            )
+
+        cls._sanitize_expression(filter_set.get("filterExpression"))
+
+    @classmethod
+    def _sanitize_expression(cls, node: Any) -> None:
+        """Sanitize the filters of every leaf of a filterExpression, in place."""
+        if not isinstance(node, dict):
+            return
+        if isinstance(node.get("filters"), dict):
+            cls._sanitize_filter_set(node["filters"])
+        children = node.get("children")
+        for child in children if isinstance(children, list) else [node.get("child")]:
+            cls._sanitize_expression(child)
+
+    @classmethod
     def _sanitize_tool_use_input(cls, content: list[dict]) -> None:
         """Fix empty-string dict keys in `toolUse.input` blocks, in place.
 
-        This insures that the selected agency and selected location filters have the correct keys
+        This insures that the selected agency and selected location filters have the correct keys, in the top-level
+        filters and in every leaf of a filterExpression.
         """
         for block in content:
             tool_use = block.get("toolUse")
             tool_input = tool_use.get("input") if tool_use else None
-            if not isinstance(tool_input, dict):
-                continue
-
-            for field in ("selectedAwardingAgencies", "selectedFundingAgencies"):
-                if field in tool_input:
-                    tool_input[field] = cls._rekey_empty_string_key(
-                        tool_input[field],
-                        lambda agency: (
-                            f"{agency.get('id')}_{agency.get('agencyType')}"
-                            if agency.get("id") is not None and agency.get("agencyType")
-                            else None
-                        ),
-                    )
-
-            if "selectedLocations" in tool_input:
-                tool_input["selectedLocations"] = cls._rekey_empty_string_key(
-                    tool_input["selectedLocations"], lambda location: location.get("identifier")
-                )
+            if isinstance(tool_input, dict):
+                cls._sanitize_filter_set(tool_input)
 
     async def _create_message_from_response(self, response: dict) -> Message:
         """Create a Message record from Bedrock's response."""

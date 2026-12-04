@@ -12,8 +12,10 @@ from usaspending_api.llm.models.py_models import (
     ExecuteFilterInput,
     FilterRequest,
     Filters,
+    LeafFilters,
     SelectedAgency,
     aget_valid_def_codes,
+    iter_expression_leaves,
 )
 from usaspending_api.llm.tools.exceptions import (
     FINAL_TOOL_RETRY_INSTRUCTIONS,
@@ -44,6 +46,11 @@ GENERIC_USER_MESSAGE = "Failed to select filters."
 LOOKUP_OBJECT_INSTRUCTIONS = (
     "Selected locations, agencies, recipients, and award IDs must be passed exactly as returned by their lookup "
     "tool, unchanged. Do not construct them yourself; call the lookup tool again if you no longer have the result."
+)
+EXPRESSION_INSTRUCTIONS = (
+    "Every set of filters inside filterExpression takes the same fields as the top level, and the same rules apply: "
+    "use the lookup tools and pass their results through unchanged. An 'and' or 'or' needs at least two children, and "
+    "a 'not' exactly one child."
 )
 LOOKUP_OBJECT_FIELDS = {
     "selectedLocations",
@@ -79,7 +86,7 @@ async def _agency_exists(agency: SelectedAgency) -> bool:
     ).aexists()
 
 
-async def _validate_agencies_exist(filters: Filters) -> None:
+async def _validate_agencies_exist(filters: LeafFilters) -> None:
     """Confirm every selected agency is a real agency selection as returned by lookup_agencies."""
     invalid = []
     for field in ("selectedAwardingAgencies", "selectedFundingAgencies"):
@@ -97,7 +104,7 @@ async def _validate_agencies_exist(filters: Filters) -> None:
         )
 
 
-async def _validate_recipients_exist(filters: Filters) -> None:
+async def _validate_recipients_exist(filters: LeafFilters) -> None:
     """Confirm every selected recipient name is resolvable via lookup_recipient."""
     invalid = []
     for name in filters.selectedRecipients:
@@ -117,9 +124,12 @@ async def _validate_recipients_exist(filters: Filters) -> None:
         )
 
 
-async def _validate_award_ids_exist(filters: Filters) -> None:
+async def _validate_award_ids_exist(filters: LeafFilters) -> None:
     """Confirm every selected award ID is resolvable via lookup_award, and replace each with the
     PIID/FAIN/URI the search award ID filter actually matches (a generated_unique_award_id matches nothing)."""
+    if not filters.selectedAwardIDs:
+        return
+
     invalid = []
     canonical = []
     for award_id in filters.selectedAwardIDs:
@@ -145,7 +155,7 @@ async def _validate_award_ids_exist(filters: Filters) -> None:
         )
 
 
-async def _validate_def_codes_exist(filters: Filters) -> None:
+async def _validate_def_codes_exist(filters: LeafFilters) -> None:
     # Safety net: defCode labels are converted to codes from the same DB rows, so this only fails if they change
     # between validation and here.
     if not filters.defCode:
@@ -165,13 +175,29 @@ async def _validate_def_codes_exist(filters: Filters) -> None:
         )
 
 
+def _canonicalize_filter_set(filter_set: dict) -> None:
+    """Put one dumped set of filters (the top level or a leaf of the expression) in the shape the website stores."""
+    for field in ("keyword", "selectedAwardIDs"):
+        if field in filter_set:
+            filter_set[field] = {v: v for v in filter_set[field]}
+
+
+def _leaf_filter_sets(node: dict | None) -> list[dict]:
+    """The dumped filters of every leaf of a dumped expression."""
+    if not node:
+        return []
+    if "filters" in node:
+        return [node["filters"]]
+    children = node["children"] if "children" in node else [node["child"]]
+    return [leaf for child in children for leaf in _leaf_filter_sets(child)]
+
+
 def _filter_request_from_filters(filters: Filters, search_id: str | None = None) -> dict:
     """Canonicalize an already-validated Filters instance into the persisted filter request shape."""
     filter_request = FilterRequest(filters=filters, smartAssistSearchId=search_id).model_dump(exclude_none=True)
-    if "keyword" in filter_request["filters"]:
-        filter_request["filters"]["keyword"] = {v: v for v in filter_request["filters"]["keyword"]}
-    if "selectedAwardIDs" in filter_request["filters"]:
-        filter_request["filters"]["selectedAwardIDs"] = {v: v for v in filter_request["filters"]["selectedAwardIDs"]}
+    top_level = filter_request["filters"]
+    for filter_set in (top_level, *_leaf_filter_sets(top_level.get("filterExpression"))):
+        _canonicalize_filter_set(filter_set)
 
     return filter_request
 
@@ -204,16 +230,20 @@ async def execute_filter(**kwargs) -> AIToolResult:
         instructions = FINAL_TOOL_RETRY_INSTRUCTIONS
         if fields & LOOKUP_OBJECT_FIELDS:
             instructions = f"{LOOKUP_OBJECT_INSTRUCTIONS} {instructions}"
+        if "filterExpression" in fields:
+            instructions = f"{EXPRESSION_INSTRUCTIONS} {instructions}"
         if len(fields) == 1 and (field := next(iter(fields))) in _SINGLE_FIELD_ERRORS:
             raise _SINGLE_FIELD_ERRORS[field](
                 _build_user_message(field, kwargs), model_detail=model_detail, instructions=instructions
             ) from exc
         raise FilterValidationError(GENERIC_USER_MESSAGE, model_detail=model_detail, instructions=instructions) from exc
 
-    await _validate_def_codes_exist(filters)
-    await _validate_agencies_exist(filters)
-    await _validate_recipients_exist(filters)
-    await _validate_award_ids_exist(filters)
+    # The top-level filters and every leaf of the expression hold the same kinds of selections
+    for filter_set in (filters, *iter_expression_leaves(filters.filterExpression)):
+        await _validate_def_codes_exist(filter_set)
+        await _validate_agencies_exist(filter_set)
+        await _validate_recipients_exist(filter_set)
+        await _validate_award_ids_exist(filter_set)
 
     filter_request = await sync_to_async(_filter_request_from_filters)(filters, search_id)
 
@@ -253,7 +283,8 @@ execute_filter_tool = AITool(
             Use multiple filters if necessary to filter the results to the user's intent.
             Filters are combined with an AND operator.
             Awards will only appear if they meet all of the filter conditions.
+            To combine filters differently (alternatives with "or", exclusions with "not"), use filterExpression.
         """,
-        input_schema=ExecuteFilterInput.model_json_schema(),
+        input_schema=ExecuteFilterInput.tool_input_schema(),
     ),
 )

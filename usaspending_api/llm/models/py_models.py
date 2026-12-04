@@ -4,16 +4,21 @@ from abc import ABC, abstractmethod
 from datetime import date
 from enum import StrEnum, auto
 from functools import cached_property
-from typing import Annotated, Any, Callable, Literal, get_args
+from typing import Annotated, Any, Callable, Iterator, Literal, Union, get_args
 
 from pydantic import (
     BaseModel,
     BeforeValidator,
     ConfigDict,
+    Discriminator,
     Field,
+    FieldSerializationInfo,
     RootModel,
+    Tag,
     ValidationInfo,
     computed_field,
+    create_model,
+    field_serializer,
     field_validator,
     model_validator,
 )
@@ -24,6 +29,7 @@ from usaspending_api.awards.v2.lookups.lookups import (
     new_to_old_award_type_mapping,
     old_to_new_award_type_mapping,
 )
+from usaspending_api.common.validator.filter_expression import MAX_DEPTH, MAX_LEAVES, MIN_CHILDREN
 from usaspending_api.data.gsdm_maps import gsdm_maps
 from usaspending_api.llm.tools.helpers.code_counts import build_naics_counts, build_psc_counts, build_tas_counts
 from usaspending_api.llm.tools.helpers.code_paths import build_psc_path, resolve_tas_path
@@ -862,8 +868,9 @@ def resolve_award_types(values: list[Any]) -> list[str]:
     return sorted(codes)
 
 
-class Filters(BaseModel):
-    """Validation model for all filter criteria and the persisted FilterHash blob."""
+class LeafFilters(BaseModel):
+    """Validation model for one set of filter criteria. The top-level `Filters` adds the optional filterExpression;
+    a leaf of that expression is one of these."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -1038,7 +1045,7 @@ class Filters(BaseModel):
         return resolve_award_types(value)
 
     @model_validator(mode="after")
-    def validate_time_period_consistency(self) -> "Filters":
+    def validate_time_period_consistency(self) -> "LeafFilters":
         """Ensure only the correct time period field is populated"""
         if self.timePeriodType == "fy":
             if self.time_period:
@@ -1072,13 +1079,114 @@ class Filters(BaseModel):
         return data
 
 
-class ExecuteFilterInput(BaseModel):
-    """Model for the input schema for the execute_filter tool
+# ---- filterExpression: combine sets of filters with and / or / not -------------------------------------------------
+#
+# The same tree is used by the llm tool schema (leaves are ExecuteFilterFields) and by validation (leaves are
+# LeafFilters). It is unrolled to the depth the API accepts instead of being recursive, so the schema sent to the model
+# is plain and the depth limit is part of the schema itself.
 
-    This model is decoupled form the Filter model above.  the Filter model provides comprehensive validation.  This
-    model is a lighter version that excludes the enumerated values in order to reduce the payload sent to the llm with
-    every call.
-    """
+EXPRESSION_LEAF_DESCRIPTION = (
+    "A set of filters, using the same fields and the same lookup tool results as the top-level filters. Several "
+    "filters in one leaf must ALL match; several values of one filter match ANY."
+)
+EXPRESSION_GROUP_DESCRIPTION = "'and': an award must match every child. 'or': an award must match at least one child."
+EXPRESSION_NOT_DESCRIPTION = "'not': an award must not match the child."
+
+
+class _ExpressionNode(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class _ExpressionLeafBase(_ExpressionNode):
+    @field_serializer("filters", check_fields=False)
+    def serialize_sparse(self, value: BaseModel, info: FieldSerializationInfo) -> dict[str, Any]:
+        """Persist only the fields the leaf set. The website fills the rest from its own defaults, and the stored
+        blob stays readable."""
+        dumped = value.model_dump(mode=info.mode, exclude_none=True)
+        return {key: item for key, item in dumped.items() if key in value.model_fields_set}
+
+
+def _expression_node_tag(value: Any) -> str:
+    op = value.get("op") if isinstance(value, dict) else getattr(value, "op", None)
+    if op == "not":
+        return "not"
+    return "group" if op in ("and", "or") else "leaf"
+
+
+def _build_expression_type(leaf_model: type[BaseModel], prefix: str) -> Any:
+    """Return the type of the root of an expression whose leaves hold `leaf_model`."""
+    leaf = create_model(
+        f"{prefix}ExpressionLeaf",
+        __base__=_ExpressionLeafBase,
+        __doc__=EXPRESSION_LEAF_DESCRIPTION,
+        filters=(leaf_model, ...),
+    )
+    child: Any = leaf
+    for level in range(MAX_DEPTH, 0, -1):
+        group = create_model(
+            f"{prefix}ExpressionGroup{level}",
+            __base__=_ExpressionNode,
+            __doc__=EXPRESSION_GROUP_DESCRIPTION,
+            op=(Literal["and", "or"], ...),
+            children=(list[child], Field(min_length=MIN_CHILDREN, max_length=MAX_LEAVES)),
+        )
+        negation = create_model(
+            f"{prefix}ExpressionNot{level}",
+            __base__=_ExpressionNode,
+            __doc__=EXPRESSION_NOT_DESCRIPTION,
+            op=(Literal["not"], ...),
+            child=(child, ...),
+        )
+        members = {"group": group, "not": negation, **({"leaf": leaf} if level > 1 else {})}
+        child = Annotated[
+            Union[tuple(Annotated[model, Tag(tag)] for tag, model in members.items())],  # noqa: UP007
+            Discriminator(_expression_node_tag),
+        ]
+    return child
+
+
+def iter_expression_leaves(node: Any) -> Iterator[Any]:
+    """Yield the filters of every leaf of a validated expression (None yields nothing)."""
+    if node is None:
+        return
+    if hasattr(node, "filters"):
+        yield node.filters
+    elif hasattr(node, "children"):
+        for child in node.children:
+            yield from iter_expression_leaves(child)
+    else:
+        yield from iter_expression_leaves(node.child)
+
+
+FILTER_EXPRESSION_DESCRIPTION = (
+    "Combines sets of filters with and / or / not. Leave it out unless the query needs it: the top-level filters "
+    "are already combined with AND, and several values of one filter are already ORed. The top-level filters apply "
+    "in addition to the expression, so put anything that must hold for every result (time period, award type, "
+    "a required agency) at the top level and only the alternatives or exclusions in the expression. Use 'or' when "
+    'the user asks for alternatives that are different kinds of filter ("X or Y", "either"), or when one '
+    'topic resolves to several kinds of code (NAICS, PSC, keyword). Use \'not\' to exclude ("except", "not", '
+    '"excluding"). A leaf takes the same fields as the top level; look up codes, agencies, locations and '
+    "recipients with the lookup tools exactly as you would at the top level."
+)
+
+
+class Filters(LeafFilters):
+    """Validation model for all filter criteria and the persisted FilterHash blob."""
+
+    filterExpression: _build_expression_type(LeafFilters, "") | None = Field(default=None)
+
+    @model_validator(mode="after")
+    def validate_expression_size(self) -> "Filters":
+        leaves = sum(1 for _ in iter_expression_leaves(self.filterExpression))
+        if leaves > MAX_LEAVES:
+            raise ValueError(f"filterExpression has {leaves} leaves; the most allowed is {MAX_LEAVES}")
+        return self
+
+
+# This model is decoupled from LeafFilters. LeafFilters provides comprehensive validation; this one is a lighter
+# version that excludes the enumerated values, to reduce the payload sent to the llm with every call.
+class ExecuteFilterFields(BaseModel):
+    """One set of filters."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -1351,6 +1459,27 @@ class ExecuteFilterInput(BaseModel):
     @classmethod
     def validate_selected_cfda(cls, value: dict[str, SelectedCFDA]) -> dict[str, SelectedCFDA]:
         return _validate_cfda_keys_match_identifier(value)
+
+
+class ExecuteFilterInput(ExecuteFilterFields):
+    """Model for the input schema for the execute_filter tool: the filter fields plus the optional filterExpression."""
+
+    filterExpression: _build_expression_type(ExecuteFilterFields, "Tool") | None = Field(
+        default=None, description=FILTER_EXPRESSION_DESCRIPTION
+    )
+
+    @classmethod
+    def tool_input_schema(cls) -> dict[str, Any]:
+        """The JSON schema sent to the llm. A leaf of filterExpression takes the same fields as the top level, so its
+        field descriptions and examples (most of the schema's size) are dropped; the field names, types and allowed
+        values stay."""
+        schema = cls.model_json_schema()
+        leaf_fields = schema["$defs"][ExecuteFilterFields.__name__]
+        leaf_fields["description"] = "The same fields, with the same meaning, as the top-level filters."
+        for field_schema in leaf_fields["properties"].values():
+            field_schema.pop("description", None)
+            field_schema.pop("examples", None)
+        return schema
 
 
 class FilterRequest(BaseModel):
