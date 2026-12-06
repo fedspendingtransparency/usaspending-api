@@ -101,7 +101,7 @@ class LoggingMiddleware(MiddlewareMixin):
     def process_response(self, request: Request, response: Response) -> Response:
         """
         Func gets called before response is returned from server, stores response fields and logs
-        request and response to server.log
+        request and response to the server logger (stdout)
         """
 
         status_code = response.status_code
