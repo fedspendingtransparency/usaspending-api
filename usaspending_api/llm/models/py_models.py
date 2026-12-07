@@ -1159,14 +1159,15 @@ def iter_expression_leaves(node: Any) -> Iterator[Any]:
 
 
 FILTER_EXPRESSION_DESCRIPTION = (
-    "Combines sets of filters with and / or / not. Leave it out unless the query needs it: the top-level filters "
-    "are already combined with AND, and several values of one filter are already ORed. The top-level filters apply "
-    "in addition to the expression, so put anything that must hold for every result (time period, award type, "
-    "a required agency) at the top level and only the alternatives or exclusions in the expression. Use 'or' when "
-    'the user asks for alternatives that are different kinds of filter ("X or Y", "either"), or when one '
-    'topic resolves to several kinds of code (NAICS, PSC, keyword). Use \'not\' to exclude ("except", "not", '
-    '"excluding"). A leaf takes the same fields as the top level; look up codes, agencies, locations and '
-    "recipients with the lookup tools exactly as you would at the top level."
+    "Combines sets of filters with and / or / not. The top-level filters are combined with AND, and several values "
+    "of one filter are already ORed. When two or more ways of searching the same topic fit (a NAICS code, a PSC "
+    "code, an assistance listing, a keyword) you MUST combine them here with op 'or', one leaf for each, and not as "
+    "top-level filters, where they would be ANDed and drop awards that match only one. Also use it when the user asks "
+    'for alternatives of different kinds ("X or Y", "either") or for exclusions with op not ("except", "not", '
+    '"excluding"). The top-level filters apply in addition to the expression, so put anything that must hold for '
+    "every result (time period, award type, an agency, a recipient type, an amount) at the top level. A leaf takes "
+    "the same fields as the top level; look up codes, agencies, locations and recipients with the lookup tools "
+    "exactly as you would at the top level."
 )
 
 
