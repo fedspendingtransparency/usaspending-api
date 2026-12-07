@@ -283,7 +283,8 @@ execute_filter_tool = AITool(
             Use multiple filters if necessary to filter the results to the user's intent.
             Filters are combined with an AND operator.
             Awards will only appear if they meet all of the filter conditions.
-            To combine filters differently (alternatives with "or", exclusions with "not"), use filterExpression.
+            To search a topic in several ways at once (a NAICS code, a PSC code, an assistance listing, a keyword),
+            or for alternatives ("or") and exclusions ("not"), combine sets of filters with filterExpression.
         """,
         input_schema=ExecuteFilterInput.tool_input_schema(),
     ),

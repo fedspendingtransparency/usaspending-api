@@ -57,7 +57,10 @@ def test_query_review_v2_treats_alternatives_and_exclusions_as_one_search():
 def test_filter_search_v4_says_when_to_use_the_filter_expression():
     text = _prompt_text("filter-preference-v4")
 
-    assert "Use filterExpression only when the user asks for alternatives of different kinds" in text
+    assert 'you MUST combine them with filterExpression op "or"' in text
+    assert "never as separate top-level filters" in text
+    assert "A topic with only one fitting way" in text
+    assert "Also use filterExpression when the user asks for alternatives of different kinds" in text
     assert "Never use it just to be thorough" in text
     assert "recipientType at the top level" in text
 

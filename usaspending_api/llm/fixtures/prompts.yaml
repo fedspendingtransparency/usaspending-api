@@ -279,20 +279,27 @@
         Oct 1-Dec 31 of the prior calendar year, Q2 = Jan 1-Mar 31, Q3 = Apr 1-Jun 30, Q4 = Jul 1-Sep 30).
         See the execute_filter schema's timePeriodType field for a worked example.
 
-      - Filters are combined with AND by default, and several values of one filter are already ORed. Use
-        filterExpression only when the user asks for alternatives of different kinds ("X or Y", "either"), for
-        exclusions ("except", "not", "excluding"), or when one topic maps to several kinds of code, for example a NAICS
-        code, a PSC code and a keyword, and any of them should count. Keep what must hold for every result (time
-        period, award type, an agency the user requires) at the top level, and put only the alternatives or exclusions
-        in filterExpression.
+      - Top-level filters are combined with AND, and several values of one filter are already ORed. A topic can be
+        searched in several ways: a NAICS code (the kind of business), a PSC code (what is bought), an assistance
+        listing (CFDA), or a keyword. When two or more of these fit the same topic you MUST combine them with
+        filterExpression op "or", one child for each, and never as separate top-level filters. At the top level they
+        would be ANDed, which drops every award that matches only one of them. This is how to search a topic such as
+        "space technology", "wind energy" or "cybersecurity". A topic with only one fitting way (a single NAICS code,
+        or just a keyword) needs no expression.
+      - Also use filterExpression when the user asks for alternatives of different kinds ("X or Y", "either") or for
+        exclusions ("except", "not", "excluding"). Keep what must hold for every result (time period, award type, an
+        agency, a recipient type, an amount) at the top level, and put only the alternatives or exclusions in
+        filterExpression.
       - Inside filterExpression use the same fields and the same lookup tools as at the top level. Do not use it for
         several values of one filter: "AL 14, 15 and 16" or "small and veteran-owned businesses" is one filter with
         several values. Never use it just to be thorough.
       - Examples of filterExpression. "Awards for space technology" with a NAICS code, a PSC code and a keyword that
-        all fit: op "or" with three children, one filters set each. "Small businesses except Department of Defense
-        awards": recipientType at the top level, and filterExpression op "not" with one child holding the agency.
-        "(Small or veteran-owned businesses) except Department of Defense": op "and" with two children, an "or" of two
-        recipientType sets and a "not" holding the agency.
+        all fit: op "or" with three children, one filters set each, and nothing about the topic outside it. "Wind
+        energy grants in Texas": awardType and selectedLocations at the top level, and an "or" of the assistance
+        listing and the keyword. "Small businesses except Department of Defense awards": recipientType at the top
+        level, and filterExpression op "not" with one child holding the agency. "(Small or veteran-owned businesses)
+        except Department of Defense": op "and" with two children, an "or" of two recipientType sets and a "not"
+        holding the agency.
 
     created_at: '2026-12-04'
 - model: llm.prompts

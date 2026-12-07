@@ -136,6 +136,16 @@ class FilterSearchAssistant:
             if isinstance(tool_input, dict):
                 cls._sanitize_filter_set(tool_input)
 
+    @staticmethod
+    def _drop_unknown_content_blocks(output_message: dict) -> dict:
+        """Drop content blocks this botocore version can't parse before the message is sent back to Bedrock.
+
+        Newer models can return block types missing from the pinned botocore's service model. botocore parses them as
+        ``{"SDK_UNKNOWN_MEMBER": {"name": ...}}``, which then fails request validation on the next ``converse`` call.
+        """
+        content = [block for block in output_message["content"] if "SDK_UNKNOWN_MEMBER" not in block]
+        return {**output_message, "content": content}
+
     async def _create_message_from_response(self, response: dict) -> Message:
         """Create a Message record from Bedrock's response."""
         output_message = response["output"]["message"]

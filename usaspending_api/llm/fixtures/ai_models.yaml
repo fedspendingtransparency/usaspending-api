@@ -34,3 +34,15 @@
     name: titan
     model_id: amazon.titan-embed-text-v2:0
     provider: amazon
+- model: llm.aimodel
+  pk: 8
+  fields:
+    name: claude sonnet 5
+    model_id: us-gov.anthropic.claude-sonnet-5
+    provider: anthropic
+- model: llm.aimodel
+  pk: 9
+  fields:
+    name: claude opus 5
+    model_id: us-gov.anthropic.claude-opus-5
+    provider: anthropic
