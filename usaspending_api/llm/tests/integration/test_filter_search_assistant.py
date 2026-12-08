@@ -111,20 +111,26 @@ def assistant(mock_assistant, mock_tool, mock_search_tool, mock_session, mock_be
 
 
 class TestFilterSearchPromptCaching:
-    def test_prompt_cache_disabled_by_default_keeps_date_in_system_and_no_cache_point(self, assistant, settings):
+    async def test_prompt_cache_disabled_by_default_has_no_cache_points(self, assistant, settings):
         settings.BEDROCK_PROMPT_CACHE_ENABLED = False
 
         assert assistant._system_blocks() == [{"text": assistant.system_message}]
         assert assistant._first_user_content("q") == [{"text": "q"}]
+        assert all("cachePoint" not in tool for tool in (await assistant.aget_tool_config())["tools"])
 
-    def test_prompt_cache_enabled_moves_date_out_of_system_and_adds_cache_point(self, assistant, settings):
+    async def test_prompt_cache_enabled_checkpoints_before_the_query(self, assistant, settings):
         settings.BEDROCK_PROMPT_CACHE_ENABLED = True
 
-        assert assistant.system_message == "Test system message"
-        assert assistant._system_blocks() == [{"text": "Test system message"}, {"cachePoint": {"type": "default"}}]
-        date_block, query_block = assistant._first_user_content("q")
-        assert date_block["text"] == FilterSearchAssistant._fiscal_year_date_context().strip()
-        assert query_block == {"text": "q"}
+        # The system prompt (with its date context) is identical to the flag-off prompt.
+        assert assistant._system_blocks() == [{"text": assistant.system_message}]
+        # The checkpoint covers tools + system + the static preamble; the varying query follows it.
+        assert assistant._first_user_content("q") == [
+            {"text": FilterSearchAssistant.PROMPT_CACHE_PREAMBLE},
+            {"cachePoint": {"type": "default"}},
+            {"text": "q"},
+        ]
+        # Nova Pro rejects a cachePoint inside toolConfig.tools (ValidationException), so tools are never checkpointed.
+        assert all("cachePoint" not in tool for tool in (await assistant.aget_tool_config())["tools"])
 
     def test_usage_extra_includes_cache_counts(self):
         usage = {"inputTokens": 5, "outputTokens": 6, "cacheReadInputTokens": 1800, "cacheWriteInputTokens": 0}

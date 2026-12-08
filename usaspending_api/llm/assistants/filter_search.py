@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 class FilterSearchAssistant:
     MAX_TOOL_ITERATIONS = 15
     COMPLETION_TOOL_NAME = "execute_filter"
+    PROMPT_CACHE_PREAMBLE = "Search request:"
     DEFAULT_SYSTEM_MESSAGE = (
         "You are USAspending search assistant. Help the user select filters to search for federal spending"
     )
@@ -173,30 +174,26 @@ class FilterSearchAssistant:
 
     @property
     def system_message(self) -> str:
-        """
-        Return the active Assistant's system prompt or the default prompt.
-
-        When prompt caching is enabled the date context is omitted here (it changes daily and would invalidate the
-        cached prefix) and is sent with the first user message instead; see ``_first_user_content``.
-        """
+        """Return the active Assistant's system prompt (plus the date context) or the default prompt."""
         if self.assistant.system_prompt:
-            if self.prompt_cache_enabled:
-                return self.assistant.system_prompt.text
             return self.assistant.system_prompt.text + self._fiscal_year_date_context(self.as_of)
         return self.DEFAULT_SYSTEM_MESSAGE
 
-    def _first_user_content(self, query: str) -> list[dict]:
-        """Content blocks for the opening user turn; carries the date context when kept out of the system prompt."""
-        if self.prompt_cache_enabled and self.assistant.system_prompt:
-            return [{"text": self._fiscal_year_date_context(self.as_of).strip()}, {"text": query}]
-        return [{"text": query}]
-
     def _system_blocks(self) -> list[dict]:
-        blocks: list[dict] = [{"text": self.system_message}]
+        return [{"text": self.system_message}]
+
+    def _first_user_content(self, query: str) -> list[dict]:
+        """
+        Content blocks for the opening user turn.
+
+        Bedrock cannot checkpoint ``toolConfig.tools`` on Nova models, but a checkpoint in the messages covers
+        everything before it (tools, system prompt, and any earlier message content). With prompt caching on, a short
+        static block and a checkpoint therefore precede the query, which varies per request, so the large static prefix
+        is cached.
+        """
         if self.prompt_cache_enabled:
-            # Converse prompt order is tools -> system -> messages, so this checkpoint caches tools + system.
-            blocks.append({"cachePoint": {"type": "default"}})
-        return blocks
+            return [{"text": self.PROMPT_CACHE_PREAMBLE}, {"cachePoint": {"type": "default"}}, {"text": query}]
+        return [{"text": query}]
 
     @staticmethod
     def _usage_extra(response: dict) -> dict[str, int]:
