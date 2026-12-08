@@ -5,6 +5,7 @@ from datetime import date
 from functools import cached_property
 from typing import Any, AsyncGenerator, Callable
 
+from django.conf import settings
 from django.db.models import Sum
 
 from usaspending_api.common.helpers.aws_helpers import (
@@ -146,11 +147,46 @@ class FilterSearchAssistant:
         )
 
     @property
+    def prompt_cache_enabled(self) -> bool:
+        return bool(settings.BEDROCK_PROMPT_CACHE_ENABLED)
+
+    @property
     def system_message(self) -> str:
-        """Return the active Assistant's system prompt or the default prompt."""
+        """
+        Return the active Assistant's system prompt or the default prompt.
+
+        When prompt caching is enabled the date context is omitted here (it changes daily and would invalidate the
+        cached prefix) and is sent with the first user message instead; see ``_first_user_content``.
+        """
         if self.assistant.system_prompt:
+            if self.prompt_cache_enabled:
+                return self.assistant.system_prompt.text
             return self.assistant.system_prompt.text + self._fiscal_year_date_context(self.as_of)
         return self.DEFAULT_SYSTEM_MESSAGE
+
+    def _first_user_content(self, query: str) -> list[dict]:
+        """Content blocks for the opening user turn; carries the date context when kept out of the system prompt."""
+        if self.prompt_cache_enabled and self.assistant.system_prompt:
+            return [{"text": self._fiscal_year_date_context(self.as_of).strip()}, {"text": query}]
+        return [{"text": query}]
+
+    def _system_blocks(self) -> list[dict]:
+        blocks: list[dict] = [{"text": self.system_message}]
+        if self.prompt_cache_enabled:
+            # Converse prompt order is tools -> system -> messages, so this checkpoint caches tools + system.
+            blocks.append({"cachePoint": {"type": "default"}})
+        return blocks
+
+    @staticmethod
+    def _usage_extra(response: dict) -> dict[str, int]:
+        """Token usage (including prompt-cache read/write counts) for structured logging."""
+        usage = response["usage"]
+        return {
+            "input_tokens": usage["inputTokens"],
+            "output_tokens": usage["outputTokens"],
+            "cache_read_input_tokens": usage.get("cacheReadInputTokens", 0),
+            "cache_write_input_tokens": usage.get("cacheWriteInputTokens", 0),
+        }
 
     @cached_property
     def inference_config(self) -> dict:
@@ -186,7 +222,7 @@ class FilterSearchAssistant:
             modelId=self.assistant.ai_model.model_id,
             messages=self.messages,
             toolConfig=await self.aget_tool_config(),
-            system=[{"text": self.system_message}],
+            system=self._system_blocks(),
             inferenceConfig=self.inference_config,
         )
 
@@ -204,7 +240,7 @@ class FilterSearchAssistant:
 
         await Message.objects.acreate(session=self.session, role="user", message=query, order=self.message_order)
         self.message_order += 1
-        self.messages.append({"role": "user", "content": [{"text": query}]})
+        self.messages.append({"role": "user", "content": self._first_user_content(query)})
 
         async with async_aws_client("bedrock-runtime", config=NO_BOTOCORE_RETRIES_CONFIG) as client:
             response = await self._converse(client)
@@ -218,8 +254,7 @@ class FilterSearchAssistant:
                 extra={
                     "session_id": str(self.session.id),
                     "model_id": self.assistant.ai_model.model_id,
-                    "input_tokens": response["usage"]["inputTokens"],
-                    "output_tokens": response["usage"]["outputTokens"],
+                    **self._usage_extra(response),
                     "latency_ms": response["metrics"]["latencyMs"],
                     "stop_reason": stop_reason,
                     "iteration": 0,
@@ -252,8 +287,7 @@ class FilterSearchAssistant:
                     extra={
                         "session_id": str(self.session.id),
                         "model_id": self.assistant.ai_model.model_id,
-                        "input_tokens": response["usage"]["inputTokens"],
-                        "output_tokens": response["usage"]["outputTokens"],
+                        **self._usage_extra(response),
                         "latency_ms": response["metrics"]["latencyMs"],
                         "stop_reason": stop_reason,
                         "iteration": self.tool_iterations,
@@ -329,8 +363,12 @@ class FilterSearchAssistant:
             modelId=self.assistant.ai_model.model_id,
             messages=self.messages,
             toolConfig={**await self.aget_tool_config(), "toolChoice": {"tool": {"name": self.COMPLETION_TOOL_NAME}}},
-            system=[{"text": self.system_message}],
+            system=self._system_blocks(),
             inferenceConfig=self.inference_config,
+        )
+        logger.info(
+            f"Forced completion response received: session={self.session.id}",
+            extra={"session_id": str(self.session.id), **self._usage_extra(response)},
         )
         self._sanitize_tool_use_input(response["output"]["message"]["content"])
 

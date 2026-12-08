@@ -110,6 +110,38 @@ def assistant(mock_assistant, mock_tool, mock_search_tool, mock_session, mock_be
         yield assistant
 
 
+class TestFilterSearchPromptCaching:
+    def test_prompt_cache_disabled_by_default_keeps_date_in_system_and_no_cache_point(self, assistant, settings):
+        settings.BEDROCK_PROMPT_CACHE_ENABLED = False
+
+        assert assistant._system_blocks() == [{"text": assistant.system_message}]
+        assert assistant._first_user_content("q") == [{"text": "q"}]
+
+    def test_prompt_cache_enabled_moves_date_out_of_system_and_adds_cache_point(self, assistant, settings):
+        settings.BEDROCK_PROMPT_CACHE_ENABLED = True
+
+        assert assistant.system_message == "Test system message"
+        assert assistant._system_blocks() == [{"text": "Test system message"}, {"cachePoint": {"type": "default"}}]
+        date_block, query_block = assistant._first_user_content("q")
+        assert date_block["text"] == FilterSearchAssistant._fiscal_year_date_context().strip()
+        assert query_block == {"text": "q"}
+
+    def test_usage_extra_includes_cache_counts(self):
+        usage = {"inputTokens": 5, "outputTokens": 6, "cacheReadInputTokens": 1800, "cacheWriteInputTokens": 0}
+        assert FilterSearchAssistant._usage_extra({"usage": usage}) == {
+            "input_tokens": 5,
+            "output_tokens": 6,
+            "cache_read_input_tokens": 1800,
+            "cache_write_input_tokens": 0,
+        }
+        assert (
+            FilterSearchAssistant._usage_extra({"usage": {"inputTokens": 1, "outputTokens": 2}})[
+                "cache_read_input_tokens"
+            ]
+            == 0
+        )
+
+
 class TestFilterSearchAssistant:
     def test_empty_inference_config_uses_deterministic_defaults(self, assistant):
         assert assistant.inference_config == {
