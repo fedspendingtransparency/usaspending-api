@@ -1,6 +1,8 @@
 import logging
 from typing import Any
 
+from pydantic import ValidationError
+
 from usaspending_api.common.helpers.aws_helpers import (
     NO_BOTOCORE_RETRIES_CONFIG,
     async_aws_client,
@@ -50,6 +52,9 @@ class QueryReview:
     DEFAULT_SYSTEM_MESSAGE = (
         "You decide whether a user's query can be turned into filters for searching USAspending award data."
     )
+
+    # Max number of retrys the query validation can make when encountering a model validation error
+    MAX_DECISION_ATTEMPTS = 3
 
     def __init__(self, assistant: Assistant, session: Session) -> None:
         self.assistant = assistant
@@ -112,7 +117,7 @@ class QueryReview:
                 message=decision.message.strip() or DEFAULT_OUT_OF_SCOPE_MESSAGE,
                 search_id=search_id,
                 suggestions=decision.suggestions,
-                query_shape=decision.query_shape,
+                out_of_scope_reason=decision.out_of_scope_reason,
             )
         return output
 
@@ -121,31 +126,67 @@ class QueryReview:
         messages = [{"role": "user", "content": [{"text": query}]}]
         await Message.objects.acreate(session=self.session, role="user", message=query, order=0)
 
-        async with async_aws_client("bedrock-runtime", config=NO_BOTOCORE_RETRIES_CONFIG) as client:
-            response = await self._converse(client, messages)
+        for attempt in range(self.MAX_DECISION_ATTEMPTS):
+            async with async_aws_client("bedrock-runtime", config=NO_BOTOCORE_RETRIES_CONFIG) as client:
+                response = await self._converse(client, messages)
 
-        output_message = response["output"]["message"]
-        await Message.objects.acreate(
-            session=self.session,
-            role=output_message["role"],
-            message=FilterSearchAssistant._extract_text_from_content(output_message["content"]),
-            order=1,
-            input_tokens=response["usage"]["inputTokens"],
-            output_tokens=response["usage"]["outputTokens"],
-            latency=response["metrics"]["latencyMs"],
+            output_message = response["output"]["message"]
+            messages.append(output_message)
+            await Message.objects.acreate(
+                session=self.session,
+                role=output_message["role"],
+                message=FilterSearchAssistant._extract_text_from_content(output_message["content"]),
+                order=len(messages),
+                input_tokens=response["usage"]["inputTokens"],
+                output_tokens=response["usage"]["outputTokens"],
+                latency=response["metrics"]["latencyMs"],
+            )
+
+            tool_block = next(
+                (
+                    block["toolUse"]
+                    for block in output_message["content"]
+                    if "toolUse" in block and block["toolUse"]["name"] == submit_query_decision_tool.description.name
+                ),
+                None,
+            )
+            tool_input = tool_block["input"] if tool_block else None
+            print(tool_input)
+            print(tool_block)
+            if tool_input is None:
+                logger.warning(f"Query review did not submit a decision: session={self.session.id}")
+                return self._answerable(self.search_id)
+
+            try:
+                tool_result = await submit_query_decision_tool.function(**tool_input)
+                print(tool_result)
+                return self.build_output(tool_result.results.get("decision"), self.search_id)
+            except ValidationError as error:
+                # the llm results raised a model validation error.  It should try again
+                logger.warning(f"Query review decision was invalid: session={self.session.id}, error={error}")
+                feedback = "; ".join(detail["msg"] for detail in error.errors())
+                if attempt + 1 == self.MAX_DECISION_ATTEMPTS:
+                    break
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "toolResult": {
+                                    "toolUseId": tool_block["toolUseId"],
+                                    "content": [{"text": f"Invalid decision, submit it again: {feedback}"}],
+                                    "status": "error",
+                                }
+                            }
+                        ],
+                    }
+                )
+                await Message.objects.acreate(session=self.session, role="user", message=feedback, order=len(messages))
+                continue
+
+        # The model still did not submit a valid decision. Keep what is usable: an out_of_scope verdict
+        # without a reason or suggestions still ends the search with its message.
+        return self.build_output(
+            QueryReviewDecision.model_validate({**tool_input, "out_of_scope_reason": None, "suggestions": []}),
+            self.search_id,
         )
-
-        tool_input = next(
-            (
-                block["toolUse"]["input"]
-                for block in output_message["content"]
-                if "toolUse" in block and block["toolUse"]["name"] == submit_query_decision_tool.description.name
-            ),
-            None,
-        )
-        if tool_input is None:
-            logger.warning(f"Query review did not submit a decision: session={self.session.id}")
-            return self._answerable(self.search_id)
-
-        tool_result = await submit_query_decision_tool.function(**tool_input)
-        return self.build_output(tool_result.results.get("decision"), self.search_id)

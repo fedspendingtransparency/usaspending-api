@@ -125,7 +125,7 @@ async def _review_query(review: QueryReview, query: str) -> QueryReviewOutput | 
     url_name="filter_search",
     endpoint_doc="usaspending_api/api_contracts/contracts/v2/llm/filter_search.md",
 )
-async def filter_search(request: HttpRequest, payload: FilterSearchInput) -> StreamingHttpResponse:
+async def filter_search(request: HttpRequest, payload: FilterSearchInput) -> StreamingHttpResponse:  # noqa: PLR0915
     """
     Streaming, LLM-powered filter search. Emits newline-delimited FilterSearchEvent JSON objects (application/x-ndjson)
     as search progress, tool calls, and results become available.
@@ -189,9 +189,9 @@ async def filter_search(request: HttpRequest, payload: FilterSearchInput) -> Str
                     if output.suggestions and len(output.suggestions) >= 1:
                         # Determine how suggestion options shold be displayed to user
                         # Should more options be needed, consider conversion to dict
-                        if output.query_shape == "Comparison":
+                        if output.out_of_scope_reason == "Comparison":
                             options = {"header": "Search items one at a time", "suggestions": output.suggestions}
-                        elif output.query_shape == "Ranking":
+                        elif output.out_of_scope_reason == "Ranking":
                             options = {"header": "Suggested searches:", "suggestions": output.suggestions}
                     yield _ndjson(
                         FilterSearchEvent(

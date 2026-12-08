@@ -1433,17 +1433,30 @@ class QueryReviewDecision(BaseModel):
             "Examples of invalid shape questions would be comparisons, rankings, totals, etc"
         ),
     )
-    query_shape: Literal[
+    out_of_scope_reason: (
+        Literal[
             "Comparison",
             "Ranking",
             "Other",
-        ] = Field(
-            default="Other",
-            description=(
-                "The problematic query shape used for out-of-scope query suggestions."
-                "It should be Other in any case where suggestions should not be populated   "
-            )
-        )
+        ]
+        | None
+    ) = Field(
+        default=None,
+        description=(
+            "The problematic query shape used for out-of-scope query suggestions."
+            "It should be Other in any case where suggestions should not be populated"
+        ),
+    )
+
+    @model_validator(mode="after")
+    def validate_query_suggestions(self) -> "QueryReviewDecision":
+        """Query_suggestions should be populated when the out_of_scope query_shape requires it"""
+        self.suggestions = [suggestion.strip() for suggestion in self.suggestions if suggestion.strip()][:3]
+        if self.out_of_scope_reason and self.out_of_scope_reason != "Other":
+            if len(self.suggestions) == 0:
+                raise ValueError("suggestions should be populated when the out_of_scope_reason requires it.")
+
+        return self
 
 
 class QueryReviewOutput(QueryReviewDecision):
