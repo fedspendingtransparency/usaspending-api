@@ -1,0 +1,41 @@
+=== proxy + AWS env ===
+=== boto3 BEFORE ===
+boto3 1.35.33 | botocore 1.35.33
+=== upgrade via proxy (newer SDK that knows cachePoint) ===
+    Uninstalling boto3-1.35.33:
+      Successfully uninstalled boto3-1.35.33
+ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+usaspending-api 1.0.0 requires boto3<1.36,>=1.34, but you have boto3 1.44.12 which is incompatible.
+aiobotocore 2.15.2 requires botocore<1.35.37,>=1.35.16, but you have botocore 1.44.12 which is incompatible.
+Successfully installed boto3-1.44.12 botocore-1.44.12 s3transfer-0.19.3
+=== boto3 AFTER ===
+boto3 1.44.12 | botocore 1.44.12
+=== re-run cachePoint probe with upgraded SDK ===
+Caller identity: arn:aws-us-gov:sts::<AWS_ACCOUNT_ID>:assumed-role/<AWS_ROLE>/<redacted-email>
+
+======================================================================
+MODEL: nova-pro  (amazon.nova-pro-v1:0)
+======================================================================
+
+[implicit] call 1 (no cachePoint)
+  usage: {"inputTokens": 1930, "outputTokens": 63, "cacheReadInputTokens": "ABSENT", "cacheWriteInputTokens": "ABSENT"}
+[implicit] call 2 (identical prefix)
+  usage: {"inputTokens": 1930, "outputTokens": 63, "cacheReadInputTokens": "ABSENT", "cacheWriteInputTokens": "ABSENT"}
+
+[explicit] call 1 (cachePoint in system + toolConfig) -> expect cacheWrite
+  EXPLICIT ERROR: ValidationException: An error occurred (ValidationException) when calling the Converse operation (reached max retries: 0): The model returned the following errors: Malformed input request: #/toolConfig/tools/0: extraneous key [cachePoint] is not permitted, please reformat your input and try again.
+
+======================================================================
+MODEL: claude-sonnet-4-5  (us-gov.anthropic.claude-sonnet-4-5-20250929-v1:0)
+======================================================================
+
+[implicit] call 1 (no cachePoint)
+  usage: {"inputTokens": 2159, "outputTokens": 67, "cacheReadInputTokens": 0, "cacheWriteInputTokens": 0}
+[implicit] call 2 (identical prefix)
+  usage: {"inputTokens": 2159, "outputTokens": 67, "cacheReadInputTokens": 0, "cacheWriteInputTokens": 0}
+
+[explicit] call 1 (cachePoint in system + toolConfig) -> expect cacheWrite
+  usage: {"inputTokens": 328, "outputTokens": 67, "cacheReadInputTokens": 0, "cacheWriteInputTokens": 1831}
+[explicit] call 2 (same) -> expect cacheRead
+  usage: {"inputTokens": 328, "outputTokens": 67, "cacheReadInputTokens": 1831, "cacheWriteInputTokens": 0}
+=== done, exit 0 ===

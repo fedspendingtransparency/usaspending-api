@@ -1,0 +1,17 @@
+ Container usaspending-s3 Running 
+ Container usaspending-db Running 
+ Container usaspending-es Running 
+ Container usaspending-api-usaspending-test-run-29a4f52912df Creating 
+ Container usaspending-api-usaspending-test-run-29a4f52912df Created 
+nova-pro           ckpt n=1  call1={'in': 4, 'write': 4279, 'read': 0} call2={'in': 4, 'write': 0, 'read': 4279}
+claude-sonnet-4-5  ckpt n=1  call1={'in': 6, 'write': 3379, 'read': 0} call2={'in': 6, 'write': 0, 'read': 3379}
+nova-pro           ckpt n=2  call1={'in': 3, 'write': 8876, 'read': 0} call2={'in': 3, 'write': 0, 'read': 8876}
+claude-sonnet-4-5  ckpt n=2  call1={'in': 6, 'write': 6745, 'read': 0} call2={'in': 6, 'write': 0, 'read': 6745}
+nova-pro           ckpt n=3  call1={'in': 3, 'write': 12348, 'read': 0} call2={'in': 3, 'write': 0, 'read': 12348}
+claude-sonnet-4-5  ckpt n=3  call1={'in': 6, 'write': 11081, 'read': 0} call2={'in': 6, 'write': 0, 'read': 11081}
+nova-pro           ckpt n=4  call1={'in': 3, 'write': 17102, 'read': 0} call2={'in': 3, 'write': 0, 'read': 17102}
+nova-pro           ckpt n=5  REJECTED ValidationException: An error occurred (ValidationException) when calling the Converse operation: The model returned the following errors: Found more than maximum allowable 4 CachePoints. Please refer to the prompt cachin
+claude-sonnet-4-5  ckpt n=4  call1={'in': 6, 'write': 14771, 'read': 0} call2={'in': 6, 'write': 0, 'read': 14771}
+claude-sonnet-4-5  ckpt n=5  REJECTED ValidationException: An error occurred (ValidationException) when calling the Converse operation: The model returned the following errors: A maximum of 4 blocks with cache_control may be provided. Found 5.
+nova-pro           ckpt n=6  REJECTED ValidationException: An error occurred (ValidationException) when calling the Converse operation: The model returned the following errors: Found more than maximum allowable 4 CachePoints. Please refer to the prompt cachin
+claude-sonnet-4-5  ckpt n=6  REJECTED ValidationException: An error occurred (ValidationException) when calling the Converse operation: The model returned the following errors: A maximum of 4 blocks with cache_control may be provided. Found 6.
