@@ -385,3 +385,33 @@ class TestRecipientRetrievalEndToEnd:
 
         assert isinstance(fuzzy_results, list)
         assert isinstance(names, AIToolResult)
+
+
+# DEV-16799: award_count ranking through the real lookup_recipient tool
+@pytest.mark.django_db
+@pytest.mark.asyncio
+async def test_lookup_recipient_ranks_by_award_count_but_exact_match_wins(monkeypatch, elasticsearch_recipient_index):
+    from usaspending_api.llm.tools.lookup_recipient import RecipientLookupTool
+
+    setup_elasticsearch_test(monkeypatch, elasticsearch_recipient_index)
+    docs = [
+        {"recipient_name": "BOEING", "recipient_hash": "h1", "recipient_level": "R", "award_count": 3},
+        {"recipient_name": "THE BOEING COMPANY", "recipient_hash": "h2", "recipient_level": "P", "award_count": 90000},
+        {"recipient_name": "BOEING SERVICES", "recipient_hash": "h3", "recipient_level": "C", "award_count": 40},
+        {"recipient_name": "BOEING LEGACY", "recipient_hash": "h4", "recipient_level": "C"},  # no award_count
+    ]
+    for doc in docs:
+        elasticsearch_recipient_index.client.index(index=elasticsearch_recipient_index.index_name, body=doc)
+    elasticsearch_recipient_index.client.indices.refresh(index=elasticsearch_recipient_index.index_name)
+
+    exact = await RecipientLookupTool().lookup_recipient("BOEING")
+    # exact-name match stays first even though a fuzzy match has far more awards
+    assert exact.results["selectedRecipients"][0] == "BOEING"
+    # among the non-exact matches the highest award_count comes first
+    rest = exact.results["selectedRecipients"][1:]
+    assert rest.index("THE BOEING COMPANY") < rest.index("BOEING SERVICES")
+    assert exact.results["recipientDetails"][0]["awardCount"] == 3
+
+    # a non-exact query ranks the most-used recipient first
+    partial = await RecipientLookupTool().lookup_recipient("BOEING COMP")
+    assert partial.results["selectedRecipients"][0] == "THE BOEING COMPANY"

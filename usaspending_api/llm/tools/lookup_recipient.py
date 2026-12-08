@@ -10,11 +10,25 @@ from usaspending_api.search.v2.es_sanitization import es_sanitize
 
 logger = logging.getLogger(__name__)
 
+# DEV-16799: ranking constants for the award_count boost. award_count is indexed per recipient document (see
+# recipient_profile_delta_view.sql) and is used only as a ranking signal, never as an authoritative count.
+# The boost is added to text relevance (boost_mode="sum") so it re-orders comparable text matches without replacing
+# them; log1p scaling keeps a recipient with millions of awards from swamping name relevance.
+AWARD_COUNT_BOOST_FACTOR = 2.0
+# Added to any document whose name/identifier exactly equals the query. It is far larger than any text score or the
+# (bounded) award_count boost so an exact match always outranks a popular fuzzy match; among several exact matches the
+# award_count boost still orders them.
+EXACT_MATCH_WEIGHT = 10000.0
+
 RECIPIENT_NAMES_INSTRUCTIONS = (
     "These names are fuzzy matches ordered by relevance, and many are unrelated businesses or people with a similar "
     "name. Use only the names that refer to what the user named: usually the single best match for each recipient "
     "they named, plus another only when it is clearly the same organization under another legal name or the user "
-    "asked for related entities. Do not include every result. Use the names exactly as returned in selectedRecipients."
+    "asked for related entities. Do not include every result. Use the names exactly as returned in selectedRecipients. "
+    "Results are ranked by text relevance boosted by how many awards each recipient has, with exact name matches "
+    "first. recipientDetails gives each name's awardCount (an approximate count from the last index load, used for "
+    "ranking only): a name with a far higher awardCount than similarly named results is usually the main recipient "
+    "the user means, but still include other results that are clearly the same organization."
 )
 IDENTIFIER_MATCH_INSTRUCTIONS = (
     "The query matched this identifier exactly, so it is the recipient. Use it as returned in selectedRecipients."
@@ -37,6 +51,7 @@ class RecipientLookupTool:
         "duns",
         "recipient_level",
         "recipient_hash",
+        "award_count",
     ]
 
     async def lookup_recipient(
@@ -125,15 +140,52 @@ class RecipientLookupTool:
         should_queries.append(ES_Q("term", **{"recipient_hash": {"value": query_upper.lower(), "boost": 10.0}}))
         should_queries_dict = [q.to_dict() for q in should_queries]
 
+        # Wrap the text query in a function_score so award_count refines (not replaces) text relevance.
+        exact_match_filter = ES_Q(
+            "bool",
+            should=[
+                ES_Q("term", **{"recipient_name__keyword": query_upper}),
+                ES_Q("term", **{"uei__keyword": query_upper}),
+                ES_Q("term", **{"duns__keyword": query_upper}),
+                ES_Q("term", **{"recipient_hash": query_upper.lower()}),
+            ],
+            minimum_should_match=1,
+        ).to_dict()
+        text_query = ES_Q("bool", should=should_queries_dict, minimum_should_match=1).to_dict()
+        # score_mode/boost_mode "sum": final score = text relevance + log-scaled award_count (+ exact-match weight).
+        # The award_count boost is bounded (log1p), so it only reorders comparable text matches.
+        boosted_query = {
+            "function_score": {
+                "query": text_query,
+                "functions": [
+                    # missing=0 so documents indexed before this field existed are still returned
+                    {
+                        "field_value_factor": {
+                            "field": "award_count",
+                            "modifier": "log1p",
+                            "factor": AWARD_COUNT_BOOST_FACTOR,
+                            "missing": 0,
+                        }
+                    },
+                    # Exact name/identifier matches always stay on top of popular fuzzy matches
+                    {"filter": exact_match_filter, "weight": EXACT_MATCH_WEIGHT},
+                ],
+                "score_mode": "sum",
+                "boost_mode": "sum",
+            }
+        }
+
         return (
             AsyncRecipientSearch()
-            .query("bool", should=should_queries_dict, minimum_should_match=1)
+            .query(boosted_query)
             .source(list(self.RECIPIENT_SOURCE_FIELDS))
             .sort({"_score": {"order": "desc"}})[:top_k]
         )
 
-    def _extract_recipient_names(self, response: Any, query_upper: str) -> dict[str, list[str]]:
+    def _extract_recipient_names(self, response: Any, query_upper: str) -> dict[str, list]:
         recipient_names = []
+        # Per-name detail (same order as selectedRecipients) so the llm can weigh prominence via awardCount.
+        recipient_details = []
         seen_values = set()
         for hit in response.hits:
             hit_dict = hit.to_dict()
@@ -149,7 +201,15 @@ class RecipientLookupTool:
                 continue
             seen_values.add(recipient_name)
             recipient_names.append(recipient_name)
-        return {"selectedRecipients": recipient_names}
+            recipient_details.append(
+                {
+                    "name": recipient_name,
+                    # Approximate, ranking-only count from the last index load; 0 for docs indexed before the field.
+                    "awardCount": hit_dict.get("award_count") or 0,
+                    "recipientLevel": hit_dict.get("recipient_level"),
+                }
+            )
+        return {"selectedRecipients": recipient_names, "recipientDetails": recipient_details}
 
     @staticmethod
     def _matched_identifier(hit_dict: dict, query_upper: str) -> str | None:
@@ -175,6 +235,12 @@ necessarily the best or intended match (e.g. "ACME CORP" vs. "ACME CORPORATION")
 returned and pick the names that best fit the user's query rather than assuming the first result. Pick all
 of the names that are close variants of the same organization (e.g. "ACME CORP" and "ACME CORP."), since the
 data often records one organization under slightly different names.
+
+Results are ranked by text relevance plus a log-scaled boost from each recipient's award count, with
+exact name matches always first. Alongside selectedRecipients, recipientDetails lists {name, awardCount,
+recipientLevel} for each name in the same order. awardCount is an approximate figure from the last index load, used
+only to judge which match is most prominent (e.g. several "BOEING" variants exist; the highest awardCount is usually
+the one meant). Do not report it to the user as an award total.
 
 When no recipients are found, an empty list is returned - this is not an error, and you should
 still call execute_filter using the information you already have rather than quitting.

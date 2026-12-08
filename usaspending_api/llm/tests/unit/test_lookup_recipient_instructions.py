@@ -34,3 +34,37 @@ class TestRecipientInstructions:
 
         assert instructions == RECIPIENT_NAMES_INSTRUCTIONS
         assert "Do not include every result" in instructions
+
+
+class TestRecipientAwardCountRanking:
+    """DEV-16799: the lookup ranks by text relevance plus a log-scaled award_count boost."""
+
+    def test_query_is_function_score_with_log_scaled_award_count_and_exact_weight(self):
+        query = RecipientLookupTool()._build_search("BOEING", 10).to_dict()["query"]["function_score"]
+        factor = query["functions"][0]["field_value_factor"]
+
+        assert factor["field"] == "award_count" and factor["modifier"] == "log1p" and factor["missing"] == 0
+        assert query["boost_mode"] == "sum" and query["score_mode"] == "sum"
+        exact = query["functions"][1]
+        assert exact["weight"] > 1000  # dwarfs any text score plus the bounded award_count boost
+        assert {"term": {"recipient_name.keyword": "BOEING"}} in exact["filter"]["bool"]["should"]
+
+    def test_details_returned_in_ranked_order_with_award_counts(self):
+        class Hit:
+            def __init__(self, data):
+                self.data = data
+
+            def to_dict(self):
+                return self.data
+
+        class Response:
+            hits = [
+                Hit({"recipient_name": "BOEING CO", "award_count": 500, "recipient_level": "C"}),
+                Hit({"recipient_name": "BOEING CO", "award_count": 1, "recipient_level": "R"}),
+                Hit({"recipient_name": "BOEING SERVICES"}),
+            ]
+
+        result = RecipientLookupTool()._extract_recipient_names(Response(), "BOEING")
+
+        assert result["selectedRecipients"] == ["BOEING CO", "BOEING SERVICES"]
+        assert [d["awardCount"] for d in result["recipientDetails"]] == [500, 0]
