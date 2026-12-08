@@ -1,6 +1,6 @@
 DROP VIEW IF EXISTS recipient_profile_delta_view;
 
--- DEV-16799: award_count is added to each indexed recipient document so the llm recipient lookup can use it as a
+-- award_count is added to each indexed recipient document so the llm recipient lookup can use it as a
 -- ranking signal (most-used recipients first). It is a snapshot taken when the index is (re)loaded and is NOT meant
 -- to be reported as an authoritative award count by the API.
 -- Awards are counted by recipient_hash for child/recipient-level profiles. Parent-level ('P') profiles never appear

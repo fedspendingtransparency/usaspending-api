@@ -37,7 +37,7 @@ class TestRecipientInstructions:
 
 
 class TestRecipientAwardCountRanking:
-    """DEV-16799: the lookup ranks by text relevance plus a log-scaled award_count boost."""
+    """The lookup ranks by text relevance plus a log-scaled award_count boost."""
 
     def test_query_is_function_score_with_log_scaled_award_count_and_exact_weight(self):
         query = RecipientLookupTool()._build_search("BOEING", 10).to_dict()["query"]["function_score"]

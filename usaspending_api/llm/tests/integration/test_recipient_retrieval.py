@@ -387,7 +387,7 @@ class TestRecipientRetrievalEndToEnd:
         assert isinstance(names, AIToolResult)
 
 
-# DEV-16799: award_count ranking through the real lookup_recipient tool
+# award_count ranking through the real lookup_recipient tool
 @pytest.mark.django_db
 @pytest.mark.asyncio
 async def test_lookup_recipient_ranks_by_award_count_but_exact_match_wins(monkeypatch, elasticsearch_recipient_index):

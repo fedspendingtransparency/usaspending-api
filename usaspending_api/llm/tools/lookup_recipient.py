@@ -10,14 +10,7 @@ from usaspending_api.search.v2.es_sanitization import es_sanitize
 
 logger = logging.getLogger(__name__)
 
-# DEV-16799: ranking constants for the award_count boost. award_count is indexed per recipient document (see
-# recipient_profile_delta_view.sql) and is used only as a ranking signal, never as an authoritative count.
-# The boost is added to text relevance (boost_mode="sum") so it re-orders comparable text matches without replacing
-# them; log1p scaling keeps a recipient with millions of awards from swamping name relevance.
 AWARD_COUNT_BOOST_FACTOR = 2.0
-# Added to any document whose name/identifier exactly equals the query. It is far larger than any text score or the
-# (bounded) award_count boost so an exact match always outranks a popular fuzzy match; among several exact matches the
-# award_count boost still orders them.
 EXACT_MATCH_WEIGHT = 10000.0
 
 RECIPIENT_NAMES_INSTRUCTIONS = (
