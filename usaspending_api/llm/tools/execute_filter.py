@@ -5,6 +5,7 @@ from asgiref.sync import sync_to_async
 from pydantic import ValidationError
 
 from usaspending_api.llm.models.py_models import (
+    LLM_INPUT_CONTEXT,
     AITool,
     AIToolDescription,
     AIToolResult,
@@ -145,6 +146,8 @@ async def _validate_award_ids_exist(filters: Filters) -> None:
 
 
 async def _validate_def_codes_exist(filters: Filters) -> None:
+    # Safety net: defCode labels are converted to codes from the same DB rows, so this only fails if they change
+    # between validation and here.
     if not filters.defCode:
         return
 
@@ -155,8 +158,8 @@ async def _validate_def_codes_exist(filters: Filters) -> None:
         raise DefcCodeNotRecognizedError(
             f"DEF code not found: {', '.join(invalid)}",
             model_detail=(
-                f"Invalid DEF code(s): {invalid}. Only COVID-19 and Infrastructure DEF codes are supported."
-                "Use the codes listed in the defCode field description."
+                f"Invalid DEF code(s): {invalid}. Only COVID-19 and Infrastructure DEF codes are supported. "
+                "Use only the defCode labels listed in the field description."
             ),
             instructions=FINAL_TOOL_RETRY_INSTRUCTIONS,
         )
@@ -192,8 +195,9 @@ async def execute_filter(**kwargs) -> AIToolResult:
     search_id = kwargs.pop("smartAssistSearchId", None)
 
     try:
-        # Validating and dumping the filters use the synchronous ORM, so keep both off the event loop
-        filters = await sync_to_async(Filters)(**kwargs)
+        # Validating and dumping the filters use the synchronous ORM, so keep both off the event loop.
+        # The llm context makes code-valued filters (e.g. defCode, setAside) accept labels only.
+        filters = await sync_to_async(Filters.model_validate)(kwargs, context=LLM_INPUT_CONTEXT)
     except ValidationError as exc:
         fields = {error["loc"][0] if error["loc"] else None for error in exc.errors()}
         model_detail = str(exc)
