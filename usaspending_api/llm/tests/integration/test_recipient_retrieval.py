@@ -387,12 +387,11 @@ class TestRecipientRetrievalEndToEnd:
         assert isinstance(names, AIToolResult)
 
 
-# award_count ranking through the real lookup_recipient tool
-@pytest.mark.django_db
-@pytest.mark.asyncio
-async def test_lookup_recipient_ranks_by_award_count_but_exact_match_wins(monkeypatch, elasticsearch_recipient_index):
-    from usaspending_api.llm.tools.lookup_recipient import RecipientLookupTool
-
+# award_count ranking through the real lookup_recipient tool.
+# Index setup touches the Django DB (synchronous), so it lives in a sync fixture; Django raises
+# SynchronousOnlyOperation if that work runs inside the async test body.
+@pytest.fixture
+def boeing_recipients_index(monkeypatch, elasticsearch_recipient_index):
     setup_elasticsearch_test(monkeypatch, elasticsearch_recipient_index)
     docs = [
         {"recipient_name": "BOEING", "recipient_hash": "h1", "recipient_level": "R", "award_count": 3},
@@ -403,6 +402,12 @@ async def test_lookup_recipient_ranks_by_award_count_but_exact_match_wins(monkey
     for doc in docs:
         elasticsearch_recipient_index.client.index(index=elasticsearch_recipient_index.index_name, body=doc)
     elasticsearch_recipient_index.client.indices.refresh(index=elasticsearch_recipient_index.index_name)
+    return elasticsearch_recipient_index
+
+
+@pytest.mark.asyncio
+async def test_lookup_recipient_ranks_by_award_count_but_exact_match_wins(boeing_recipients_index):
+    from usaspending_api.llm.tools.lookup_recipient import RecipientLookupTool
 
     exact = await RecipientLookupTool().lookup_recipient("BOEING")
     # exact-name match stays first even though a fuzzy match has far more awards
