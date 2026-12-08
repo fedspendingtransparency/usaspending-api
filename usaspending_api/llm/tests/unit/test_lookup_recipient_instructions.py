@@ -44,6 +44,7 @@ class TestRecipientAwardCountRanking:
         factor = query["functions"][0]["field_value_factor"]
 
         assert factor["field"] == "award_count" and factor["modifier"] == "log1p" and factor["missing"] == 0
+        assert query["functions"][0]["weight"] > 1  # weight scales the log value; "factor" would sit inside the log.
         assert query["boost_mode"] == "sum" and query["score_mode"] == "sum"
         exact = query["functions"][1]
         assert exact["weight"] > 1000  # dwarfs any text score plus the bounded award_count boost

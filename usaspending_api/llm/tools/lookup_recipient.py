@@ -10,7 +10,7 @@ from usaspending_api.search.v2.es_sanitization import es_sanitize
 
 logger = logging.getLogger(__name__)
 
-AWARD_COUNT_BOOST_FACTOR = 2.0
+AWARD_COUNT_BOOST_WEIGHT = 4.0
 EXACT_MATCH_WEIGHT = 10000.0
 
 RECIPIENT_NAMES_INSTRUCTIONS = (
@@ -156,9 +156,11 @@ class RecipientLookupTool:
                         "field_value_factor": {
                             "field": "award_count",
                             "modifier": "log1p",
-                            "factor": AWARD_COUNT_BOOST_FACTOR,
                             "missing": 0,
-                        }
+                        },
+                        # weight (not field_value_factor "factor", which sits inside the log and barely changes
+                        # the result) scales the log10(1 + award_count) value so it can outweigh small text-score gaps.
+                        "weight": AWARD_COUNT_BOOST_WEIGHT,
                     },
                     # Exact name/identifier matches always stay on top of popular fuzzy matches
                     {"filter": exact_match_filter, "weight": EXACT_MATCH_WEIGHT},
