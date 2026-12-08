@@ -503,7 +503,7 @@ def test_internal_id_as_only_field(client, monkeypatch, elasticsearch_award_inde
     assert (
         resp.json().get("detail")
         == "The 'fields' field must contian more then one value not including any "
-        + "of the following {'generated_internal_id', 'internal_id'}"
+        + "of the following {'internal_id', 'generated_internal_id'}"
     )
 
 
