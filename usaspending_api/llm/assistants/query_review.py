@@ -112,6 +112,7 @@ class QueryReview:
                 message=decision.message.strip() or DEFAULT_OUT_OF_SCOPE_MESSAGE,
                 search_id=search_id,
                 suggestions=decision.suggestions,
+                query_shape=decision.query_shape,
             )
         return output
 

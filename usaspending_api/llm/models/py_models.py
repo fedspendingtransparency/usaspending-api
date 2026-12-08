@@ -1433,6 +1433,17 @@ class QueryReviewDecision(BaseModel):
             "Examples of invalid shape questions would be comparisons, rankings, totals, etc"
         ),
     )
+    query_shape: Literal[
+            "Comparison",
+            "Ranking",
+            "Other",
+        ] = Field(
+            default="Other",
+            description=(
+                "The problematic query shape used for out-of-scope query suggestions."
+                "It should be Other in any case where suggestions should not be populated   "
+            )
+        )
 
 
 class QueryReviewOutput(QueryReviewDecision):

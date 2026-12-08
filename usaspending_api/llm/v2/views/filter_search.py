@@ -187,7 +187,12 @@ async def filter_search(request: HttpRequest, payload: FilterSearchInput) -> Str
                 if output is not None and output.verdict == "out_of_scope":
                     options = None
                     if output.suggestions and len(output.suggestions) >= 1:
-                        options = {"header": output.message, "suggestions": output.suggestions}
+                        # Determine how suggestion options shold be displayed to user
+                        # Should more options be needed, consider conversion to dict
+                        if output.query_shape == "Comparison":
+                            options = {"header": "Search items one at a time", "suggestions": output.suggestions}
+                        elif output.query_shape == "Ranking":
+                            options = {"header": "Suggested searches:", "suggestions": output.suggestions}
                     yield _ndjson(
                         FilterSearchEvent(
                             search_id=search_id,
