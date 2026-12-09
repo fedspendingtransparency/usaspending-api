@@ -1,20 +1,26 @@
 import pytest
 
-from usaspending_api.awards.v2.lookups.lookups import subaward_mapping
-from usaspending_api.common.helpers.api_helper import (
-    raise_if_award_types_not_valid_subset,
-    raise_if_sort_key_not_valid,
-    get_award_type_and_mapping_values,
-)
-from usaspending_api.common.helpers.generic_helper import get_time_period_message
-from usaspending_api.search.v2.views.enums import SpendingLevel
-from usaspending_api.search.v2.views.spending_by_award import SpendingByAwardVisualizationViewSet, GLOBAL_MAP
-from usaspending_api.common.exceptions import UnprocessableEntityException, InvalidParameterException
 from usaspending_api.awards.v2.lookups.elasticsearch_lookups import (
     contracts_mapping,
     idv_mapping,
     loan_mapping,
     non_loan_assist_mapping,
+)
+from usaspending_api.awards.v2.lookups.lookups import subaward_mapping
+from usaspending_api.common.exceptions import (
+    InvalidParameterException,
+    UnprocessableEntityException,
+)
+from usaspending_api.common.helpers.api_helper import (
+    get_award_type_and_mapping_values,
+    raise_if_award_types_not_valid_subset,
+    raise_if_sort_key_not_valid,
+)
+from usaspending_api.common.helpers.generic_helper import get_time_period_message
+from usaspending_api.search.v2.views.enums import SpendingLevel
+from usaspending_api.search.v2.views.spending_by_award import (
+    GLOBAL_MAP,
+    SpendingByAwardVisualizationViewSet,
 )
 
 
@@ -33,6 +39,7 @@ def instantiate_view_for_tests():
         "sort_order": "desc",
         "upper_bound": 6,
     }
+    view.extra_messages = []
     return view
 
 
@@ -304,4 +311,27 @@ def test_populate_response():
     expected_dictionary["results"] = []
     assert (
         view.populate_response(results=[], has_next=True, models=[{"name": "award_type_codes"}]) == expected_dictionary
+    )
+
+
+def test_extra_message_on_invalid_request():
+    view = instantiate_view_for_tests()
+    view.extra_messages = ["The following fields have been removed from the request: internal_id"]
+
+    expected_dictionary = {
+        "limit": 5,
+        "results": ["item 1", "item 2"],
+        "page_metadata": {"page": 1, "hasNext": True},
+        "messages": [
+            get_time_period_message(),
+            "The following fields have been removed from the request: internal_id",
+        ],
+    }
+    assert (
+        view.populate_response(
+            results=["item 1", "item 2"],
+            has_next=True,
+            models=[{"name": "award_type_codes"}],
+        )
+        == expected_dictionary
     )

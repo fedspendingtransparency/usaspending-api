@@ -432,6 +432,79 @@ def test_no_intersection(client, monkeypatch, elasticsearch_award_index):
     assert len(resp.data["results"]) == 0, "Results returned, there should be 0"
 
 
+@pytest.mark.django_db
+def test_internal_id_in_request(client, monkeypatch, elasticsearch_award_index):
+    baker.make(
+        "search.AwardSearch",
+        award_id=1,
+        type="A",
+        latest_transaction_id=1,
+        action_date="2020-10-10",
+    )
+    baker.make(
+        "search.TransactionSearch",
+        transaction_id=1,
+        action_date="2010-10-01",
+        award_id=1,
+        is_fpds=True,
+    )
+
+    setup_elasticsearch_test(monkeypatch, elasticsearch_award_index)
+
+    request = {
+        "spending_level": "awards",
+        "fields": ["Award ID", "internal_id", "generated_internal_id"],
+        "sort": "Award ID",
+        "filters": {"award_type_codes": ["A", "B", "C", "D"]},
+    }
+
+    resp = client.post(
+        "/api/v2/search/spending_by_award",
+        content_type="application/json",
+        data=json.dumps(request),
+    )
+    assert resp.status_code == status.HTTP_200_OK
+    assert len(resp.data["results"]) == 1
+    assert len(resp.data["messages"]) == 2
+
+
+@pytest.mark.django_db
+def test_internal_id_as_only_field(client, monkeypatch, elasticsearch_award_index):
+    baker.make(
+        "search.AwardSearch",
+        award_id=1,
+        type="A",
+        latest_transaction_id=1,
+        action_date="2020-10-10",
+    )
+    baker.make(
+        "search.TransactionSearch",
+        transaction_id=1,
+        action_date="2010-10-01",
+        award_id=1,
+        is_fpds=True,
+    )
+
+    setup_elasticsearch_test(monkeypatch, elasticsearch_award_index)
+
+    request = {
+        "spending_level": "awards",
+        "fields": ["internal_id"],
+        "sort": "Award ID",
+        "filters": {"award_type_codes": ["A", "B", "C", "D"]},
+    }
+
+    resp = client.post(
+        "/api/v2/search/spending_by_award",
+        content_type="application/json",
+        data=json.dumps(request),
+    )
+    assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert "The 'fields' field must contian more then one value not including any of the following" in resp.json().get(
+        "detail"
+    )
+
+
 @pytest.fixture
 def awards_over_different_date_ranges():
     award_category_list = [

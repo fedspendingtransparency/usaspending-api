@@ -99,9 +99,7 @@ GLOBAL_MAP = {
             **dict.fromkeys(contract_type_mapping, CONTRACT_SOURCE_LOOKUP),
             **dict.fromkeys(idv_type_mapping, IDV_SOURCE_LOOKUP),
             **dict.fromkeys(loan_type_mapping, LOAN_SOURCE_LOOKUP),
-            **dict.fromkeys(
-                non_loan_assistance_type_mapping, NON_LOAN_ASST_SOURCE_LOOKUP
-            ),
+            **dict.fromkeys(non_loan_assistance_type_mapping, NON_LOAN_ASST_SOURCE_LOOKUP),
         },
     },
     "subawards": {
@@ -201,17 +199,13 @@ class SpendingByAwardRequest(BaseModel):
         return self
 
 
-@api_transformations(
-    api_version=settings.API_VERSION, function_list=API_TRANSFORM_FUNCTIONS
-)
+@api_transformations(api_version=settings.API_VERSION, function_list=API_TRANSFORM_FUNCTIONS)
 class SpendingByAwardVisualizationViewSet(APIView):
     """
     This route takes award filters and fields, and returns the fields of the filtered awards.
     """
 
-    endpoint_doc = (
-        "usaspending_api/api_contracts/contracts/v2/search/spending_by_award.md"
-    )
+    endpoint_doc = "usaspending_api/api_contracts/contracts/v2/search/spending_by_award.md"
 
     @cache_response()
     def post(self, request: Request) -> Response:  # noqa: PLR0911
@@ -228,13 +222,25 @@ class SpendingByAwardVisualizationViewSet(APIView):
         # When we convert this to a dict this means we have a lot of `None` values that query_with_filters
         #   doesn't expect so we can remove those them here.
         self.filters = validated_request.filters.model_dump(exclude_none=True)
+        self.extra_messages: list[str] = []
 
         self.spending_level = SpendingLevel(validated_request.spending_level)
         json_request, models = self.validate_request_data(request.data)
 
         self.constants = GLOBAL_MAP[self.spending_level.value]
 
-        self.fields = json_request["fields"]
+        excluded_fields = {"internal_id", "generated_internal_id"}
+        self.fields = [field for field in json_request["fields"] if field not in excluded_fields]
+
+        if removed_field := [field for field in json_request["fields"] if field in excluded_fields]:
+            self.extra_messages.append(f"The following fields have been removed from the request: {removed_field}")
+
+        if not self.fields:
+            raise UnprocessableEntityException(
+                "The 'fields' field must contian more then one value not "
+                + f"including any of the following {excluded_fields}"
+            )
+
         self.pagination = {
             "limit": json_request["limit"],
             "lower_bound": (json_request["page"] - 1) * json_request["limit"],
@@ -244,16 +250,10 @@ class SpendingByAwardVisualizationViewSet(APIView):
             "upper_bound": json_request["page"] * json_request["limit"] + 1,
         }
 
-        if (
-            self.if_no_intersection()
-        ):  # Like an exception, but API response is a HTTP 200 with a JSON payload
-            return Response(
-                self.populate_response(results=[], has_next=False, models=models)
-            )
+        if self.if_no_intersection():  # Like an exception, but API response is a HTTP 200 with a JSON payload
+            return Response(self.populate_response(results=[], has_next=False, models=models))
 
-        raise_if_award_types_not_valid_subset(
-            self.filters["award_type_codes"], self.spending_level
-        )
+        raise_if_award_types_not_valid_subset(self.filters["award_type_codes"], self.spending_level)
 
         # These are the objects returned rather than a single field
         if self.pagination["sort_key"] not in [
@@ -294,11 +294,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
             },
         }
         self.def_codes_by_group = (
-            get_def_codes_by_group(
-                list(
-                    {val["group_name"] for val in self.spending_by_defc_lookup.values()}
-                )
-            )
+            get_def_codes_by_group(list({val["group_name"] for val in self.spending_by_defc_lookup.values()}))
             if set(self.fields) & set(self.spending_by_defc_lookup)
             else {}
         )
@@ -309,17 +305,9 @@ class SpendingByAwardVisualizationViewSet(APIView):
             }
 
         if self.spending_level == SpendingLevel.SUBAWARD:
-            return Response(
-                self.construct_es_response_for_subawards(
-                    self.query_elasticsearch_subawards()
-                )
-            )
+            return Response(self.construct_es_response_for_subawards(self.query_elasticsearch_subawards()))
         else:
-            return Response(
-                self.construct_es_response_for_prime_awards(
-                    self.query_elasticsearch_awards()
-                )
-            )
+            return Response(self.construct_es_response_for_prime_awards(self.query_elasticsearch_awards()))
 
     @staticmethod
     def validate_request_data(request_data: dict) -> dict:
@@ -351,13 +339,10 @@ class SpendingByAwardVisualizationViewSet(APIView):
             # In the case of the user not supplying the spending_level we grab the default defined by TinyShield
             request_data["spending_level"] = tiny_shield_response["spending_level"]
 
-        if (
-            request_data["spending_level"] == SpendingLevel.SUBAWARD.value
-            and request_data.get("filters", {}).get("object_classes")
+        if request_data["spending_level"] == SpendingLevel.SUBAWARD.value and request_data.get("filters", {}).get(
+            "object_classes"
         ):
-            raise UnprocessableEntityException(
-                "The 'object_classes' filter is for 'awards' only"
-            )
+            raise UnprocessableEntityException("The 'object_classes' filter is for 'awards' only")
 
         object_classes_rule = {
             "name": "object_classes",
@@ -413,10 +398,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
         for m in models:
             if m["name"] in ("award_type_codes", "fields"):
                 m["optional"] = False
-            elif (
-                request_data["spending_level"] == SpendingLevel.SUBAWARD.value
-                and m["name"] == "time_period"
-            ):
+            elif request_data["spending_level"] == SpendingLevel.SUBAWARD.value and m["name"] == "time_period":
                 m["object_keys"]["date_type"]["enum_values"] = [
                     "action_date",
                     "last_modified_date",
@@ -424,10 +406,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
                     "sub_action_date",
                 ]
         tiny_shield = TinyShield(models)
-        if (
-            "filters" in request_data
-            and "program_activities" in request_data["filters"]
-        ):
+        if "filters" in request_data and "program_activities" in request_data["filters"]:
             tiny_shield.enforce_object_keys_min(request_data, program_activities_rule)
         return tiny_shield.block(request_data), models
 
@@ -435,21 +414,15 @@ class SpendingByAwardVisualizationViewSet(APIView):
         # "Special case" behavior: there will never be results when the website provides this value
         return "no intersection" in self.filters["award_type_codes"]
 
-    def create_response_for_subawards(
-        self, queryset: QuerySet, models: list[dict]
-    ) -> dict:
+    def create_response_for_subawards(self, queryset: QuerySet, models: list[dict]) -> dict:
         results = []
         rows = list(queryset)
         for record in rows[: self.pagination["limit"]]:
-            row = {
-                k: record[v] for k, v in self.constants["internal_id_fields"].items()
-            }
+            row = {k: record[v] for k, v in self.constants["internal_id_fields"].items()}
 
             for field in self.fields:
                 row[field] = record.get(
-                    self.constants["type_code_to_field_map"][
-                        record[self.constants["award_semaphore"]]
-                    ].get(field)
+                    self.constants["type_code_to_field_map"][record[self.constants["award_semaphore"]]].get(field)
                 )
 
             if "Award ID" in self.fields:
@@ -471,14 +444,10 @@ class SpendingByAwardVisualizationViewSet(APIView):
         """Obtain the generated_unique_award_id and add to response"""
         dest, source = self.constants["generated_award_field"]
         internal_ids = [record[source] for record in records]
-        award_ids = Award.objects.filter(id__in=internal_ids).values_list(
-            "id", "generated_unique_award_id"
-        )
+        award_ids = Award.objects.filter(id__in=internal_ids).values_list("id", "generated_unique_award_id")
         award_ids = {internal_id: guai for internal_id, guai in award_ids}
         for record in records:
-            record[dest] = award_ids.get(
-                record[source]
-            )  # defensive, in case there is a discrepancy
+            record[dest] = award_ids.get(record[source])  # defensive, in case there is a discrepancy
         return records
 
     def get_elastic_sort_by_fields(self) -> list[str]:  # noqa: PLR0912, C901
@@ -541,9 +510,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
                 # For assistance and loan awards
                 if set(self.filters["award_type_codes"]) <= set(loan_type_mapping):
                     sort_by_fields = [loan_mapping["Award Type"]]
-                elif set(self.filters["award_type_codes"]) <= set(
-                        non_loan_assistance_type_mapping
-                ):
+                elif set(self.filters["award_type_codes"]) <= set(non_loan_assistance_type_mapping):
                     sort_by_fields = [non_loan_assist_mapping["Award Type"]]
             case "Recipient UEI":
                 sort_by_fields = [contracts_mapping["Recipient UEI"]]
@@ -553,20 +520,14 @@ class SpendingByAwardVisualizationViewSet(APIView):
             case _:
                 if self.spending_level == SpendingLevel.SUBAWARD:
                     sort_by_fields = [subaward_mapping[self.pagination["sort_key"]]]
-                elif set(self.filters["award_type_codes"]) <= set(
-                    contract_type_mapping
-                ):
+                elif set(self.filters["award_type_codes"]) <= set(contract_type_mapping):
                     sort_by_fields = [contracts_mapping[self.pagination["sort_key"]]]
                 elif set(self.filters["award_type_codes"]) <= set(loan_type_mapping):
                     sort_by_fields = [loan_mapping[self.pagination["sort_key"]]]
                 elif set(self.filters["award_type_codes"]) <= set(idv_type_mapping):
                     sort_by_fields = [idv_mapping[self.pagination["sort_key"]]]
-                elif set(self.filters["award_type_codes"]) <= set(
-                    non_loan_assistance_type_mapping
-                ):
-                    sort_by_fields = [
-                        non_loan_assist_mapping[self.pagination["sort_key"]]
-                    ]
+                elif set(self.filters["award_type_codes"]) <= set(non_loan_assistance_type_mapping):
+                    sort_by_fields = [non_loan_assist_mapping[self.pagination["sort_key"]]]
         sort_by_fields.append("award_id")
         return sort_by_fields
 
@@ -583,31 +544,22 @@ class SpendingByAwardVisualizationViewSet(APIView):
             queryset = function(field, queryset)
         return queryset
 
-    def custom_queryset_order_by(
-        self, queryset: QuerySet, sort_field_names: list[str], order: str
-    ) -> QuerySet:
+    def custom_queryset_order_by(self, queryset: QuerySet, sort_field_names: list[str], order: str) -> QuerySet:
         """Explicitly set NULLS LAST in the ordering to encourage the usage of the indexes."""
         if order == "desc":
-            order_by_list = [
-                F(field).desc(nulls_last=True) for field in sort_field_names
-            ]
+            order_by_list = [F(field).desc(nulls_last=True) for field in sort_field_names]
         else:
-            order_by_list = [
-                F(field).asc(nulls_last=True) for field in sort_field_names
-            ]
+            order_by_list = [F(field).asc(nulls_last=True) for field in sort_field_names]
 
         return queryset.order_by(*order_by_list)
 
-    def populate_response(
-        self, results: list, has_next: bool, models: List[dict]
-    ) -> dict:
+    def populate_response(self, results: list, has_next: bool, models: List[dict]) -> dict:
         return {
             "limit": self.pagination["limit"],
             "results": results,
             "page_metadata": {"page": self.pagination["page"], "hasNext": has_next},
-            "messages": get_generic_filters_message(
-                self.original_filters.keys(), [elem["name"] for elem in models]
-            ),
+            "messages": get_generic_filters_message(self.original_filters.keys(), [elem["name"] for elem in models])
+            + self.extra_messages,
         }
 
     def query_elasticsearch(
@@ -623,12 +575,8 @@ class SpendingByAwardVisualizationViewSet(APIView):
 
         record_num = (self.pagination["page"] - 1) * self.pagination["limit"]
         # random page jumping was removed due to performance concerns
-        if (
-            self.last_record_sort_value is None
-            and self.last_record_unique_id is not None
-        ) or (
-            self.last_record_sort_value is not None
-            and self.last_record_unique_id is None
+        if (self.last_record_sort_value is None and self.last_record_unique_id is not None) or (
+            self.last_record_sort_value is not None and self.last_record_unique_id is None
         ):
             # malformed request
             raise Exception(
@@ -644,10 +592,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
                 " 'last_record_unique_id' to paginate sequentially."
             )
         # Search_after values are provided in the API request - use search after
-        if (
-            self.last_record_sort_value is not None
-            and self.last_record_unique_id is not None
-        ):
+        if self.last_record_sort_value is not None and self.last_record_unique_id is not None:
             search = (
                 base_search.filter(filter_query)
                 .sort(*sorts)
@@ -656,15 +601,11 @@ class SpendingByAwardVisualizationViewSet(APIView):
                         self.last_record_sort_value,
                         self.last_record_unique_id,
                     ]
-                )[
-                    : self.pagination["limit"] + 1
-                ]  # add extra result to check for next page
+                )[: self.pagination["limit"] + 1]  # add extra result to check for next page
             )
         # no values, within result window, use regular elasticsearch
         else:
-            search = base_search.filter(filter_query).sort(*sorts)[
-                record_num : record_num + self.pagination["limit"]
-            ]
+            search = base_search.filter(filter_query).sort(*sorts)[record_num : record_num + self.pagination["limit"]]
 
         response = search.handle_execute()
 
@@ -681,19 +622,13 @@ class SpendingByAwardVisualizationViewSet(APIView):
         )
         filter_options["time_period_obj"] = new_awards_only_decorator
         query_with_filters = QueryWithFilters(QueryType.AWARDS)
-        filter_query = query_with_filters.generate_elasticsearch_query(
-            self.filters, **filter_options
-        )
+        filter_query = query_with_filters.generate_elasticsearch_query(self.filters, **filter_options)
         sort_field = self.get_elastic_sort_by_fields()
 
         if "spending_by_defc" in sort_field:
             sort_field.remove("spending_by_defc")
-            group_name = self.spending_by_defc_lookup[self.pagination["sort_key"]][
-                "group_name"
-            ]
-            field_type = self.spending_by_defc_lookup[self.pagination["sort_key"]][
-                "field_type"
-            ]
+            group_name = self.spending_by_defc_lookup[self.pagination["sort_key"]]["group_name"]
+            field_type = self.spending_by_defc_lookup[self.pagination["sort_key"]]["field_type"]
             defc_for_group = self.def_codes_by_group[group_name]
             sorts = [
                 {
@@ -711,9 +646,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
                     }
                 }
             ]
-            sorts.extend(
-                [{field: self.pagination["sort_order"]} for field in sort_field]
-            )
+            sorts.extend([{field: self.pagination["sort_order"]} for field in sort_field])
         elif "Recipient Location" in self.pagination["sort_key"]:
             sorts = []
             for field in sort_field:
@@ -742,9 +675,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
         filter_options["time_period_obj"] = time_period_obj
 
         query_with_filters = QueryWithFilters(QueryType.SUBAWARDS)
-        filter_query = query_with_filters.generate_elasticsearch_query(
-            self.filters, **filter_options
-        )
+        filter_query = query_with_filters.generate_elasticsearch_query(self.filters, **filter_options)
 
         sort_field = self.get_elastic_sort_by_fields()
 
@@ -759,9 +690,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
             for ag in (
                 Agency.objects.filter(
                     toptier_flag=True,
-                    toptier_agency__toptier_code__in=SubmissionAttributes.objects.values(
-                        "toptier_code"
-                    ),
+                    toptier_agency__toptier_code__in=SubmissionAttributes.objects.values("toptier_code"),
                 )
                 .select_related("toptieragencypublisheddabsview")
                 .annotate(
@@ -793,9 +722,9 @@ class SpendingByAwardVisualizationViewSet(APIView):
             # which lookup dict to use, and then use that lookup to retrieve the correct value requested from `fields`
             for field in self.fields:
                 row[field] = hit.get(
-                    self.constants["elasticsearch_type_code_to_field_map"][
-                        hit[self.constants["award_semaphore"]]
-                    ].get(field)
+                    self.constants["elasticsearch_type_code_to_field_map"][hit[self.constants["award_semaphore"]]].get(
+                        field
+                    )
                 )
                 if "Awarding Agency" in self.fields:
                     row["agency_code"] = hit["awarding_toptier_agency_code"]
@@ -823,32 +752,24 @@ class SpendingByAwardVisualizationViewSet(APIView):
                     )
 
             if row.get("Assistance Listings"):
-                row["Assistance Listings"] = list(
-                    map(json.loads, row["Assistance Listings"])
-                )
+                row["Assistance Listings"] = list(map(json.loads, row["Assistance Listings"]))
 
             if "Recipient Location" in self.fields:
                 row["Recipient Location"] = {
                     "location_country_code": hit.get("recipient_location_country_code"),
                     "country_name": hit.get("recipient_location_country_name"),
                     "state_code": hit.get("recipient_location_state_code"),
-                    "state_name": state_name_from_code(
-                        hit.get("recipient_location_state_code")
-                    ),
+                    "state_name": state_name_from_code(hit.get("recipient_location_state_code")),
                     "city_name": hit.get("recipient_location_city_name"),
                     "county_code": hit.get("recipient_location_county_code"),
                     "county_name": hit.get("recipient_location_county_name"),
                     "address_line1": hit.get("recipient_location_address_line1"),
                     "address_line2": hit.get("recipient_location_address_line2"),
                     "address_line3": hit.get("recipient_location_address_line3"),
-                    "congressional_code": hit.get(
-                        "recipient_location_congressional_code"
-                    ),
+                    "congressional_code": hit.get("recipient_location_congressional_code"),
                     "zip4": hit.get("recipient_location_zip4"),
                     "zip5": hit.get("recipient_location_zip5"),
-                    "foreign_postal_code": hit.get(
-                        "recipient_location_foreign_postal_code"
-                    ),
+                    "foreign_postal_code": hit.get("recipient_location_foreign_postal_code"),
                     "foreign_province": hit.get("recipient_location_foreign_province"),
                 }
 
@@ -898,9 +819,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
 
         return self.construct_es_response(results, response)
 
-    def construct_es_response_for_subawards(
-        self, response: ES_Response
-    ) -> dict[str, Any]:
+    def construct_es_response_for_subawards(self, response: ES_Response) -> dict[str, Any]:
         results = []
         for res in response:
             hit = res.to_dict()
@@ -910,9 +829,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
             # We parse the `hit` (result from elasticsearch) to get the award type, use the type to determine
             # which lookup dict to use, and then use that lookup to retrieve the correct value requested from `fields`
             for field in self.fields:
-                row[field] = hit.get(
-                    self.constants["elasticsearch_type_code_to_field_map"].get(field)
-                )
+                row[field] = hit.get(self.constants["elasticsearch_type_code_to_field_map"].get(field))
 
             results.append(self.calculate_complex_fields(row, hit))
 
@@ -956,16 +873,12 @@ class SpendingByAwardVisualizationViewSet(APIView):
                 "location_country_code": hit.get("sub_recipient_location_country_code"),
                 "country_name": hit.get("sub_recipient_location_country_name"),
                 "state_code": hit.get("sub_recipient_location_state_code"),
-                "state_name": state_name_from_code(
-                    hit.get("sub_recipient_location_state_code")
-                ),
+                "state_name": state_name_from_code(hit.get("sub_recipient_location_state_code")),
                 "city_name": hit.get("sub_recipient_location_city_name"),
                 "county_code": hit.get("sub_recipient_location_county_code"),
                 "county_name": hit.get("sub_recipient_location_county_name"),
                 "address_line1": hit.get("sub_recipient_location_address_line1"),
-                "congressional_code": hit.get(
-                    "sub_recipient_location_congressional_code"
-                ),
+                "congressional_code": hit.get("sub_recipient_location_congressional_code"),
                 "zip4": zip4,
                 "zip5": hit.get("sub_recipient_location_zip5"),
                 "foreign_postal_code": hit.get("sub_recipient_location_foreign_posta"),
@@ -1005,17 +918,13 @@ class SpendingByAwardVisualizationViewSet(APIView):
             and hit.get("subaward_recipient_hash") is not None
             and hit.get("subaward_recipient_level") is not None
         ):
-            row["sub_award_recipient_id"] = (
-                f"{hit['subaward_recipient_hash']}-{hit['subaward_recipient_level']}"
-            )
+            row["sub_award_recipient_id"] = f"{hit['subaward_recipient_hash']}-{hit['subaward_recipient_level']}"
 
         row["prime_award_generated_internal_id"] = hit["unique_award_key"]
 
         return row
 
-    def construct_es_response(
-        self, results: list[dict[str, Any]] | list, response: ES_Response
-    ) -> dict[str, Any]:
+    def construct_es_response(self, results: list[dict[str, Any]] | list, response: ES_Response) -> dict[str, Any]:
         last_record_unique_id = None
         last_record_sort_value = None
         offset = 1
@@ -1024,8 +933,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
             offset = 2
         else:
             has_next = (
-                response.hits.total.value
-                - (self.pagination["page"] - 1) * self.pagination["limit"]
+                response.hits.total.value - (self.pagination["page"] - 1) * self.pagination["limit"]
                 > self.pagination["limit"]
             )
 
@@ -1046,7 +954,8 @@ class SpendingByAwardVisualizationViewSet(APIView):
             "messages": get_generic_filters_message(
                 self.original_filters.keys(),
                 [elem["name"] for elem in AWARD_FILTER_NO_RECIPIENT_ID],
-            ),
+            )
+            + self.extra_messages,
         }
 
     def get_recipient_hash_with_level(self, award_doc: dict[str, any]) -> str | None:
@@ -1075,8 +984,7 @@ class SpendingByAwardVisualizationViewSet(APIView):
                 [
                     spending_by_defc[lookup_values["field_type"]]
                     for spending_by_defc in row[field]
-                    if spending_by_defc["defc"]
-                    in self.def_codes_by_group[lookup_values["group_name"]]
+                    if spending_by_defc["defc"] in self.def_codes_by_group[lookup_values["group_name"]]
                 ]
             )
             for field, lookup_values in self.spending_by_defc_lookup.items()
