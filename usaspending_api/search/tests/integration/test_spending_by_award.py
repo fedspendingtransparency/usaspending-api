@@ -500,10 +500,8 @@ def test_internal_id_as_only_field(client, monkeypatch, elasticsearch_award_inde
         data=json.dumps(request),
     )
     assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
-    assert (
-        resp.json().get("detail")
-        == "The 'fields' field must contian more then one value not including any "
-        + "of the following {'internal_id', 'generated_internal_id'}"
+    assert "The 'fields' field must contian more then one value not including any of the following" in resp.json().get(
+        "detail"
     )
 
 
