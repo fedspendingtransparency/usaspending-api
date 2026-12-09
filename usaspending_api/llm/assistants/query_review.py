@@ -9,6 +9,7 @@ from usaspending_api.common.helpers.aws_helpers import (
     retry_on_throttling,
 )
 from usaspending_api.llm.assistants.filter_search import FilterSearchAssistant
+from usaspending_api.llm.assistants.suggestion_check import SuggestionCheck
 from usaspending_api.llm.models.db_models import Assistant, Message, Session, SmartAssistSearch
 from usaspending_api.llm.models.py_models import QueryReviewDecision, QueryReviewOutput, QueryReviewVerdict
 from usaspending_api.llm.tools.submit_query_decision import submit_query_decision_tool
@@ -39,7 +40,16 @@ async def open_query_review(
         tools=[submit_query_decision_tool.description.name],
         system_prompt=assistant_config.system_prompt,
     )
-    return QueryReview(assistant=assistant_config, session=session)
+    check_config = (
+        await Assistant.objects.select_related("ai_model", "system_prompt")
+        .filter(name="suggestion-check", is_active=True)
+        .afirst()
+    )
+    return QueryReview(
+        assistant=assistant_config,
+        session=session,
+        suggestion_check=SuggestionCheck(check_config, search_id=session.search_id),
+    )
 
 
 class QueryReview:
@@ -56,9 +66,11 @@ class QueryReview:
     # Max number of retrys the query validation can make when encountering a model validation error
     MAX_DECISION_ATTEMPTS = 3
 
-    def __init__(self, assistant: Assistant, session: Session) -> None:
+    def __init__(self, assistant: Assistant, session: Session, suggestion_check: SuggestionCheck | None = None) -> None:
         self.assistant = assistant
         self.session = session
+        # Without a check, suggestions can't be vetted, so they are dropped (see ``evaluate``)
+        self.suggestion_check = suggestion_check or SuggestionCheck(None, search_id=session.search_id)
 
     @property
     def system_message(self) -> str:
@@ -122,7 +134,17 @@ class QueryReview:
         return output
 
     async def evaluate(self, query: str) -> QueryReviewOutput:
-        """Return the decision for ``query``. Raises on Bedrock failures; the caller decides how to fail."""
+        """
+        Return the decision for ``query``. Raises on Bedrock failures; the caller decides how to fail.
+
+        Suggestions are vetted before they are returned, so none names a recipient the user did not name.
+        """
+        output = await self._decide(query)
+        if output.suggestions:
+            output.suggestions = await self.suggestion_check.safe_suggestions(query, output.suggestions)
+        return output
+
+    async def _decide(self, query: str) -> QueryReviewOutput:
         messages = [{"role": "user", "content": [{"text": query}]}]
         await Message.objects.acreate(session=self.session, role="user", message=query, order=0)
 

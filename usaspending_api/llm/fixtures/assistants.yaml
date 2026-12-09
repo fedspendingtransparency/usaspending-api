@@ -35,3 +35,15 @@
       stopSequences: []
     is_active: true
     description: "First step of smart assist: decides if a query is answerable and may reword it"
+- model: llm.assistant
+  pk: 4
+  fields:
+    name: suggestion-check
+    ai_model: 5  # nova pro model
+    system_prompt: 5  # suggestion-check-v1 prompt
+    inference_config:
+      temperature: 0.0
+      maxTokens: 200
+      stopSequences: []
+    is_active: true
+    description: "Vets out-of-scope suggestions: drops any that name a recipient the user did not name"
