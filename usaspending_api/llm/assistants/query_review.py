@@ -150,14 +150,14 @@ class QueryReview:
                 ),
                 None,
             )
-            tool_input = tool_block["input"] if tool_block else None           
-            
+            tool_input = tool_block["input"] if tool_block else None
+
             if tool_input is None:
                 logger.warning(f"Query review did not submit a decision: session={self.session.id}")
                 return self._answerable(self.search_id)
 
             try:
-                tool_result = await submit_query_decision_tool.function(**tool_input)                
+                tool_result = await submit_query_decision_tool.function(**tool_input)
                 return self.build_output(tool_result.results.get("decision"), self.search_id)
             except ValidationError as error:
                 # the llm results raised a model validation error.  It should try again
