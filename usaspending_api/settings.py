@@ -189,8 +189,11 @@ AGENCY_DOWNLOAD_URL = f"{FILES_SERVER_BASE_URL}/reference_data/agency_codes.csv"
 DATA_DICTIONARY_DOWNLOAD_URL = f"{FILES_SERVER_BASE_URL}/docs/{DATA_DICTIONARY_FILE_NAME}"
 
 # S3 Bucket and Key to retrieve the Data Dictionary
-DATA_DICTIONARY_S3_BUCKET_NAME = f"dti-da-public-files-{'nonprod' if CONFIG.ENV_CODE not in ('prd', 'stg') else 'prod'}"
-DATA_DICTIONARY_S3_KEY = f"user_reference_docs/{DATA_DICTIONARY_FILE_NAME}"
+DATA_DICTIONARY_S3_BUCKET_NAME = os.environ.get(
+    "DATA_DICTIONARY_S3_BUCKET_NAME",
+    f"dti-da-public-files-{'nonprod' if CONFIG.ENV_CODE not in ('prd', 'stg') else 'prod'}",
+)
+DATA_DICTIONARY_S3_KEY = os.environ.get("DATA_DICTIONARY_S3_KEY", f"user_reference_docs/{DATA_DICTIONARY_FILE_NAME}")
 
 # Local download files
 IDV_DOWNLOAD_README_FILE_PATH = str(APP_DIR / "data" / "idv_download_readme.txt")
@@ -439,12 +442,6 @@ STATIC_URL = os.environ.get("STATIC_URL", "/static/")
 STATIC_ROOT = str(APP_DIR / "static/") + "/"
 STATICFILES_DIRS = (str(APP_DIR / "static_doc_files") + "/",)
 
-# Setup dir for console.log if it doesn't exist
-logs_dir = APP_DIR / "logs"
-console_log_file_path = logs_dir / "console.log"
-logs_dir.mkdir(parents=True, exist_ok=True)
-console_log_file_path.touch(exist_ok=True)
-
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -473,19 +470,14 @@ LOGGING = {
     "handlers": {
         "server": {
             "level": "DEBUG",
-            "class": "logging.handlers.WatchedFileHandler",
-            "filename": str(APP_DIR / "logs" / "server.log"),
+            "class": "logging.StreamHandler",
+            "stream": "ext://sys.stdout",
             "formatter": "user_readable",
-        },
-        "console_file": {
-            "level": "DEBUG",
-            "class": "logging.handlers.WatchedFileHandler",
-            "filename": str(APP_DIR / "logs" / "console.log"),
-            "formatter": "specifics",
         },
         "console": {
             "level": "DEBUG",
             "class": "logging.StreamHandler",
+            "stream": "ext://sys.stdout",
             "formatter": "simpletime",
         },
         "script": {
@@ -497,13 +489,13 @@ LOGGING = {
     "loggers": {
         # The root logger; i.e. "all modules"
         "": {
-            "handlers": ["console", "console_file"],
+            "handlers": ["console"],
             "level": "WARNING",
             "propagate": False,
         },
         # The "root" logger for all usaspending_api modules
         "usaspending_api": {
-            "handlers": ["console", "console_file"],
+            "handlers": ["console"],
             "level": "DEBUG",
             "propagate": False,
         },
@@ -511,7 +503,7 @@ LOGGING = {
         "server": {"handlers": ["server"], "level": "DEBUG", "propagate": False},
         # Catch-all logger (over)used for non-Django-API commands that output to the console
         "console": {
-            "handlers": ["console", "console_file"],
+            "handlers": ["console"],
             "level": "DEBUG",
             "propagate": False,
         },
@@ -519,7 +511,7 @@ LOGGING = {
         "script": {"handlers": ["script"], "level": "DEBUG", "propagate": False},
         # Logger used to specifically record exceptions
         "exceptions": {
-            "handlers": ["console", "console_file"],
+            "handlers": ["console"],
             "level": "ERROR",
             "propagate": False,
         },
