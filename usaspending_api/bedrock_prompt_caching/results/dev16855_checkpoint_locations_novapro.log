@@ -1,0 +1,26 @@
+ Container usaspending-s3 Running 
+ Container usaspending-db Running 
+ Container usaspending-es Running 
+ Container usaspending-api-usaspending-test-run-3457f2ad14c0 Creating 
+ Container usaspending-api-usaspending-test-run-3457f2ad14c0 Created 
+{
+    "UserId": "<ROLE_ID>:<redacted-email>",
+    "Account": "<AWS_ACCOUNT_ID>",
+    "Arn": "arn:aws-us-gov:sts::<AWS_ACCOUNT_ID>:assumed-role/<AWS_ROLE>/<redacted-email>"
+}
+boto3 1.40.61
+nova-pro           system    SUPPORTED (write then read)  calls=[{"in": 3517, "write": 1321, "read": 0}, {"in": 3517, "write": 0, "read": 1321}]
+nova-pro           tools     REJECTED: ValidationException: An error occurred (ValidationException) when calling the Converse operation: The model returned the following errors: Malformed input request: #/toolConfig/tools/0: extraneous key [cachePoint] is not permitted, please reformat your input and try again.  calls=[]
+nova-pro           messages  SUPPORTED (write then read)  calls=[{"in": 6, "write": 4833, "read": 0}, {"in": 6, "write": 0, "read": 4833}]
+nova-lite          system    SUPPORTED (write then read)  calls=[{"in": 3517, "write": 1321, "read": 0}, {"in": 3517, "write": 0, "read": 1321}]
+nova-lite          tools     REJECTED: ValidationException: An error occurred (ValidationException) when calling the Converse operation: The model returned the following errors: Malformed input request: #/toolConfig/tools/0: extraneous key [cachePoint] is not permitted, please reformat your input and try again.  calls=[]
+nova-lite          messages  SUPPORTED (write then read)  calls=[{"in": 6, "write": 4831, "read": 0}, {"in": 6, "write": 0, "read": 4831}]
+nova-micro         system    SUPPORTED (write then read)  calls=[{"in": 3517, "write": 1319, "read": 0}, {"in": 3517, "write": 0, "read": 1319}]
+nova-micro         tools     REJECTED: ValidationException: An error occurred (ValidationException) when calling the Converse operation: The model returned the following errors: Malformed input request: #/toolConfig/tools/0: extraneous key [cachePoint] is not permitted, please reformat your input and try again.  calls=[]
+nova-micro         messages  SUPPORTED (write then read)  calls=[{"in": 6, "write": 4832, "read": 0}, {"in": 6, "write": 0, "read": 4832}]
+claude-sonnet-4-5  system    SUPPORTED (write then read)  calls=[{"in": 1759, "write": 1325, "read": 2038}, {"in": 1759, "write": 0, "read": 3363}]
+claude-sonnet-4-5  tools     ACCEPTED but no cache activity  calls=[{"in": 3084, "write": 0, "read": 2038}, {"in": 3084, "write": 0, "read": 2038}]
+claude-sonnet-4-5  messages  SUPPORTED (write then read)  calls=[{"in": 9, "write": 3074, "read": 2038}, {"in": 9, "write": 0, "read": 5112}]
+
+JSON: {"nova-pro:system": {"calls": [{"in": 3517, "write": 1321, "read": 0}, {"in": 3517, "write": 0, "read": 1321}], "verdict": "SUPPORTED (write then read)"}, "nova-pro:tools": {"calls": [], "verdict": "REJECTED: ValidationException: An error occurred (ValidationException) when calling the Converse operation: The model returned the following errors: Malformed input request: #/toolConfig/tools/0: extraneous key [cachePoint] is not permitted, please reformat your input and try again."}, "nova-pro:messages": {"calls": [{"in": 6, "write": 4833, "read": 0}, {"in": 6, "write": 0, "read": 4833}], "verdict": "SUPPORTED (write then read)"}, "nova-lite:system": {"calls": [{"in": 3517, "write": 1321, "read": 0}, {"in": 3517, "write": 0, "read": 1321}], "verdict": "SUPPORTED (write then read)"}, "nova-lite:tools": {"calls": [], "verdict": "REJECTED: ValidationException: An error occurred (ValidationException) when calling the Converse operation: The model returned the following errors: Malformed input request: #/toolConfig/tools/0: extraneous key [cachePoint] is not permitted, please reformat your input and try again."}, "nova-lite:messages": {"calls": [{"in": 6, "write": 4831, "read": 0}, {"in": 6, "write": 0, "read": 4831}], "verdict": "SUPPORTED (write then read)"}, "nova-micro:system": {"calls": [{"in": 3517, "write": 1319, "read": 0}, {"in": 3517, "write": 0, "read": 1319}], "verdict": "SUPPORTED (write then read)"}, "nova-micro:tools": {"calls": [], "verdict": "REJECTED: ValidationException: An error occurred (ValidationException) when calling the Converse operation: The model returned the following errors: Malformed input request: #/toolConfig/tools/0: extraneous key [cachePoint] is not permitted, please reformat your input and try again."}, "nova-micro:messages": {"calls": [{"in": 6, "write": 4832, "read": 0}, {"in": 6, "write": 0, "read": 4832}], "verdict": "SUPPORTED (write then read)"}, "claude-sonnet-4-5:system": {"calls": [{"in": 1759, "write": 1325, "read": 2038}, {"in": 1759, "write": 0, "read": 3363}], "verdict": "SUPPORTED (write then read)"}, "claude-sonnet-4-5:tools": {"calls": [{"in": 3084, "write": 0, "read": 2038}, {"in": 3084, "write": 0, "read": 2038}], "verdict": "ACCEPTED but no cache activity"}, "claude-sonnet-4-5:messages": {"calls": [{"in": 9, "write": 3074, "read": 2038}, {"in": 9, "write": 0, "read": 5112}], "verdict": "SUPPORTED (write then read)"}}
+EXIT: 0

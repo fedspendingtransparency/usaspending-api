@@ -108,6 +108,8 @@ AWS_BEDROCK_GUARDRAIL_AWS_REGION = os.environ.get(
     os.environ.get("AWS_DEFAULT_REGION", USASPENDING_AWS_REGION),
 )
 AWS_BEDROCK_GUARDRAIL_VERSION_CACHE_SECONDS = int(os.environ.get("AWS_BEDROCK_GUARDRAIL_VERSION_CACHE_SECONDS", "300"))
+# DEV-16855: when enabled, Converse calls place a cachePoint after the static prefix (tools + system prompt).
+BEDROCK_PROMPT_CACHE_ENABLED = os.environ.get("BEDROCK_PROMPT_CACHE_ENABLED", "").lower() in ["true", "1", "yes"]
 
 # AWS locations for CSV files
 CSV_LOCAL_PATH = str(REPO_DIR / "csv_downloads") + "/"

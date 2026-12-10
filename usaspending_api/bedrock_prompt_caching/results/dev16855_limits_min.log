@@ -1,0 +1,23 @@
+ Container usaspending-s3 Running 
+ Container usaspending-db Running 
+ Container usaspending-es Running 
+ Container usaspending-api-usaspending-test-run-7445af29c6ee Creating 
+ Container usaspending-api-usaspending-test-run-7445af29c6ee Created 
+nova-pro           min  prefix~  130 tokens  call1={'in': 3, 'write': 127, 'read': 0} call2={'in': 3, 'write': 0, 'read': 127}  CACHED
+nova-pro           min  prefix~  354 tokens  call1={'in': 4, 'write': 350, 'read': 0} call2={'in': 4, 'write': 0, 'read': 350}  CACHED
+claude-sonnet-4-5  min  prefix~  123 tokens  call1={'in': 123, 'write': 0, 'read': 0} call2={'in': 123, 'write': 0, 'read': 0}  not cached
+nova-pro           min  prefix~  714 tokens  call1={'in': 4, 'write': 710, 'read': 0} call2={'in': 4, 'write': 0, 'read': 710}  CACHED
+nova-pro           min  prefix~ 1092 tokens  call1={'in': 4, 'write': 1088, 'read': 0} call2={'in': 4, 'write': 0, 'read': 1088}  CACHED
+claude-sonnet-4-5  min  prefix~  348 tokens  call1={'in': 348, 'write': 0, 'read': 0} call2={'in': 348, 'write': 0, 'read': 0}  not cached
+nova-pro           min  prefix~ 1870 tokens  call1={'in': 4, 'write': 1866, 'read': 0} call2={'in': 4, 'write': 0, 'read': 1866}  CACHED
+nova-pro           min  prefix~ 2496 tokens  call1={'in': 4, 'write': 2492, 'read': 0} call2={'in': 4, 'write': 0, 'read': 2492}  CACHED
+claude-sonnet-4-5  min  prefix~  586 tokens  call1={'in': 586, 'write': 0, 'read': 0} call2={'in': 586, 'write': 0, 'read': 0}  not cached
+nova-pro           min  prefix~ 3544 tokens  call1={'in': 4, 'write': 3540, 'read': 0} call2={'in': 4, 'write': 0, 'read': 3540}  CACHED
+nova-pro           min  prefix~ 4995 tokens  call1={'in': 4, 'write': 4991, 'read': 0} call2={'in': 4, 'write': 0, 'read': 4991}  CACHED
+claude-sonnet-4-5  min  prefix~ 1169 tokens  call1={'in': 9, 'write': 1160, 'read': 0} call2={'in': 9, 'write': 0, 'read': 1160}  CACHED
+nova-pro           min  prefix~ 7294 tokens  call1={'in': 5, 'write': 7289, 'read': 0} call2={'in': 5, 'write': 0, 'read': 7289}  CACHED
+claude-sonnet-4-5  min  prefix~ 1745 tokens  call1={'in': 9, 'write': 1736, 'read': 0} call2={'in': 9, 'write': 0, 'read': 1736}  CACHED
+claude-sonnet-4-5  min  prefix~ 2218 tokens  call1={'in': 9, 'write': 2209, 'read': 0} call2={'in': 9, 'write': 0, 'read': 2209}  CACHED
+claude-sonnet-4-5  min  prefix~ 3318 tokens  call1={'in': 9, 'write': 3309, 'read': 0} call2={'in': 9, 'write': 0, 'read': 3309}  CACHED
+claude-sonnet-4-5  min  prefix~ 4820 tokens  call1={'in': 9, 'write': 4811, 'read': 0} call2={'in': 9, 'write': 0, 'read': 4811}  CACHED
+claude-sonnet-4-5  min  prefix~ 6919 tokens  call1={'in': 9, 'write': 6910, 'read': 0} call2={'in': 9, 'write': 0, 'read': 6910}  CACHED

@@ -10,6 +10,9 @@
 bulk_downloads/**
 chunked_matviews/**
 csv_downloads/**
+temp/
+.claude/
+metastore_db/**
 data/**
 derby.log
 dredd-results.txt

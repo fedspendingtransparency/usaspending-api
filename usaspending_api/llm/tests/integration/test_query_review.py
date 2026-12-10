@@ -127,3 +127,31 @@ async def test_throttling_is_retried(mock_assistant, mock_session, mock_bedrock_
 def test_decision_tool_is_forced(mock_assistant, mock_session):
     tool_config = QueryReview(mock_assistant, mock_session).tool_config
     assert tool_config["toolChoice"] == {"tool": {"name": submit_query_decision_tool.description.name}}
+
+
+@pytest.mark.asyncio
+async def test_prompt_cache_disabled_sends_only_the_query(
+    mock_assistant, mock_session, mock_bedrock_client, no_db_writes, settings
+):
+    settings.BEDROCK_PROMPT_CACHE_ENABLED = False
+    mock_bedrock_client.converse.return_value = _bedrock_response({"verdict": "answerable"})
+
+    await _evaluate(mock_assistant, mock_session, "NASA contracts")
+
+    messages = mock_bedrock_client.converse.call_args.kwargs["messages"]
+    assert messages == [{"role": "user", "content": [{"text": "NASA contracts"}]}]
+
+
+@pytest.mark.asyncio
+async def test_prompt_cache_enabled_checkpoints_before_the_query(
+    mock_assistant, mock_session, mock_bedrock_client, no_db_writes, settings
+):
+    settings.BEDROCK_PROMPT_CACHE_ENABLED = True
+    mock_bedrock_client.converse.return_value = _bedrock_response({"verdict": "answerable"})
+
+    await _evaluate(mock_assistant, mock_session, "NASA contracts")
+
+    kwargs = mock_bedrock_client.converse.call_args.kwargs
+    assert kwargs["messages"][0]["content"][1:] == [{"cachePoint": {"type": "default"}}, {"text": "NASA contracts"}]
+    assert kwargs["system"] == [{"text": mock_assistant.system_prompt.text}]
+    assert all("cachePoint" not in tool for tool in kwargs["toolConfig"]["tools"])

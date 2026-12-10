@@ -1,0 +1,13 @@
+ Container usaspending-s3 Running 
+ Container usaspending-es Running 
+ Container usaspending-db Running 
+ Container usaspending-api-usaspending-test-run-0c28403936eb Creating 
+ Container usaspending-api-usaspending-test-run-0c28403936eb Created 
+nova-pro           ttl t=0 write: {'in': 4, 'write': 5191, 'read': 0}
+claude-sonnet-4-5  ttl t=0 write: {'in': 9, 'write': 4208, 'read': 0}
+nova-pro           ttl t=4min read (expect hit): {'in': 4, 'write': 0, 'read': 5191}
+claude-sonnet-4-5  ttl t=4min read (expect hit): {'in': 9, 'write': 0, 'read': 4208}
+nova-pro           ttl t=8min read, 4 min after last read (hit => TTL refreshes on read): {'in': 4, 'write': 0, 'read': 5191}
+claude-sonnet-4-5  ttl t=8min read, 4 min after last read (hit => TTL refreshes on read): {'in': 9, 'write': 0, 'read': 4208}
+nova-pro           ttl t=14min, 6 min after last read (expect miss if TTL=5min): {'in': 4, 'write': 5191, 'read': 0}
+claude-sonnet-4-5  ttl t=14min, 6 min after last read (expect miss if TTL=5min): {'in': 9, 'write': 4208, 'read': 0}

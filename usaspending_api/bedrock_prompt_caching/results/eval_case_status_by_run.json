@@ -1,0 +1,4248 @@
+{
+ "off": {
+  "source_report": "dev16855_eval_cache_off.json",
+  "case_count": 40,
+  "passed_count": 21,
+  "failed_count": 19,
+  "unrun_count": 137,
+  "score": 0.9540721178382816,
+  "throttled_count": 0,
+  "cases": [
+   {
+    "case_id": "2",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "3",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "4",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "17",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['LOCKHEED MARTIN', 'LOCKHEED MARTIN CORPORATION', 'BOEING', 'BOEING COMPANY', 'BOEING COMPANY, THE', 'GENERAL DYNAMICS CORPORATION', 'GENERAL DYNAMICS "
+   },
+   {
+    "case_id": "24",
+    "status": "FAIL",
+    "output_score": 0.8571428571428571,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2022', '2023', '2024', '2025', '2026'], received []), time_period (expected [], received [{'end_date': '2026-"
+   },
+   {
+    "case_id": "34",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "38",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "40",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "43",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "44",
+    "status": "FAIL",
+    "output_score": 0.8625,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.93.071 (missing), selectedCFDA.93.518 (missing), selectedCFDA.93.626 (missing), selectedCFDA.93.628 (missing), selectedCFDA.93.634 (missing), selectedCFDA.93.773 (missi"
+   },
+   {
+    "case_id": "47",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "57",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.covid research (unexpected), awardDescription (expected 'covid research', received '')"
+   },
+   {
+    "case_id": "72",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "82",
+    "status": "FAIL",
+    "output_score": 0.9459459459459459,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedAwardingAgencies.456_toptier (missing), selectedAwardingAgencies.11_toptier (unexpected)"
+   },
+   {
+    "case_id": "83",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "89",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "95",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "98",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "101",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "102",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "103",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.infrastructure (unexpected), defCode (expected ['Z', '1'], received [])"
+   },
+   {
+    "case_id": "104",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "113",
+    "status": "ERROR",
+    "output_score": "N/A",
+    "tool_score": "N/A",
+    "message": "Session '9d1d902f-8244-4436-8e06-fbb7f62e9fcc' completed without a successful execute_filter call. Search failed with ModelErrorException: An error occurred (ModelErrorException) when calling the Conv"
+   },
+   {
+    "case_id": "117",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: pricingType (expected ['A', 'B', 'J', 'K', 'L', 'M', 'Y'], received ['J', 'Y'])"
+   },
+   {
+    "case_id": "121",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['A', 'B', 'C', 'D'], received [])"
+   },
+   {
+    "case_id": "125",
+    "status": "FAIL",
+    "output_score": 0.7586206896551724,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting services (missing), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expected [], received [{'count': 7, 'label': 'Professional, Scientific"
+   },
+   {
+    "case_id": "127",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "128",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "131",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "143",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "144",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "150",
+    "status": "FAIL",
+    "output_score": 0.8666666666666667,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.over 1 billion (unexpected), awardAmounts.range-0 (missing), awardAmounts.range-4 (missing), awardAmounts.specific (unexpected)"
+   },
+   {
+    "case_id": "155",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "170",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 0.6666666666666666,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "180",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.stimulus (missing), keyword.stimulus money (unexpected)"
+   },
+   {
+    "case_id": "183",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['8A', '8AN', '8AC'], received ['8A', '8AN'])"
+   },
+   {
+    "case_id": "188",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting (missing), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expected [], received [{'count': 7, 'label': 'Professional, Scientific, and Tec"
+   },
+   {
+    "case_id": "193",
+    "status": "FAIL",
+    "output_score": 0.8928571428571429,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2017', '2018', '2019', '2020', '2024', '2025', '2026'], received []), time_period (expected [], received [{'e"
+   },
+   {
+    "case_id": "195",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-01-01', 'end_date': '2024-03-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   },
+   {
+    "case_id": "197",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-04-01', 'end_date': '2024-06-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   }
+  ]
+ },
+ "off_rep2": {
+  "source_report": "dev16855_eval_cache_off_rep2.json",
+  "case_count": 40,
+  "passed_count": 21,
+  "failed_count": 19,
+  "unrun_count": 137,
+  "score": 0.9540721178382816,
+  "throttled_count": 0,
+  "cases": [
+   {
+    "case_id": "2",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "3",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "4",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "17",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['LOCKHEED MARTIN', 'LOCKHEED MARTIN CORPORATION', 'BOEING', 'BOEING COMPANY', 'BOEING COMPANY, THE', 'GENERAL DYNAMICS CORPORATION', 'GENERAL DYNAMICS "
+   },
+   {
+    "case_id": "24",
+    "status": "FAIL",
+    "output_score": 0.8571428571428571,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2022', '2023', '2024', '2025', '2026'], received []), time_period (expected [], received [{'end_date': '2026-"
+   },
+   {
+    "case_id": "34",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "38",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "40",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "43",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "44",
+    "status": "FAIL",
+    "output_score": 0.8625,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.93.071 (missing), selectedCFDA.93.518 (missing), selectedCFDA.93.626 (missing), selectedCFDA.93.628 (missing), selectedCFDA.93.634 (missing), selectedCFDA.93.773 (missi"
+   },
+   {
+    "case_id": "47",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "57",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.covid research (unexpected), awardDescription (expected 'covid research', received '')"
+   },
+   {
+    "case_id": "72",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "82",
+    "status": "FAIL",
+    "output_score": 0.9459459459459459,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedAwardingAgencies.456_toptier (missing), selectedAwardingAgencies.11_toptier (unexpected)"
+   },
+   {
+    "case_id": "83",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "89",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "95",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "98",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "101",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "102",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "103",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.infrastructure (unexpected), defCode (expected ['Z', '1'], received [])"
+   },
+   {
+    "case_id": "104",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "113",
+    "status": "ERROR",
+    "output_score": "N/A",
+    "tool_score": "N/A",
+    "message": "Session '60d9fc1d-fd52-492b-9714-a7359803b227' completed without a successful execute_filter call. Search failed with ModelErrorException: An error occurred (ModelErrorException) when calling the Conv"
+   },
+   {
+    "case_id": "117",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: pricingType (expected ['A', 'B', 'J', 'K', 'L', 'M', 'Y'], received ['J', 'Y'])"
+   },
+   {
+    "case_id": "121",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['A', 'B', 'C', 'D'], received [])"
+   },
+   {
+    "case_id": "125",
+    "status": "FAIL",
+    "output_score": 0.7586206896551724,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting services (missing), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expected [], received [{'count': 7, 'label': 'Professional, Scientific"
+   },
+   {
+    "case_id": "127",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "128",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "131",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "143",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "144",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "150",
+    "status": "FAIL",
+    "output_score": 0.8666666666666667,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.over 1 billion (unexpected), awardAmounts.range-0 (missing), awardAmounts.range-4 (missing), awardAmounts.specific (unexpected)"
+   },
+   {
+    "case_id": "155",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "170",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 0.6666666666666666,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "180",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.stimulus (missing), keyword.stimulus money (unexpected)"
+   },
+   {
+    "case_id": "183",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['8A', '8AN', '8AC'], received ['8A', '8AN'])"
+   },
+   {
+    "case_id": "188",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting (missing), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expected [], received [{'count': 7, 'label': 'Professional, Scientific, and Tec"
+   },
+   {
+    "case_id": "193",
+    "status": "FAIL",
+    "output_score": 0.8928571428571429,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2017', '2018', '2019', '2020', '2024', '2025', '2026'], received []), time_period (expected [], received [{'e"
+   },
+   {
+    "case_id": "195",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-01-01', 'end_date': '2024-03-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   },
+   {
+    "case_id": "197",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-04-01', 'end_date': '2024-06-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   }
+  ]
+ },
+ "on_v1_date_in_user_message": {
+  "source_report": "dev16855_eval_cache_on.json",
+  "case_count": 40,
+  "passed_count": 15,
+  "failed_count": 25,
+  "unrun_count": 137,
+  "score": 0.9673865005302165,
+  "throttled_count": 0,
+  "cases": [
+   {
+    "case_id": "2",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "3",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "4",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "17",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['LOCKHEED MARTIN', 'LOCKHEED MARTIN CORPORATION', 'BOEING', 'BOEING COMPANY', 'BOEING COMPANY, THE', 'GENERAL DYNAMICS CORPORATION', 'GENERAL DYNAMICS "
+   },
+   {
+    "case_id": "24",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['SPACE EXPLORATION TECHNOLOGIES CORP.', 'SPACE EXPLORATION TECHNOLOGIES CORP'], received ['SPACE EXPLORATION TECHNOLOGIES CORP'])"
+   },
+   {
+    "case_id": "34",
+    "status": "FAIL",
+    "output_score": 0.9736842105263158,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodFY (expected [], received ['2027'])"
+   },
+   {
+    "case_id": "38",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "40",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "43",
+    "status": "FAIL",
+    "output_score": 0.9459459459459459,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedFundingAgencies.778_subtier (missing), selectedAwardingAgencies.778_subtier (unexpected)"
+   },
+   {
+    "case_id": "44",
+    "status": "FAIL",
+    "output_score": 0.825,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.medicare (unexpected), selectedCFDA.93.071 (missing), selectedCFDA.93.518 (missing), selectedCFDA.93.626 (missing), selectedCFDA.93.628 (missing), selectedCFDA.93.634 (missi"
+   },
+   {
+    "case_id": "47",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "57",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "72",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "82",
+    "status": "FAIL",
+    "output_score": 0.972972972972973,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodFY (expected [], received ['2027'])"
+   },
+   {
+    "case_id": "83",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "89",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "95",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "98",
+    "status": "FAIL",
+    "output_score": 0.8571428571428571,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: timePeriodFY (expected [], received ['2027']), awardType (expected ['A', 'B', 'C', 'D'], received ['-1', '05', '06', '07', '08', '09', '10', '11', 'A', 'B', 'C', 'D', 'F002', 'F003'"
+   },
+   {
+    "case_id": "101",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.chemical weapons (unexpected), pscCodes.require (expected [['Product', '10', '1040']], received []), pscCodes.counts (expected [{'count': 1, 'label': '', 'value': 'Product'}"
+   },
+   {
+    "case_id": "102",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "103",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.infrastructure (unexpected), timePeriodFY (expected [], received ['2027']), defCode (expected ['Z', '1'], received [])"
+   },
+   {
+    "case_id": "104",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodFY (expected [], received ['2027', '2026']), defCode (expected ['N'], received ['L', 'M', 'N', 'O', 'P', 'U', 'V'])"
+   },
+   {
+    "case_id": "113",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.Access Board (unexpected), tasCodes.require (expected [['310', '310-3200']], received [])"
+   },
+   {
+    "case_id": "117",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: pricingType (expected ['A', 'B', 'J', 'K', 'L', 'M', 'Y'], received ['J', 'Y'])"
+   },
+   {
+    "case_id": "121",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodFY (expected [], received ['2027']), awardType (expected ['A', 'B', 'C', 'D'], received [])"
+   },
+   {
+    "case_id": "125",
+    "status": "FAIL",
+    "output_score": 0.8275862068965517,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting services (missing), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expected [], received [{'count': 7, 'label': 'Professional, Scientific"
+   },
+   {
+    "case_id": "127",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodFY (expected [], received ['2027', '2026'])"
+   },
+   {
+    "case_id": "128",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodFY (expected [], received ['2027'])"
+   },
+   {
+    "case_id": "131",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "143",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "144",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "150",
+    "status": "FAIL",
+    "output_score": 0.8666666666666667,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodFY (expected [], received ['2027']), awardAmounts.range-0 (missing), awardAmounts.range-4 (missing), awardAmounts.specific (unexpected)"
+   },
+   {
+    "case_id": "155",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "170",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 0.6666666666666666,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "180",
+    "status": "FAIL",
+    "output_score": 0.9655172413793104,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodFY (expected [], received ['2027'])"
+   },
+   {
+    "case_id": "183",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['8A', '8AN', '8AC'], received ['8A', '8AN'])"
+   },
+   {
+    "case_id": "188",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting (missing), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expected [], received [{'count': 7, 'label': 'Professional, Scientific, and Tec"
+   },
+   {
+    "case_id": "193",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodFY (expected ['2017', '2018', '2019', '2020', '2024', '2025', '2026'], received ['2017', '2018', '2019', '2020', '2021'])"
+   },
+   {
+    "case_id": "195",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-01-01', 'end_date': '2024-03-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   },
+   {
+    "case_id": "197",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-04-01', 'end_date': '2024-06-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   }
+  ]
+ },
+ "on_v2_date_after_system_checkpoint": {
+  "source_report": "dev16855_eval_cache_on_v2.json",
+  "case_count": 40,
+  "passed_count": 19,
+  "failed_count": 21,
+  "unrun_count": 137,
+  "score": 0.9487045460564648,
+  "throttled_count": 0,
+  "cases": [
+   {
+    "case_id": "2",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "3",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "4",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "17",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['LOCKHEED MARTIN', 'LOCKHEED MARTIN CORPORATION', 'BOEING', 'BOEING COMPANY', 'BOEING COMPANY, THE', 'GENERAL DYNAMICS CORPORATION', 'GENERAL DYNAMICS "
+   },
+   {
+    "case_id": "24",
+    "status": "FAIL",
+    "output_score": 0.8571428571428571,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2022', '2023', '2024', '2025', '2026'], received []), time_period (expected [], received [{'end_date': '2023-"
+   },
+   {
+    "case_id": "34",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "38",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "40",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "43",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "44",
+    "status": "FAIL",
+    "output_score": 0.8467741935483871,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_NV_STATELINE (unexpected), selectedLocations.USA_AL_STATE_LINE (unexpected), selectedLocations.USA_AR_STATE_LINE (unexpected), selectedLocations.USA_GA_STATESB"
+   },
+   {
+    "case_id": "47",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "57",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.covid (unexpected), keyword.research (unexpected), awardDescription (expected 'covid research', received '')"
+   },
+   {
+    "case_id": "72",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "82",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "83",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "89",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "95",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "98",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "101",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.chemical weapons (unexpected), pscCodes.require (expected [['Product', '10', '1040']], received []), pscCodes.counts (expected [{'count': 1, 'label': '', 'value': 'Product'}"
+   },
+   {
+    "case_id": "102",
+    "status": "FAIL",
+    "output_score": 0.9655172413793104,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.spending (unexpected)"
+   },
+   {
+    "case_id": "103",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.infrastructure (unexpected), defCode (expected ['Z', '1'], received [])"
+   },
+   {
+    "case_id": "104",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "113",
+    "status": "ERROR",
+    "output_score": "N/A",
+    "tool_score": "N/A",
+    "message": "Session '775f1a88-bbe5-4181-ac08-fc94f23d4864' completed without a successful execute_filter call. Search failed with ModelErrorException: An error occurred (ModelErrorException) when calling the Conv"
+   },
+   {
+    "case_id": "117",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: pricingType (expected ['A', 'B', 'J', 'K', 'L', 'M', 'Y'], received ['J', 'Y'])"
+   },
+   {
+    "case_id": "121",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['A', 'B', 'C', 'D'], received [])"
+   },
+   {
+    "case_id": "125",
+    "status": "FAIL",
+    "output_score": 0.7241379310344828,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting services (missing), recipientType (expected [], received ['veteran_owned_business']), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expe"
+   },
+   {
+    "case_id": "127",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "128",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "131",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "143",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "144",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "150",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardAmounts.range-0 (missing), awardAmounts.range-4 (missing), awardAmounts.specific (unexpected)"
+   },
+   {
+    "case_id": "155",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "170",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 0.6666666666666666,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "180",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.stimulus (missing), keyword.stimulus money (unexpected)"
+   },
+   {
+    "case_id": "183",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['8A', '8AN', '8AC'], received ['8A', '8AN'])"
+   },
+   {
+    "case_id": "188",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting (missing), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expected [], received [{'count': 7, 'label': 'Professional, Scientific, and Tec"
+   },
+   {
+    "case_id": "193",
+    "status": "FAIL",
+    "output_score": 0.8928571428571429,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2017', '2018', '2019', '2020', '2024', '2025', '2026'], received []), time_period (expected [], received [{'e"
+   },
+   {
+    "case_id": "195",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-01-01', 'end_date': '2024-03-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   },
+   {
+    "case_id": "197",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   }
+  ]
+ },
+ "on_v3": {
+  "source_report": "dev16855_eval_cache_on_v3.json",
+  "case_count": 40,
+  "passed_count": 21,
+  "failed_count": 19,
+  "unrun_count": 137,
+  "score": 0.9738052869680025,
+  "throttled_count": 0,
+  "cases": [
+   {
+    "case_id": "2",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "3",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "4",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "17",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['LOCKHEED MARTIN', 'LOCKHEED MARTIN CORPORATION', 'BOEING', 'BOEING COMPANY', 'BOEING COMPANY, THE', 'GENERAL DYNAMICS CORPORATION', 'GENERAL DYNAMICS "
+   },
+   {
+    "case_id": "24",
+    "status": "FAIL",
+    "output_score": 0.8571428571428571,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2022', '2023', '2024', '2025', '2026'], received []), time_period (expected [], received [{'end_date': '2026-"
+   },
+   {
+    "case_id": "34",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "38",
+    "status": "FAIL",
+    "output_score": 0.9459459459459459,
+    "tool_score": 0.75,
+    "message": "Output differs at: recipientType (expected ['small_business'], received []), setAside (expected [], received ['SBA'])"
+   },
+   {
+    "case_id": "40",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "43",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "44",
+    "status": "FAIL",
+    "output_score": 0.8625,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.93.071 (missing), selectedCFDA.93.518 (missing), selectedCFDA.93.626 (missing), selectedCFDA.93.628 (missing), selectedCFDA.93.634 (missing), selectedCFDA.93.773 (missi"
+   },
+   {
+    "case_id": "47",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "57",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.covid (unexpected), keyword.research (unexpected), awardDescription (expected 'covid research', received '')"
+   },
+   {
+    "case_id": "72",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "82",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "83",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "89",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "95",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "98",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "101",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.chemical weapons (unexpected), pscCodes.require (expected [['Product', '10', '1040']], received []), pscCodes.counts (expected [{'count': 1, 'label': '', 'value': 'Product'}"
+   },
+   {
+    "case_id": "102",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "103",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.infrastructure (unexpected), defCode (expected ['Z', '1'], received [])"
+   },
+   {
+    "case_id": "104",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "113",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected [], received ['BOARD']), tasCodes.require (expected [['310', '310-3200']], received [['011-0038', '011-2025/2025-0038-000']])"
+   },
+   {
+    "case_id": "117",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "121",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['A', 'B', 'C', 'D'], received [])"
+   },
+   {
+    "case_id": "125",
+    "status": "FAIL",
+    "output_score": 0.7241379310344828,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting services (missing), recipientType (expected [], received ['veteran_owned_business']), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expe"
+   },
+   {
+    "case_id": "127",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "128",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "131",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "143",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "144",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "150",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardAmounts.range-0 (missing), awardAmounts.range-4 (missing), awardAmounts.specific (unexpected)"
+   },
+   {
+    "case_id": "155",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "170",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "180",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.stimulus (missing), keyword.stimulus money (unexpected)"
+   },
+   {
+    "case_id": "183",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['8A', '8AN', '8AC'], received ['8A'])"
+   },
+   {
+    "case_id": "188",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting (missing), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expected [], received [{'count': 7, 'label': 'Professional, Scientific, and Tec"
+   },
+   {
+    "case_id": "193",
+    "status": "FAIL",
+    "output_score": 0.8928571428571429,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2017', '2018', '2019', '2020', '2024', '2025', '2026'], received []), time_period (expected [], received [{'e"
+   },
+   {
+    "case_id": "195",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-01-01', 'end_date': '2024-03-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   },
+   {
+    "case_id": "197",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-04-01', 'end_date': '2024-06-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   }
+  ]
+ },
+ "on_v3_rep2": {
+  "source_report": "dev16855_eval_cache_on_rep2v3.json",
+  "case_count": 40,
+  "passed_count": 21,
+  "failed_count": 19,
+  "unrun_count": 137,
+  "score": 0.9738052869680025,
+  "throttled_count": 0,
+  "cases": [
+   {
+    "case_id": "2",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "3",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "4",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "17",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['LOCKHEED MARTIN', 'LOCKHEED MARTIN CORPORATION', 'BOEING', 'BOEING COMPANY', 'BOEING COMPANY, THE', 'GENERAL DYNAMICS CORPORATION', 'GENERAL DYNAMICS "
+   },
+   {
+    "case_id": "24",
+    "status": "FAIL",
+    "output_score": 0.8571428571428571,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2022', '2023', '2024', '2025', '2026'], received []), time_period (expected [], received [{'end_date': '2026-"
+   },
+   {
+    "case_id": "34",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "38",
+    "status": "FAIL",
+    "output_score": 0.9459459459459459,
+    "tool_score": 0.75,
+    "message": "Output differs at: recipientType (expected ['small_business'], received []), setAside (expected [], received ['SBA'])"
+   },
+   {
+    "case_id": "40",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "43",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "44",
+    "status": "FAIL",
+    "output_score": 0.8625,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.93.071 (missing), selectedCFDA.93.518 (missing), selectedCFDA.93.626 (missing), selectedCFDA.93.628 (missing), selectedCFDA.93.634 (missing), selectedCFDA.93.773 (missi"
+   },
+   {
+    "case_id": "47",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "57",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.covid (unexpected), keyword.research (unexpected), awardDescription (expected 'covid research', received '')"
+   },
+   {
+    "case_id": "72",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "82",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "83",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "89",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "95",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "98",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "101",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.chemical weapons (unexpected), pscCodes.require (expected [['Product', '10', '1040']], received []), pscCodes.counts (expected [{'count': 1, 'label': '', 'value': 'Product'}"
+   },
+   {
+    "case_id": "102",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "103",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.infrastructure (unexpected), defCode (expected ['Z', '1'], received [])"
+   },
+   {
+    "case_id": "104",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "113",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected [], received ['BOARD']), tasCodes.require (expected [['310', '310-3200']], received [['011-0038', '011-2025/2025-0038-000']])"
+   },
+   {
+    "case_id": "117",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "121",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['A', 'B', 'C', 'D'], received [])"
+   },
+   {
+    "case_id": "125",
+    "status": "FAIL",
+    "output_score": 0.7241379310344828,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting services (missing), recipientType (expected [], received ['veteran_owned_business']), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expe"
+   },
+   {
+    "case_id": "127",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "128",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "131",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "143",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "144",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "150",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardAmounts.range-0 (missing), awardAmounts.range-4 (missing), awardAmounts.specific (unexpected)"
+   },
+   {
+    "case_id": "155",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "170",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "180",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.stimulus (missing), keyword.stimulus money (unexpected)"
+   },
+   {
+    "case_id": "183",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['8A', '8AN', '8AC'], received ['8A'])"
+   },
+   {
+    "case_id": "188",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting (missing), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expected [], received [{'count': 7, 'label': 'Professional, Scientific, and Tec"
+   },
+   {
+    "case_id": "193",
+    "status": "FAIL",
+    "output_score": 0.8928571428571429,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2017', '2018', '2019', '2020', '2024', '2025', '2026'], received []), time_period (expected [], received [{'e"
+   },
+   {
+    "case_id": "195",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-01-01', 'end_date': '2024-03-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   },
+   {
+    "case_id": "197",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-04-01', 'end_date': '2024-06-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   }
+  ]
+ },
+ "full_off": {
+  "source_report": "dev16855_eval_cache_off_full.json",
+  "case_count": 177,
+  "passed_count": 79,
+  "failed_count": 98,
+  "unrun_count": 0,
+  "score": 0.9454513617054954,
+  "throttled_count": 0,
+  "cases": [
+   {
+    "case_id": "1",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "2",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "3",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "4",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "5",
+    "status": "ERROR",
+    "output_score": "N/A",
+    "tool_score": "N/A",
+    "message": "Session '34d1a302-3f0c-4409-8716-35843a1fc2e9' completed without a successful execute_filter call. Search failed with ModelErrorException: An error occurred (ModelErrorException) when calling the Conv"
+   },
+   {
+    "case_id": "6",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "7",
+    "status": "FAIL",
+    "output_score": 0.9655172413793104,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['02', '03', '04', 'F001'], received [])"
+   },
+   {
+    "case_id": "8",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "9",
+    "status": "FAIL",
+    "output_score": 0.9655172413793104,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['LOCKHEED MARTIN', 'LOCKHEED MARTIN CORPORATION', 'LOCKHEED MARTIN CORP'], received ['LOCKHEED MARTIN', 'LOCKHEED MARTIN CORP', 'LOCKHEED MARTIN SERVIC"
+   },
+   {
+    "case_id": "11",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.SpaceX (unexpected), keyword.funding (unexpected), selectedRecipients (expected ['SPACE EXPLORATION TECHNOLOGIES CORP.', 'SPACE EXPLORATION TECHNOLOGIES CORP'], received [])"
+   },
+   {
+    "case_id": "12",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "14",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "15",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "16",
+    "status": "FAIL",
+    "output_score": 0.972972972972973,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2026-11-01', 'end_date': '2026-11-30'}], received [{'end_date': '2026-10-31', 'start_date': '2026-10-01'}])"
+   },
+   {
+    "case_id": "17",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['LOCKHEED MARTIN', 'LOCKHEED MARTIN CORPORATION', 'BOEING', 'BOEING COMPANY', 'BOEING COMPANY, THE', 'GENERAL DYNAMICS CORPORATION', 'GENERAL DYNAMICS "
+   },
+   {
+    "case_id": "18",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "20",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "21",
+    "status": "FAIL",
+    "output_score": 0.8214285714285714,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.healthcare (unexpected), selectedCFDA.93.00A (missing), selectedCFDA.93.078 (missing), selectedCFDA.93.226 (missing), selectedCFDA.93.391 (missing), selectedCFDA.93.428 (mis"
+   },
+   {
+    "case_id": "23",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "24",
+    "status": "FAIL",
+    "output_score": 0.8571428571428571,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2022', '2023', '2024', '2025', '2026'], received []), time_period (expected [], received [{'end_date': '2026-"
+   },
+   {
+    "case_id": "25",
+    "status": "FAIL",
+    "output_score": 0.9428571428571428,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_WA_02 (missing), awardType (expected [], received ['02', '03', '04', '05', '06', '07', '08', '10', 'F001', 'F002', 'F003', 'F004', 'F006', 'F007'])"
+   },
+   {
+    "case_id": "26",
+    "status": "FAIL",
+    "output_score": 0.9117647058823529,
+    "tool_score": 0.75,
+    "message": "Output differs at: selectedLocations.USA_VA (unexpected), recipientType (expected ['business', 'minority_owned_business', 'woman_owned_business', 'veteran_owned_business', 'dot_certified_disadvantaged"
+   },
+   {
+    "case_id": "27",
+    "status": "FAIL",
+    "output_score": 0.8461538461538461,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2026-07-01', 'end_date': '2026-09-30'}], received [{'end_date': '2026-11-30', 'start_date': '2026-09-01'}]), selectedRecipientLocations.USA_VA"
+   },
+   {
+    "case_id": "28",
+    "status": "FAIL",
+    "output_score": 0.9117647058823529,
+    "tool_score": 0.75,
+    "message": "Output differs at: selectedLocations.USA_FL (unexpected), recipientType (expected ['business', 'minority_owned_business', 'woman_owned_business', 'veteran_owned_business', 'dot_certified_disadvantaged"
+   },
+   {
+    "case_id": "29",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: recipientType (expected ['business', 'minority_owned_business', 'woman_owned_business', 'veteran_owned_business', 'dot_certified_disadvantaged_business_enterprise', 'emerging_small_"
+   },
+   {
+    "case_id": "30",
+    "status": "FAIL",
+    "output_score": 0.918918918918919,
+    "tool_score": 0.75,
+    "message": "Output differs at: selectedFundingAgencies.801_toptier (missing), selectedAwardingAgencies.801_toptier (unexpected), recipientType (expected ['business', 'minority_owned_business', 'woman_owned_busine"
+   },
+   {
+    "case_id": "31",
+    "status": "FAIL",
+    "output_score": 0.9210526315789473,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.healthcare (missing), naicsCodes.require (expected [], received ['62']), naicsCodes.counts (expected [], received [{'count': 39, 'label': 'Health Care and Social Assistance'"
+   },
+   {
+    "case_id": "32",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "34",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "35",
+    "status": "FAIL",
+    "output_score": 0.9473684210526315,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedFundingAgencies.766_toptier (missing), selectedAwardingAgencies.766_toptier (unexpected)"
+   },
+   {
+    "case_id": "36",
+    "status": "FAIL",
+    "output_score": 0.8620689655172413,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.AI (missing), selectedRecipients (expected ['BOOZ ALLEN HAMILTON INC.', 'BOOZ ALLEN HAMILTON INC'], received ['BOOZ ALLEN HAMILTON INC']), pscCodes.require (expected [], rec"
+   },
+   {
+    "case_id": "37",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['06', '10', 'F006', 'F007'], received [])"
+   },
+   {
+    "case_id": "38",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "39",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "40",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "41",
+    "status": "FAIL",
+    "output_score": 0.9487179487179487,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: selectedLocations.USA_VA_FAIRFAX (unexpected), selectedRecipients (expected ['city of Fairfax'], received [])"
+   },
+   {
+    "case_id": "42",
+    "status": "FAIL",
+    "output_score": 0.8913043478260869,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_MD (unexpected), selectedLocations.USA_VA (unexpected), selectedRecipientLocations.USA_DC (missing), selectedRecipientLocations.USA_MD (missing), selectedRecip"
+   },
+   {
+    "case_id": "43",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "44",
+    "status": "FAIL",
+    "output_score": 0.8625,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.93.071 (missing), selectedCFDA.93.518 (missing), selectedCFDA.93.626 (missing), selectedCFDA.93.628 (missing), selectedCFDA.93.634 (missing), selectedCFDA.93.773 (missi"
+   },
+   {
+    "case_id": "45",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "46",
+    "status": "FAIL",
+    "output_score": 0.9473684210526315,
+    "tool_score": 0.5,
+    "message": "Output differs at: keyword.immigration services (unexpected), selectedCFDA.16.110 (missing)"
+   },
+   {
+    "case_id": "47",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "48",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "49",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "50",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: recipientType (expected ['business', 'minority_owned_business', 'woman_owned_business', 'veteran_owned_business', 'special_designations', 'nonprofit', 'higher_education', 'individua"
+   },
+   {
+    "case_id": "53",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "54",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "56",
+    "status": "FAIL",
+    "output_score": 0.875,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipientLocations.USA_TN.filter.zip (unexpected), selectedRecipientLocations.USA_TN.filter.city (unexpected), selectedRecipientLocations.USA_TN.filter.county (unexpected), "
+   },
+   {
+    "case_id": "57",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.covid research (unexpected), awardDescription (expected 'covid research', received '')"
+   },
+   {
+    "case_id": "58",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.covid (unexpected), keyword.research (unexpected), awardDescription (expected 'covid research', received '')"
+   },
+   {
+    "case_id": "59",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "60",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "61",
+    "status": "FAIL",
+    "output_score": 0.9655172413793104,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardAmounts.specific (expected [1000000, None], received [10000000, None])"
+   },
+   {
+    "case_id": "62",
+    "status": "FAIL",
+    "output_score": 0.9354838709677419,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.micro purchase (unexpected), awardAmounts.specific (expected [None, 15000], received [0, 10000])"
+   },
+   {
+    "case_id": "63",
+    "status": "FAIL",
+    "output_score": 0.9736842105263158,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardAmounts.specific (unexpected)"
+   },
+   {
+    "case_id": "64",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "65",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "67",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "68",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "69",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "70",
+    "status": "FAIL",
+    "output_score": 0.8125,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.14.020 (missing), selectedCFDA.14.235 (missing), selectedCFDA.14.257 (missing), selectedCFDA.14.260 (missing), selectedCFDA.14.261 (missing), selectedCFDA.14.262 (missi"
+   },
+   {
+    "case_id": "71",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "72",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "73",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "75",
+    "status": "FAIL",
+    "output_score": 0.9375,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.14 (missing), selectedCFDA.14.008 (unexpected)"
+   },
+   {
+    "case_id": "76",
+    "status": "FAIL",
+    "output_score": 0.9393939393939394,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.14 (missing), selectedCFDA.14.008 (unexpected)"
+   },
+   {
+    "case_id": "77",
+    "status": "FAIL",
+    "output_score": 0.7649253731343284,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.14 (missing), selectedCFDA.15 (missing), selectedCFDA.16 (missing), selectedCFDA.14.008 (unexpected), selectedCFDA.14.009 (unexpected), selectedCFDA.14.010 (unexpected)"
+   },
+   {
+    "case_id": "78",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "79",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "81",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "82",
+    "status": "FAIL",
+    "output_score": 0.9459459459459459,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedAwardingAgencies.456_toptier (missing), selectedAwardingAgencies.11_toptier (unexpected)"
+   },
+   {
+    "case_id": "83",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "84",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "85",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "86",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "87",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "88",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "89",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "90",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "91",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "92",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "93",
+    "status": "FAIL",
+    "output_score": 0.9411764705882353,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_AK (unexpected), selectedRecipientLocations.USA_AK (missing)"
+   },
+   {
+    "case_id": "94",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "95",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "96",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected [], received ['-1', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', 'A', 'B', 'C', 'D', 'F001', 'F002', 'F003', 'F004', 'F005', 'F006', 'F007', 'F008"
+   },
+   {
+    "case_id": "97",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "98",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "99",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "100",
+    "status": "FAIL",
+    "output_score": 0.8387096774193549,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.guns (unexpected), keyword.torpedos (unexpected), keyword.chemical weapons (unexpected), pscCodes.require (expected [['Product', '10', '1040'], ['Product', '10', '1045'], ['"
+   },
+   {
+    "case_id": "101",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "102",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "103",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.infrastructure (unexpected), defCode (expected ['Z', '1'], received [])"
+   },
+   {
+    "case_id": "104",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "105",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected [], received ['02', '03', '04', '05', '06', '07', '08', '10', 'F001', 'F002', 'F003', 'F004', 'F006', 'F007'])"
+   },
+   {
+    "case_id": "106",
+    "status": "FAIL",
+    "output_score": 0.8571428571428571,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'dr', received 'fy'), timePeriodFY (expected [], received ['2020']), time_period (expected [{'start_date': '2020-01-01', 'end_date': '2020-12-31'}], receive"
+   },
+   {
+    "case_id": "107",
+    "status": "FAIL",
+    "output_score": 0.7441860465116279,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'dr', received 'fy'), timePeriodFY (expected [], received ['2020']), time_period (expected [{'start_date': '2020-01-01', 'end_date': '2020-12-31'}], receive"
+   },
+   {
+    "case_id": "108",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "109",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "110",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: tasCodes.require (expected [['020', '020-0150'], ['012', '012-0150']], received [['020', '020-0150']])"
+   },
+   {
+    "case_id": "111",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: tasCodes.require (expected [['020', '020-0150'], ['012', '012-0150']], received [['020', '020-0150']])"
+   },
+   {
+    "case_id": "112",
+    "status": "ERROR",
+    "output_score": "N/A",
+    "tool_score": "N/A",
+    "message": "Session 'b21bff16-16ca-4ba8-afde-3d5b226ef69a' completed without a successful execute_filter call. Search failed with ModelErrorException: An error occurred (ModelErrorException) when calling the Conv"
+   },
+   {
+    "case_id": "113",
+    "status": "ERROR",
+    "output_score": "N/A",
+    "tool_score": "N/A",
+    "message": "Session '05583713-a707-4a4a-ac5b-8deed0c1b11b' completed without a successful execute_filter call. Search failed with ModelErrorException: An error occurred (ModelErrorException) when calling the Conv"
+   },
+   {
+    "case_id": "114",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "115",
+    "status": "FAIL",
+    "output_score": 0.918918918918919,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedAwardingAgencies.930_toptier (unexpected), tasCodes.require (expected [['089', '089-0213'], ['089', '089-0218'], ['089', '089-0219'], ['089', '089-0233']], received []), tas"
+   },
+   {
+    "case_id": "116",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['A', 'B', 'C', 'D'], received []), pricingType (expected ['A', 'B', 'J', 'K', 'L', 'M'], received [])"
+   },
+   {
+    "case_id": "117",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: pricingType (expected ['A', 'B', 'J', 'K', 'L', 'M', 'Y'], received ['J', 'Y'])"
+   },
+   {
+    "case_id": "118",
+    "status": "FAIL",
+    "output_score": 0.7714285714285715,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.cost reimbursement (unexpected), selectedLocations.USA_VA (unexpected), selectedRecipientLocations.USA_VA (missing), naicsCodes.require (expected [], received ['5419']), nai"
+   },
+   {
+    "case_id": "119",
+    "status": "FAIL",
+    "output_score": 0.8529411764705882,
+    "tool_score": 0.75,
+    "message": "Output differs at: selectedLocations.USA_VA (unexpected), selectedRecipientLocations.USA_VA (missing), pscCodes.require (expected [['Service', 'R', 'R4', 'R415'], ['Service', 'R', 'R5', 'R540'], ['Ser"
+   },
+   {
+    "case_id": "120",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['VSA', 'VSS', 'SDVOSBC', 'SDVOSBS'], received ['VSA'])"
+   },
+   {
+    "case_id": "121",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['A', 'B', 'C', 'D'], received [])"
+   },
+   {
+    "case_id": "122",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['BI', 'IEE', 'ISBEE'], received ['ISBEE'])"
+   },
+   {
+    "case_id": "123",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['BI', 'IEE', 'ISBEE'], received ['BI'])"
+   },
+   {
+    "case_id": "124",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['BI', 'IEE', 'ISBEE'], received ['ISBEE'])"
+   },
+   {
+    "case_id": "125",
+    "status": "FAIL",
+    "output_score": 0.7586206896551724,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting services (missing), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expected [], received [{'count': 7, 'label': 'Professional, Scientific"
+   },
+   {
+    "case_id": "126",
+    "status": "FAIL",
+    "output_score": 0.9117647058823529,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_MT (unexpected), selectedRecipientLocations.USA_MT (missing), setAside (expected ['BI', 'IEE', 'ISBEE'], received ['ISBEE'])"
+   },
+   {
+    "case_id": "127",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "128",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "129",
+    "status": "FAIL",
+    "output_score": 0.7586206896551724,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.mining services (unexpected), awardType (expected ['A', 'B', 'C', 'D'], received []), naicsCodes.require (expected [], received ['21']), naicsCodes.counts (expected [], rece"
+   },
+   {
+    "case_id": "130",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 1.0,
+    "message": "Output differs at: pricingType (expected ['A', 'B', 'J', 'K', 'L', 'M'], received ['J']), setAside (expected ['VSA', 'VSS', 'SDVOSBC', 'SDVOSBS'], received ['VSA'])"
+   },
+   {
+    "case_id": "131",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "132",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "133",
+    "status": "FAIL",
+    "output_score": 0.8235294117647058,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.16.033 (missing), selectedCFDA.16.745 (missing), selectedCFDA.64.019 (missing), selectedCFDA.64.043 (missing), selectedCFDA.64.048 (missing), selectedCFDA.93.104 (missi"
+   },
+   {
+    "case_id": "134",
+    "status": "FAIL",
+    "output_score": 0.8472222222222222,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.64.048 (missing), selectedCFDA.93.104 (unexpected), selectedCFDA.93.515 (unexpected), selectedCFDA.93.610 (unexpected), selectedCFDA.93.654 (unexpected), selectedCFDA.9"
+   },
+   {
+    "case_id": "135",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "136",
+    "status": "FAIL",
+    "output_score": 0.9375,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.national defense (unexpected), selectedCFDA.12.006 (missing)"
+   },
+   {
+    "case_id": "137",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.national defense (unexpected), pscCodes.require (expected [['Research and Development', 'AC']], received []), pscCodes.counts (expected [{'count': 56, 'label': '', 'value': "
+   },
+   {
+    "case_id": "138",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.science and technology (missing), keyword.science (unexpected), keyword.technology (unexpected)"
+   },
+   {
+    "case_id": "139",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.updates to the White house ball room (missing), keyword.White House ballroom updates (unexpected)"
+   },
+   {
+    "case_id": "140",
+    "status": "FAIL",
+    "output_score": 0.9142857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.construction on 123 Main St in Washington D.C. (missing), keyword.construction (unexpected), selectedLocations.USA_DC (missing)"
+   },
+   {
+    "case_id": "141",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "142",
+    "status": "FAIL",
+    "output_score": 0.9705882352941176,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['SPACE EXPLORATION TECHNOLOGIES CORP.', 'SPACE EXPLORATION TECHNOLOGIES CORP'], received ['SPACE EXPLORATION TECHNOLOGIES CORP'])"
+   },
+   {
+    "case_id": "143",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "144",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "145",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "146",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "147",
+    "status": "FAIL",
+    "output_score": 0.8928571428571429,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2026'], received []), time_period (expected [], received [{'end_date': '2026-09-30', 'start_date': '2025-10-0"
+   },
+   {
+    "case_id": "148",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 0.6666666666666666,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "150",
+    "status": "FAIL",
+    "output_score": 0.8666666666666667,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.over 1 billion (unexpected), awardAmounts.range-0 (missing), awardAmounts.range-4 (missing), awardAmounts.specific (unexpected)"
+   },
+   {
+    "case_id": "151",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "152",
+    "status": "FAIL",
+    "output_score": 0.9428571428571428,
+    "tool_score": 0.5,
+    "message": "Output differs at: selectedLocations.USA_NY (unexpected), selectedRecipientLocations.USA_NY (missing)"
+   },
+   {
+    "case_id": "153",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "154",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_AZ (missing), selectedLocations.USA_AZ_ARIZONA_VILLAGE (unexpected), selectedLocations.USA_AZ_ARIZONA_SUN_SITES (unexpected), selectedLocations.USA_AZ_ARIZONA_"
+   },
+   {
+    "case_id": "155",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "156",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: tasCodes.require (expected [['310'], ['012']], received [['012']])"
+   },
+   {
+    "case_id": "157",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.foreign (unexpected), locationDomesticForeign (expected 'foreign', received 'all'), tasCodes.require (expected [['310']], received [])"
+   },
+   {
+    "case_id": "158",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "159",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "160",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "161",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "162",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: naicsCodes.require (expected [], received ['927110']), naicsCodes.counts (expected [], received [{'count': 1, 'label': 'Public Administration', 'value': '92'}])"
+   },
+   {
+    "case_id": "163",
+    "status": "FAIL",
+    "output_score": 0.9375,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.space technology (unexpected), selectedCFDA.43.012 (missing)"
+   },
+   {
+    "case_id": "164",
+    "status": "FAIL",
+    "output_score": 0.8620689655172413,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.space technology (unexpected), pscCodes.require (expected [['Research and Development', 'AR', 'AR1']], received []), pscCodes.counts (expected [{'count': 7, 'label': '', 'va"
+   },
+   {
+    "case_id": "165",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: naicsCodes.require (expected ['9271'], received ['927110'])"
+   },
+   {
+    "case_id": "168",
+    "status": "FAIL",
+    "output_score": 0.8717948717948718,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_FL.filter.zip (unexpected), selectedLocations.USA_FL.filter.city (unexpected), selectedLocations.USA_FL.filter.county (unexpected), selectedLocations.USA_FL.fi"
+   },
+   {
+    "case_id": "169",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "170",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 0.6666666666666666,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "174",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['BOEING', 'BOEING COMPANY', 'BOEING COMPANY, THE'], received ['BOEING', 'BOEING COMPANY', 'BOEING-SVS, INC', 'BOEING LLC', 'THE BOEING COMPANY'])"
+   },
+   {
+    "case_id": "175",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.defense (missing), naicsCodes.require (expected [], received ['336413']), naicsCodes.counts (expected [], received [{'count': 1, 'label': 'Manufacturing', 'value': '33'}])"
+   },
+   {
+    "case_id": "177",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: recipientType (expected ['business', 'minority_owned_business', 'woman_owned_business', 'veteran_owned_business', 'dot_certified_disadvantaged_business_enterprise', 'emerging_small_"
+   },
+   {
+    "case_id": "179",
+    "status": "FAIL",
+    "output_score": 0.8717948717948718,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_CA.filter.zip (unexpected), selectedLocations.USA_CA.filter.city (unexpected), selectedLocations.USA_CA.filter.county (unexpected), selectedLocations.USA_CA.fi"
+   },
+   {
+    "case_id": "180",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.stimulus (missing), keyword.stimulus money (unexpected)"
+   },
+   {
+    "case_id": "181",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected [], received ['02', '03', '04', 'F001'])"
+   },
+   {
+    "case_id": "182",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "183",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['8A', '8AN', '8AC'], received ['8A', '8AN'])"
+   },
+   {
+    "case_id": "184",
+    "status": "FAIL",
+    "output_score": 0.918918918918919,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected [], received ['A', 'B', 'C', 'D']), pscCodes.require (expected [['Research and Development', 'AC']], received [['Research and Development', 'AZ', 'AZ1'], ['Resea"
+   },
+   {
+    "case_id": "185",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "187",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected [], received ['LOCKHEED MARTIN CORPORATION', 'BOEING', 'NORTHROP GRUMMAN CORPORATION', 'RAYTHEON COMPANY', 'GENERAL DYNAMICS CORPORATION', 'HONEYWELL IN"
+   },
+   {
+    "case_id": "188",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting (missing), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expected [], received [{'count': 7, 'label': 'Professional, Scientific, and Tec"
+   },
+   {
+    "case_id": "190",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "192",
+    "status": "FAIL",
+    "output_score": 0.9714285714285714,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: selectedLocations.USA_MI.display.standalone (expected 'Michigan', received 'MI')"
+   },
+   {
+    "case_id": "193",
+    "status": "FAIL",
+    "output_score": 0.8928571428571429,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2017', '2018', '2019', '2020', '2024', '2025', '2026'], received []), time_period (expected [], received [{'e"
+   },
+   {
+    "case_id": "195",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-01-01', 'end_date': '2024-03-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   },
+   {
+    "case_id": "196",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-04-01', 'end_date': '2024-06-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   },
+   {
+    "case_id": "197",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-04-01', 'end_date': '2024-06-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   },
+   {
+    "case_id": "198",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "201",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "202",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   }
+  ]
+ },
+ "full_on_v3": {
+  "source_report": "dev16855_eval_cache_on_full.json",
+  "case_count": 177,
+  "passed_count": 77,
+  "failed_count": 100,
+  "unrun_count": 0,
+  "score": 0.951701981726502,
+  "throttled_count": 0,
+  "cases": [
+   {
+    "case_id": "1",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "2",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "3",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "4",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "5",
+    "status": "ERROR",
+    "output_score": "N/A",
+    "tool_score": "N/A",
+    "message": "Session '8c2ae190-2b9d-440d-9f77-026f8a8515d4' completed without a successful execute_filter call. Search failed with ModelErrorException: An error occurred (ModelErrorException) when calling the Conv"
+   },
+   {
+    "case_id": "6",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "7",
+    "status": "FAIL",
+    "output_score": 0.9655172413793104,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['02', '03', '04', 'F001'], received [])"
+   },
+   {
+    "case_id": "8",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "9",
+    "status": "FAIL",
+    "output_score": 0.9655172413793104,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['LOCKHEED MARTIN', 'LOCKHEED MARTIN CORPORATION', 'LOCKHEED MARTIN CORP'], received ['LOCKHEED MARTIN', 'LOCKHEED MARTIN CORP', 'LOCKHEED MARTIN SERVIC"
+   },
+   {
+    "case_id": "11",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['SPACE EXPLORATION TECHNOLOGIES CORP.', 'SPACE EXPLORATION TECHNOLOGIES CORP'], received ['SPACEX ENTERPRISES INC', 'TESLA INC.'])"
+   },
+   {
+    "case_id": "12",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "14",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "15",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "16",
+    "status": "FAIL",
+    "output_score": 0.8918918918918919,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'dr', received 'fy'), time_period (expected [{'start_date': '2026-11-01', 'end_date': '2026-11-30'}], received []), selectedAwardingAgencies.456_toptier (mi"
+   },
+   {
+    "case_id": "17",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['LOCKHEED MARTIN', 'LOCKHEED MARTIN CORPORATION', 'BOEING', 'BOEING COMPANY', 'BOEING COMPANY, THE', 'GENERAL DYNAMICS CORPORATION', 'GENERAL DYNAMICS "
+   },
+   {
+    "case_id": "18",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "20",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "21",
+    "status": "FAIL",
+    "output_score": 0.8214285714285714,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.healthcare (unexpected), selectedCFDA.93.00A (missing), selectedCFDA.93.078 (missing), selectedCFDA.93.226 (missing), selectedCFDA.93.391 (missing), selectedCFDA.93.428 (mis"
+   },
+   {
+    "case_id": "23",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "24",
+    "status": "FAIL",
+    "output_score": 0.8571428571428571,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2022', '2023', '2024', '2025', '2026'], received []), time_period (expected [], received [{'end_date': '2026-"
+   },
+   {
+    "case_id": "25",
+    "status": "FAIL",
+    "output_score": 0.9428571428571428,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_WA_02 (missing), awardType (expected [], received ['02', '03', '04', '05', '06', '07', '08', '10', 'F001', 'F002', 'F003', 'F004', 'F006', 'F007'])"
+   },
+   {
+    "case_id": "26",
+    "status": "FAIL",
+    "output_score": 0.8461538461538461,
+    "tool_score": 0.75,
+    "message": "Output differs at: recipientType (expected ['business', 'minority_owned_business', 'woman_owned_business', 'veteran_owned_business', 'dot_certified_disadvantaged_business_enterprise', 'emerging_small_"
+   },
+   {
+    "case_id": "27",
+    "status": "FAIL",
+    "output_score": 0.8717948717948718,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipientLocations.USA_VA.filter.zip (unexpected), selectedRecipientLocations.USA_VA.filter.city (unexpected), selectedRecipientLocations.USA_VA.filter.county (unexpected), "
+   },
+   {
+    "case_id": "28",
+    "status": "FAIL",
+    "output_score": 0.8461538461538461,
+    "tool_score": 0.75,
+    "message": "Output differs at: recipientType (expected ['business', 'minority_owned_business', 'woman_owned_business', 'veteran_owned_business', 'dot_certified_disadvantaged_business_enterprise', 'emerging_small_"
+   },
+   {
+    "case_id": "29",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: recipientType (expected ['business', 'minority_owned_business', 'woman_owned_business', 'veteran_owned_business', 'dot_certified_disadvantaged_business_enterprise', 'emerging_small_"
+   },
+   {
+    "case_id": "30",
+    "status": "FAIL",
+    "output_score": 0.8648648648648649,
+    "tool_score": 0.75,
+    "message": "Output differs at: selectedFundingAgencies.801_toptier (missing), selectedAwardingAgencies.801_toptier (unexpected), selectedRecipients (expected [], received ['OVERSEAS', 'OVERSEAS CLEANING', 'OVERSE"
+   },
+   {
+    "case_id": "31",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "32",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "34",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "35",
+    "status": "FAIL",
+    "output_score": 0.9473684210526315,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedFundingAgencies.766_toptier (missing), selectedAwardingAgencies.766_toptier (unexpected)"
+   },
+   {
+    "case_id": "36",
+    "status": "FAIL",
+    "output_score": 0.8275862068965517,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.AI (missing), time_period (expected [{'start_date': '2026-11-01', 'end_date': '2026-11-30'}], received [{'end_date': '2026-10-31', 'start_date': '2026-10-01'}]), selectedRec"
+   },
+   {
+    "case_id": "37",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['06', '10', 'F006', 'F007'], received [])"
+   },
+   {
+    "case_id": "38",
+    "status": "FAIL",
+    "output_score": 0.9459459459459459,
+    "tool_score": 0.75,
+    "message": "Output differs at: recipientType (expected ['small_business'], received []), setAside (expected [], received ['SBA'])"
+   },
+   {
+    "case_id": "39",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "40",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "41",
+    "status": "FAIL",
+    "output_score": 0.9487179487179487,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: selectedLocations.USA_VA_CITY_OF_FAIRFAX (unexpected), selectedRecipients (expected ['city of Fairfax'], received [])"
+   },
+   {
+    "case_id": "42",
+    "status": "FAIL",
+    "output_score": 0.9130434782608695,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.DMV (unexpected), selectedRecipientLocations.USA_DC (missing), selectedRecipientLocations.USA_MD (missing), selectedRecipientLocations.USA_VA (missing)"
+   },
+   {
+    "case_id": "43",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "44",
+    "status": "FAIL",
+    "output_score": 0.8625,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.93.071 (missing), selectedCFDA.93.518 (missing), selectedCFDA.93.626 (missing), selectedCFDA.93.628 (missing), selectedCFDA.93.634 (missing), selectedCFDA.93.773 (missi"
+   },
+   {
+    "case_id": "45",
+    "status": "FAIL",
+    "output_score": 0.8571428571428571,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.construction contracts (unexpected), naicsCodes.require (expected ['23'], received []), naicsCodes.counts (expected [{'count': 31, 'label': 'Construction', 'value': '23'}], "
+   },
+   {
+    "case_id": "46",
+    "status": "FAIL",
+    "output_score": 0.9473684210526315,
+    "tool_score": 0.75,
+    "message": "Output differs at: keyword.immigration services (unexpected), selectedCFDA.16.110 (missing)"
+   },
+   {
+    "case_id": "47",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "48",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: recipientType (expected ['service_disabled_veteran_owned_business'], received []), setAside (expected [], received ['SDVOSBC'])"
+   },
+   {
+    "case_id": "49",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "50",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: recipientType (expected ['business', 'minority_owned_business', 'woman_owned_business', 'veteran_owned_business', 'special_designations', 'nonprofit', 'higher_education', 'individua"
+   },
+   {
+    "case_id": "53",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "54",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.Tesla (unexpected), selectedRecipients (expected [], received ['TESLA MANN', 'TESLA INC.', 'MAUI TESLA', 'TESLA, INC.', 'TESLA ROOFING DBA TESLA ROOFING', 'TESLA ATOMIC', 'T"
+   },
+   {
+    "case_id": "56",
+    "status": "FAIL",
+    "output_score": 0.875,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipientLocations.USA_TN.filter.zip (unexpected), selectedRecipientLocations.USA_TN.filter.city (unexpected), selectedRecipientLocations.USA_TN.filter.county (unexpected), "
+   },
+   {
+    "case_id": "57",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.covid (unexpected), keyword.research (unexpected), awardDescription (expected 'covid research', received '')"
+   },
+   {
+    "case_id": "58",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.covid (unexpected), keyword.research (unexpected), awardDescription (expected 'covid research', received '')"
+   },
+   {
+    "case_id": "59",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "60",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "61",
+    "status": "FAIL",
+    "output_score": 0.9655172413793104,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardAmounts.specific (expected [1000000, None], received [10000000, None])"
+   },
+   {
+    "case_id": "62",
+    "status": "FAIL",
+    "output_score": 0.9333333333333333,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.micro purchases (unexpected), awardAmounts.specific (missing)"
+   },
+   {
+    "case_id": "63",
+    "status": "FAIL",
+    "output_score": 0.9736842105263158,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardAmounts.specific (unexpected)"
+   },
+   {
+    "case_id": "64",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "65",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "67",
+    "status": "FAIL",
+    "output_score": 0.972972972972973,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['-1', '05', '06', '07', '08', '09', '10', '11', 'A', 'B', 'C', 'D', 'F002', 'F003', 'F004', 'F005', 'F006', 'F007', 'F008', 'F009', 'F010', 'IDV_A', 'IDV_B', 'I"
+   },
+   {
+    "case_id": "68",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "69",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "70",
+    "status": "FAIL",
+    "output_score": 0.8125,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.14.020 (missing), selectedCFDA.14.235 (missing), selectedCFDA.14.257 (missing), selectedCFDA.14.260 (missing), selectedCFDA.14.261 (missing), selectedCFDA.14.262 (missi"
+   },
+   {
+    "case_id": "71",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "72",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "73",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "75",
+    "status": "FAIL",
+    "output_score": 0.9375,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.14 (missing), selectedCFDA.14.008 (unexpected)"
+   },
+   {
+    "case_id": "76",
+    "status": "FAIL",
+    "output_score": 0.9393939393939394,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.14 (missing), selectedCFDA.14.008 (unexpected)"
+   },
+   {
+    "case_id": "77",
+    "status": "FAIL",
+    "output_score": 0.918918918918919,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedCFDA.14 (missing), selectedCFDA.15 (missing), selectedCFDA.16 (missing)"
+   },
+   {
+    "case_id": "78",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "79",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "81",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "82",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "83",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "84",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "85",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "86",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "87",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "88",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "89",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "90",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "91",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "92",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "93",
+    "status": "FAIL",
+    "output_score": 0.9411764705882353,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_AK (unexpected), selectedRecipientLocations.USA_AK (missing)"
+   },
+   {
+    "case_id": "94",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "95",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "96",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected [], received ['02', '03', '04', 'A', 'B', 'C', 'D', 'F001'])"
+   },
+   {
+    "case_id": "97",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "98",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "99",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "100",
+    "status": "FAIL",
+    "output_score": 0.8387096774193549,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.guns (unexpected), keyword.torpedos (unexpected), keyword.chemical weapons (unexpected), pscCodes.require (expected [['Product', '10', '1040'], ['Product', '10', '1045'], ['"
+   },
+   {
+    "case_id": "101",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.chemical weapons (unexpected), pscCodes.require (expected [['Product', '10', '1040']], received []), pscCodes.counts (expected [{'count': 1, 'label': '', 'value': 'Product'}"
+   },
+   {
+    "case_id": "102",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "103",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.infrastructure (unexpected), defCode (expected ['Z', '1'], received [])"
+   },
+   {
+    "case_id": "104",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "105",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected [], received ['02', '03', '04', '05', '06', '07', '08', '10', 'F001', 'F002', 'F003', 'F004', 'F006', 'F007'])"
+   },
+   {
+    "case_id": "106",
+    "status": "FAIL",
+    "output_score": 0.7931034482758621,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.COVID (unexpected), timePeriodType (expected 'dr', received 'fy'), timePeriodFY (expected [], received ['2020']), time_period (expected [{'start_date': '2020-01-01', 'end_da"
+   },
+   {
+    "case_id": "107",
+    "status": "FAIL",
+    "output_score": 0.7692307692307693,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'dr', received 'fy'), timePeriodFY (expected [], received ['2020']), time_period (expected [{'start_date': '2020-01-01', 'end_date': '2020-12-31'}], receive"
+   },
+   {
+    "case_id": "108",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "109",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "110",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: tasCodes.require (expected [['020', '020-0150'], ['012', '012-0150']], received [['020', '020-0150']])"
+   },
+   {
+    "case_id": "111",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: tasCodes.require (expected [['020', '020-0150'], ['012', '012-0150']], received [['020', '020-0150']])"
+   },
+   {
+    "case_id": "112",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.3200 (unexpected), tasCodes.require (expected [['310', '310-3200']], received [])"
+   },
+   {
+    "case_id": "113",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected [], received ['BOARD']), tasCodes.require (expected [['310', '310-3200']], received [['011-0038', '011-2025/2025-0038-000']])"
+   },
+   {
+    "case_id": "114",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "115",
+    "status": "FAIL",
+    "output_score": 0.918918918918919,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedAwardingAgencies.930_toptier (unexpected), tasCodes.require (expected [['089', '089-0213'], ['089', '089-0218'], ['089', '089-0219'], ['089', '089-0233']], received []), tas"
+   },
+   {
+    "case_id": "116",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['A', 'B', 'C', 'D'], received []), pricingType (expected ['A', 'B', 'J', 'K', 'L', 'M'], received [])"
+   },
+   {
+    "case_id": "117",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "118",
+    "status": "FAIL",
+    "output_score": 0.8235294117647058,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodFY (expected ['2026'], received ['2025']), selectedLocations.USA_VA (unexpected), selectedRecipientLocations.USA_VA (missing), pscCodes.require (expected [['Service', 'R',"
+   },
+   {
+    "case_id": "119",
+    "status": "FAIL",
+    "output_score": 0.8529411764705882,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_VA (unexpected), selectedRecipientLocations.USA_VA (missing), pscCodes.require (expected [['Service', 'R', 'R4', 'R415'], ['Service', 'R', 'R5', 'R540'], ['Ser"
+   },
+   {
+    "case_id": "120",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['VSA', 'VSS', 'SDVOSBC', 'SDVOSBS'], received ['VSA', 'VSS'])"
+   },
+   {
+    "case_id": "121",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected ['A', 'B', 'C', 'D'], received [])"
+   },
+   {
+    "case_id": "122",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['BI', 'IEE', 'ISBEE'], received ['ISBEE'])"
+   },
+   {
+    "case_id": "123",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 1.0,
+    "message": "Output differs at: recipientType (expected [], received ['native_american_owned_business']), setAside (expected ['BI', 'IEE', 'ISBEE'], received ['BI'])"
+   },
+   {
+    "case_id": "124",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "125",
+    "status": "FAIL",
+    "output_score": 0.7241379310344828,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting services (missing), recipientType (expected [], received ['veteran_owned_business']), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expe"
+   },
+   {
+    "case_id": "126",
+    "status": "FAIL",
+    "output_score": 0.9117647058823529,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_MT (unexpected), selectedRecipientLocations.USA_MT (missing), setAside (expected ['BI', 'IEE', 'ISBEE'], received ['IEE'])"
+   },
+   {
+    "case_id": "127",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "128",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "129",
+    "status": "FAIL",
+    "output_score": 0.8214285714285714,
+    "tool_score": 1.0,
+    "message": "Output differs at: naicsCodes.require (expected [], received ['2131']), naicsCodes.counts (expected [], received [{'count': 5, 'label': 'Mining, Quarrying, and Oil and Gas Extraction', 'value': '21'}]"
+   },
+   {
+    "case_id": "130",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 1.0,
+    "message": "Output differs at: pricingType (expected ['A', 'B', 'J', 'K', 'L', 'M'], received ['J']), setAside (expected ['VSA', 'VSS', 'SDVOSBC', 'SDVOSBS'], received ['VSA'])"
+   },
+   {
+    "case_id": "131",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "132",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "133",
+    "status": "FAIL",
+    "output_score": 0.7941176470588235,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.mental health (unexpected), selectedCFDA.16.033 (missing), selectedCFDA.16.070 (missing), selectedCFDA.16.745 (missing), selectedCFDA.64.019 (missing), selectedCFDA.64.043 ("
+   },
+   {
+    "case_id": "134",
+    "status": "FAIL",
+    "output_score": 0.9166666666666666,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.mental health clinics (unexpected), selectedCFDA.64.048 (missing), selectedCFDA.93.244 (missing)"
+   },
+   {
+    "case_id": "135",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "136",
+    "status": "FAIL",
+    "output_score": 0.9375,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.national defense (unexpected), selectedCFDA.12.006 (missing)"
+   },
+   {
+    "case_id": "137",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.national defense (unexpected), pscCodes.require (expected [['Research and Development', 'AC']], received []), pscCodes.counts (expected [{'count': 56, 'label': '', 'value': "
+   },
+   {
+    "case_id": "138",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.science and technology (missing), keyword.science (unexpected), keyword.technology (unexpected)"
+   },
+   {
+    "case_id": "139",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.updates to the White house ball room (missing), keyword.White House ballroom (unexpected)"
+   },
+   {
+    "case_id": "140",
+    "status": "FAIL",
+    "output_score": 0.9142857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.construction on 123 Main St in Washington D.C. (missing), selectedLocations.USA_DC (missing), awardDescription (expected '', received '123 Main St, Washington D.C.')"
+   },
+   {
+    "case_id": "141",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "142",
+    "status": "FAIL",
+    "output_score": 0.8717948717948718,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_TX.filter.zip (unexpected), selectedLocations.USA_TX.filter.city (unexpected), selectedLocations.USA_TX.filter.county (unexpected), selectedLocations.USA_TX.fi"
+   },
+   {
+    "case_id": "143",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "144",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "145",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "146",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "147",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.123 Main St. (unexpected), awardDescription (expected '123 Main St.', received '')"
+   },
+   {
+    "case_id": "148",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 0.6666666666666666,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "150",
+    "status": "FAIL",
+    "output_score": 0.9,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardAmounts.range-0 (missing), awardAmounts.range-4 (missing), awardAmounts.specific (unexpected)"
+   },
+   {
+    "case_id": "151",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "152",
+    "status": "FAIL",
+    "output_score": 0.9428571428571428,
+    "tool_score": 0.5,
+    "message": "Output differs at: selectedLocations.USA_NY (unexpected), selectedRecipientLocations.USA_NY (missing)"
+   },
+   {
+    "case_id": "153",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "154",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "155",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "156",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: tasCodes.require (expected [['310'], ['012']], received [['012']])"
+   },
+   {
+    "case_id": "157",
+    "status": "FAIL",
+    "output_score": 0.8928571428571429,
+    "tool_score": 1.0,
+    "message": "Output differs at: locationDomesticForeign (expected 'foreign', received 'all'), recipientDomesticForeign (expected 'all', received 'foreign'), tasCodes.require (expected [['310']], received [])"
+   },
+   {
+    "case_id": "158",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "159",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "160",
+    "status": "FAIL",
+    "output_score": 0.9117647058823529,
+    "tool_score": 1.0,
+    "message": "Output differs at: naicsCodes.require (expected [], received ['525910']), naicsCodes.counts (expected [], received [{'count': 1, 'label': 'Finance and Insurance', 'value': '52'}]), extentCompeted (exp"
+   },
+   {
+    "case_id": "161",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "162",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "163",
+    "status": "FAIL",
+    "output_score": 0.9375,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.space technology (unexpected), selectedCFDA.43.012 (missing)"
+   },
+   {
+    "case_id": "164",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: keyword.space technology (unexpected), pscCodes.require (expected [['Research and Development', 'AR', 'AR1']], received []), pscCodes.counts (expected [{'count': 7, 'label': '', 'va"
+   },
+   {
+    "case_id": "165",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: naicsCodes.require (expected ['9271'], received ['927110'])"
+   },
+   {
+    "case_id": "168",
+    "status": "FAIL",
+    "output_score": 0.8717948717948718,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_FL.filter.zip (unexpected), selectedLocations.USA_FL.filter.city (unexpected), selectedLocations.USA_FL.filter.county (unexpected), selectedLocations.USA_FL.fi"
+   },
+   {
+    "case_id": "169",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "170",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "174",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedRecipients (expected ['BOEING', 'BOEING COMPANY', 'BOEING COMPANY, THE'], received ['BOEING COMPANY', 'THE BOEING COMPANY'])"
+   },
+   {
+    "case_id": "175",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.defense (missing), naicsCodes.require (expected [], received ['928110']), naicsCodes.counts (expected [], received [{'count': 1, 'label': 'Public Administration', 'value': '"
+   },
+   {
+    "case_id": "177",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: recipientType (expected ['business', 'minority_owned_business', 'woman_owned_business', 'veteran_owned_business', 'dot_certified_disadvantaged_business_enterprise', 'emerging_small_"
+   },
+   {
+    "case_id": "179",
+    "status": "FAIL",
+    "output_score": 0.8717948717948718,
+    "tool_score": 1.0,
+    "message": "Output differs at: selectedLocations.USA_CA.filter.zip (unexpected), selectedLocations.USA_CA.filter.city (unexpected), selectedLocations.USA_CA.filter.county (unexpected), selectedLocations.USA_CA.fi"
+   },
+   {
+    "case_id": "180",
+    "status": "FAIL",
+    "output_score": 0.9310344827586207,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.stimulus (missing), keyword.stimulus money (unexpected)"
+   },
+   {
+    "case_id": "181",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.foreign aid (unexpected), locationDomesticForeign (expected 'foreign', received 'all'), awardType (expected [], received ['02', '03', '04', 'F001'])"
+   },
+   {
+    "case_id": "182",
+    "status": "FAIL",
+    "output_score": 1.0,
+    "tool_score": 0.6666666666666666,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "183",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: setAside (expected ['8A', '8AN', '8AC'], received ['8A'])"
+   },
+   {
+    "case_id": "184",
+    "status": "FAIL",
+    "output_score": 0.918918918918919,
+    "tool_score": 1.0,
+    "message": "Output differs at: awardType (expected [], received ['A', 'B', 'C', 'D']), pscCodes.require (expected [['Research and Development', 'AC']], received [['Research and Development']]), pscCodes.counts (e"
+   },
+   {
+    "case_id": "185",
+    "status": "FAIL",
+    "output_score": 0.8,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.border wall construction (missing), keyword.border wall (unexpected), keyword.construction (unexpected), timePeriodType (expected 'dr', received 'fy'), timePeriodFY (expecte"
+   },
+   {
+    "case_id": "187",
+    "status": "FAIL",
+    "output_score": 0.9285714285714286,
+    "tool_score": 1.0,
+    "message": "Output differs at: recipientType (expected [], received ['other_than_small_business']), extentCompeted (expected ['B'], received ['C'])"
+   },
+   {
+    "case_id": "188",
+    "status": "FAIL",
+    "output_score": 0.896551724137931,
+    "tool_score": 1.0,
+    "message": "Output differs at: keyword.consulting (missing), naicsCodes.require (expected [], received ['5416']), naicsCodes.counts (expected [], received [{'count': 7, 'label': 'Professional, Scientific, and Tec"
+   },
+   {
+    "case_id": "190",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "192",
+    "status": "FAIL",
+    "output_score": 0.9428571428571428,
+    "tool_score": 0.6666666666666666,
+    "message": "Output differs at: selectedLocations.USA_MI.display.standalone (expected 'Michigan', received 'MI'), awardType (expected [], received ['02', '03', '04', 'F001'])"
+   },
+   {
+    "case_id": "193",
+    "status": "FAIL",
+    "output_score": 0.8928571428571429,
+    "tool_score": 1.0,
+    "message": "Output differs at: timePeriodType (expected 'fy', received 'dr'), timePeriodFY (expected ['2017', '2018', '2019', '2020', '2024', '2025', '2026'], received []), time_period (expected [], received [{'e"
+   },
+   {
+    "case_id": "195",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-01-01', 'end_date': '2024-03-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   },
+   {
+    "case_id": "196",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-04-01', 'end_date': '2024-06-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   },
+   {
+    "case_id": "197",
+    "status": "FAIL",
+    "output_score": 0.9642857142857143,
+    "tool_score": 1.0,
+    "message": "Output differs at: time_period (expected [{'start_date': '2024-04-01', 'end_date': '2024-06-30'}], received [{'end_date': '2024-03-31', 'start_date': '2024-01-01'}])"
+   },
+   {
+    "case_id": "198",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "201",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   },
+   {
+    "case_id": "202",
+    "status": "PASS",
+    "output_score": 1.0,
+    "tool_score": 1.0,
+    "message": "All expected output values are present."
+   }
+  ]
+ }
+}

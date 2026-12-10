@@ -1,0 +1,36 @@
+=== probe starting ===
+AWS_PROFILE=<AWS_PROFILE>  AWS_REGION=us-gov-west-1
+python: /usr/local/.venv/bin/python
+boto3 check:
+boto3 1.35.33
+=== running probe ===
+Caller identity: arn:aws-us-gov:sts::<AWS_ACCOUNT_ID>:assumed-role/<AWS_ROLE>/<redacted-email>
+
+======================================================================
+MODEL: nova-pro  (amazon.nova-pro-v1:0)
+======================================================================
+
+[implicit] call 1 (no cachePoint)
+  usage: {"inputTokens": 1930, "outputTokens": 63, "cacheReadInputTokens": "ABSENT", "cacheWriteInputTokens": "ABSENT"}
+[implicit] call 2 (identical prefix)
+  usage: {"inputTokens": 1930, "outputTokens": 63, "cacheReadInputTokens": "ABSENT", "cacheWriteInputTokens": "ABSENT"}
+
+[explicit] call 1 (cachePoint in system + toolConfig) -> expect cacheWrite
+  EXPLICIT ERROR: ParamValidationError: Parameter validation failed:
+Unknown parameter in system[1]: "cachePoint", must be one of: text, guardContent
+Unknown parameter in toolConfig.tools[1]: "cachePoint", must be one of: toolSpec
+
+======================================================================
+MODEL: claude-sonnet-4-5  (us-gov.anthropic.claude-sonnet-4-5-20250929-v1:0)
+======================================================================
+
+[implicit] call 1 (no cachePoint)
+  usage: {"inputTokens": 2159, "outputTokens": 67, "cacheReadInputTokens": "ABSENT", "cacheWriteInputTokens": "ABSENT"}
+[implicit] call 2 (identical prefix)
+  usage: {"inputTokens": 2159, "outputTokens": 67, "cacheReadInputTokens": "ABSENT", "cacheWriteInputTokens": "ABSENT"}
+
+[explicit] call 1 (cachePoint in system + toolConfig) -> expect cacheWrite
+  EXPLICIT ERROR: ParamValidationError: Parameter validation failed:
+Unknown parameter in system[1]: "cachePoint", must be one of: text, guardContent
+Unknown parameter in toolConfig.tools[1]: "cachePoint", must be one of: toolSpec
+=== probe exit code: 0 ===

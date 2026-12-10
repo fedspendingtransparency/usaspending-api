@@ -1,0 +1,44 @@
+caller: arn:aws-us-gov:sts::<AWS_ACCOUNT_ID>:assumed-role/<AWS_ROLE>/<redacted-email>
+boto3: 1.35.33
+
+=== 27 foundation models in us-gov-west-1 ===
+
+--- Amazon (5) ---
+  amazon.nova-2-multimodal-embeddings-v1:0                [TEXT,IMAGE,AUDIO,VIDEO->EMBEDDING] no-stream
+  amazon.nova-lite-v1:0                                   [TEXT,IMAGE,VIDEO->TEXT] stream
+  amazon.nova-micro-v1:0                                  [TEXT->TEXT] stream
+  amazon.nova-pro-v1:0                                    [TEXT,IMAGE,VIDEO->TEXT] stream
+  amazon.titan-embed-text-v2:0                            [TEXT->EMBEDDING] no-stream
+
+--- Anthropic (9) ---
+  anthropic.claude-fable-5-1                              [TEXT,IMAGE->TEXT] stream
+  anthropic.claude-fable-5-2                              [TEXT,IMAGE->TEXT] stream
+  anthropic.claude-haiku-5-5                              [TEXT,IMAGE->TEXT] stream
+  anthropic.claude-opus-4-8                               [TEXT,IMAGE->TEXT] stream
+  anthropic.claude-opus-5                                 [TEXT,IMAGE->TEXT] stream
+  anthropic.claude-opus-5-5                               [TEXT,IMAGE->TEXT] stream
+  anthropic.claude-sonnet-4-5-20250929-v1:0               [TEXT,IMAGE->TEXT] stream
+  anthropic.claude-sonnet-5                               [TEXT,IMAGE->TEXT] stream
+  anthropic.claude-sonnet-5-5                             [TEXT,IMAGE->TEXT] stream
+
+--- Meta (2) ---
+  meta.llama3-70b-instruct-v1:0                           [TEXT->TEXT] stream
+  meta.llama3-8b-instruct-v1:0                            [TEXT->TEXT] stream
+
+--- NVIDIA (4) ---
+  nvidia.nemotron-nano-12b-v2                             [TEXT,IMAGE->TEXT] stream
+  nvidia.nemotron-nano-3-30b                              [TEXT->TEXT] stream
+  nvidia.nemotron-nano-9b-v2                              [TEXT->TEXT] stream
+  nvidia.nemotron-super-3-120b                            [TEXT->TEXT] stream
+
+--- OpenAI (5) ---
+  openai.gpt-5.4                                          [TEXT,IMAGE->TEXT] stream
+  openai.gpt-5.6-luna                                     [TEXT,IMAGE->TEXT] stream
+  openai.gpt-5.6-terra                                    [TEXT,IMAGE->TEXT] stream
+  openai.gpt-oss-120b-1:0                                 [TEXT->TEXT] stream
+  openai.gpt-oss-20b-1:0                                  [TEXT->TEXT] stream
+
+--- xAI (2) ---
+  xai.grok-4.6                                            [TEXT,IMAGE->TEXT] stream
+  xai.grok-4.7                                            [TEXT,IMAGE->TEXT] stream
+
