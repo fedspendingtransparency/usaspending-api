@@ -1464,3 +1464,15 @@ class QueryReviewOutput(QueryReviewDecision):
         default=None,
         description="Id of the Smart Assist search. Send it back with the filter search request for the same search.",
     )
+
+
+class SuggestionCheckDecision(BaseModel):
+    """The structured answer the suggestion check submits; also used as the tool input schema."""
+
+    flagged: list[int] = Field(
+        default_factory=list,
+        description=(
+            "Zero-based positions of the suggestions that name a specific company, person, nonprofit or other award "
+            "recipient that does not appear in the user's query. Empty when no suggestion does."
+        ),
+    )
