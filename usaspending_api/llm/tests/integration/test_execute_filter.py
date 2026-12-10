@@ -18,7 +18,6 @@ from usaspending_api.llm.tools.exceptions import (
     AgencyNotRecognizedError,
     AwardAmountNotParseableError,
     AwardNotRecognizedError,
-    DefcCodeNotRecognizedError,
     FilterValidationError,
     RecipientNotRecognizedError,
     TimePeriodNotParseableError,
@@ -426,12 +425,14 @@ class TestValidationErrorTranslation:
         yield
         clear_defc_rows_cache()
 
-    async def test_defc_only_failure_raises_specific_error(self):
-        with pytest.raises(DefcCodeNotRecognizedError) as exc_info:
-            await execute_filter(defCodes={"require": ["NOT_REAL"]})
+    async def test_defc_only_failure_raises_validation_error_listing_labels(self):
+        """defCode takes labels only from the llm, so an unknown value fails in Filters validation."""
+        with pytest.raises(FilterValidationError) as exc_info:
+            await execute_filter(defCode=["NOT_REAL"])
 
-        assert exc_info.value.user_message == "DEF code not found: NOT_REAL"
-        assert "Invalid DEF code(s)" in exc_info.value.model_detail
+        assert exc_info.value.user_message == GENERIC_USER_MESSAGE
+        assert "Invalid defCode value(s): ['NOT_REAL']" in exc_info.value.model_detail
+        assert "'COVID-19'" in exc_info.value.model_detail
 
     async def test_award_amount_business_rule_failure_raises_specific_error(self):
         with pytest.raises(AwardAmountNotParseableError) as exc_info:
