@@ -197,7 +197,7 @@ class LocationLookupTool:
                 seen_identifiers.add(identifier)
 
                 # Return in the format expected by selectedLocations
-                results[identifier] = location_obj.model_dump()
+                results[identifier] = location_obj.model_dump(exclude_none=True)
 
             except Exception as e:
                 logger.warning(

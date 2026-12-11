@@ -138,6 +138,8 @@ class TestLocationTypes:
         assert location_obj["identifier"] == "USA_TX"
         assert location_obj["filter"]["country"] == "USA"
         assert location_obj["filter"]["state"] == "TX"
+        # Unused filter fields are omitted, not null (a null crashes the frontend)
+        assert set(location_obj["filter"]) == {"country", "state"}
         assert location_obj["display"]["entity"] == "State"
         assert location_obj["display"]["standalone"] == "TEXAS"
 
@@ -591,7 +593,7 @@ class TestEdgeCases:
         assert location_obj["filter"]["country"] == "TUR"
         assert location_obj["filter"]["city"] == "ISTANBUL"
         # No state in filter since it's not a US city
-        assert location_obj["filter"]["state"] == "XX" or not location_obj["filter"]["state"]
+        assert location_obj["filter"].get("state") in (None, "XX")
 
 
 class TestHelperMethods:
