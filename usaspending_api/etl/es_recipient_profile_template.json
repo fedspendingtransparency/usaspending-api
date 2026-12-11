@@ -68,6 +68,9 @@
       "recipient_level": {
         "type": "keyword"
       },
+      "award_count": {
+        "type": "long"
+      },
       "duns": {
         "type": "text",
         "fields": {
