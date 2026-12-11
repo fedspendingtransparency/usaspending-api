@@ -2,6 +2,7 @@ from django.db.models import F, Sum
 
 from usaspending_api.accounts.serializers import AgenciesFinancialBalancesSerializer
 from usaspending_api.accounts.models import AppropriationAccountBalances
+from usaspending_api.common.helpers.date_helper import now
 from usaspending_api.references.models import ToptierAgency
 from usaspending_api.submissions.models import SubmissionAttributes
 from usaspending_api.common.views import CachedDetailViewSet
@@ -34,13 +35,15 @@ class AgenciesFinancialBalancesViewSet(CachedDetailViewSet):
         if toptier_agency is None:
             return AppropriationAccountBalances.objects.none()
 
-        submission_queryset = SubmissionAttributes.objects.all()
-        submission_queryset = (
-            submission_queryset.filter(toptier_code=toptier_agency.toptier_code, reporting_fiscal_year=fiscal_year)
-            .order_by("-reporting_fiscal_year", "-reporting_fiscal_quarter")
-            .annotate(fiscal_year=F("reporting_fiscal_year"), fiscal_quarter=F("reporting_fiscal_quarter"))
-        )
-        submission = submission_queryset.first()
+        submission = SubmissionAttributes.objects.filter(
+            toptier_code=toptier_agency.toptier_code,
+            reporting_fiscal_year=fiscal_year,
+            submission_window__submission_reveal_date__lte=now()
+        ).order_by(
+            "-reporting_fiscal_year", "-reporting_fiscal_quarter"
+        ).annotate(
+            fiscal_year=F("reporting_fiscal_year"), fiscal_quarter=F("reporting_fiscal_quarter")
+        ).first()
 
         if submission is None:
             return AppropriationAccountBalances.objects.none()

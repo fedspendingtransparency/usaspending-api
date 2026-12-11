@@ -6,9 +6,31 @@ from rest_framework import status
 
 @pytest.fixture
 def financial_balances_models():
+    dsws = baker.make(
+        "submissions.DABSSubmissionWindowSchedule",
+        id=9999,
+        submission_reveal_date="2021-01-01",
+    )
+    dsws2 = baker.make(
+        "submissions.DABSSubmissionWindowSchedule",
+        id=9998,
+        submission_reveal_date="3021-01-01",
+    )
     sub = baker.make(
         "submissions.SubmissionAttributes",
         reporting_fiscal_year=2016,
+        reporting_fiscal_quarter=1,
+        submission_window=dsws,
+        submission_window_id=dsws.id,
+        toptier_code="abc",
+        is_final_balances_for_fy=True,
+    )
+    sub2 = baker.make(
+        "submissions.SubmissionAttributes",
+        reporting_fiscal_year=2016,
+        reporting_fiscal_quarter=2,
+        submission_window=dsws2,
+        submission_window_id=dsws2.id,
         toptier_code="abc",
         is_final_balances_for_fy=True,
     )
@@ -35,6 +57,15 @@ def financial_balances_models():
         obligations_incurred_total_by_tas_cpe=2000.01,
         gross_outlay_amount_by_tas_cpe=-2000,
         submission=sub,
+    )
+    baker.make(
+        "accounts.AppropriationAccountBalances",
+        final_of_fy=True,
+        treasury_account_identifier=tas2,
+        total_budgetary_resources_amount_cpe=1000,
+        obligations_incurred_total_by_tas_cpe=2000.02,
+        gross_outlay_amount_by_tas_cpe=-2000,
+        submission=sub2,
     )
     # throw in some random noise to ensure only the balances for the specified
     # agency are returned in the response
