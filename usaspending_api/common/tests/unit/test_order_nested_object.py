@@ -1,4 +1,5 @@
 from collections import OrderedDict
+
 from usaspending_api.common.helpers.dict_helpers import order_nested_object
 
 
@@ -8,6 +9,9 @@ def test_order_nested_object():
     assert order_nested_object({"B": 1, "A": 2}) == OrderedDict((("A", 2), ("B", 1)))
     assert order_nested_object({"B": [2, 1], "A": [4, 3]}) == OrderedDict((("A", [3, 4]), ("B", [1, 2])))
     assert order_nested_object({"tas_codes": [2, 1]}) == {"tas_codes": [1, 2]}
+    assert order_nested_object(["test", 1]) == [1, "test"]
+    assert order_nested_object([None, "test"]) == [None, "test"]
+    assert order_nested_object(["asdf", {"test": "1"}]) == [{"test": "1"}, "asdf"]
 
     # Not "require": [[]] so should sort.
     assert order_nested_object({"tas_codes": {"require": {"A": [2, 1]}}}) == {"tas_codes": {"require": {"A": [1, 2]}}}
