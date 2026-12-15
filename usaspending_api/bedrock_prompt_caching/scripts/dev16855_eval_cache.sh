@@ -28,6 +28,12 @@ unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
 echo "=== creds sanity check ==="
 aws sts get-caller-identity || { echo "ABORT: no valid AWS creds; run <your SSO login command> on host and retry."; exit 1; }
 
+# MODEL=claude45 runs the Claude 4.5 assistant (pk 2); default is Nova Pro (pk 1). Nova is restored on exit.
+if [ "${MODEL:-nova}" = "claude45" ]; then
+  trap 'python usaspending_api/bedrock_prompt_caching/scripts/dev16855_swap_assistant.py nova' EXIT
+  python usaspending_api/bedrock_prompt_caching/scripts/dev16855_swap_assistant.py claude45 || { echo "ABORT: swap failed"; exit 1; }
+fi
+
 echo "=== mode=$MODE BEDROCK_PROMPT_CACHE_ENABLED=$BEDROCK_PROMPT_CACHE_ENABLED as_of=$AS_OF full=${FULL:-0} ==="
 CASE_ARGS=()
 if [ "${FULL:-}" != "1" ]; then while read -r id; do [ -n "$id" ] && CASE_ARGS+=(--case "$id"); done < "$SAMPLE"; fi

@@ -2,7 +2,7 @@
 
 # DEV-16855 interim findings: Bedrock prompt caching for filter_search (2026-12-08)
 
-Branch `mod/dev-16855-bedrock-prompt-caching` (qat merged; boto3 1.40.61). Model: Nova Pro (`amazon.nova-pro-v1:0`), us-gov-west-1,
+Branch `poc/dev-16855-bedrock-prompt-caching` (qat merged; boto3 1.40.61). Model: Nova Pro (`amazon.nova-pro-v1:0`), us-gov-west-1,
 role `<AWS_ROLE>`. Caching is behind `BEDROCK_PROMPT_CACHE_ENABLED` (default off).
 
 ## Method
@@ -51,7 +51,7 @@ system prompt, so it changes once per day.
 ## Update: second attempt (date kept in system prompt, after the checkpoint)
 - **Tool-spec `cachePoint` is rejected by Nova Pro.** `ValidationException: #/toolConfig/tools/6: extraneous key [cachePoint] is
   not permitted` on the first call of all 40 cases (data kept in `usaspending_api/bedrock_prompt_caching/results/v2_toolcp_rejected/`). The ~11k tool tokens cannot
-  be cached on Nova Pro, so the cached share stays ~510 tokens (~4%). Claude models accept tool checkpoints in Bedrock; not tested.
+  be cached on Nova Pro, so the cached share stays ~510 tokens (~4%). Claude models accept tool checkpoints in Bedrock; not tested. (Update 2026-12-15: the checkpoint-location probe confirmed Claude Sonnet 4.5 accepts tool checkpoints; the Claude eval used the first-user-message checkpoint, not a tool one.)
 - Reverted to: system blocks `[static prompt, cachePoint, date context]`, user message = query only, no tool checkpoint.
   Run `dev16855_eval_cache_on_v2*`:
 
@@ -120,6 +120,8 @@ Run `dev16855_eval_cache_on_v3*` vs flag off (same 40 cases, as-of, 6 workers):
 
 ## Caveats
 - One model (Nova Pro), one 40-case sample, one day. Claude Sonnet 4.5 was not evaluated.
+  (Update 2026-12-15: Claude Sonnet 4.5 was later evaluated on the 40-case sample and all 177 cases, flag off vs on: -79% cost, no
+  accuracy loss. See "Claude Sonnet 4.5 eval" in `WRITEUP.md`.)
 - 19 of the 40 cases fail with the flag off (baseline); their causes were not investigated here (location cases are already
   excluded from the sample).
 - Full test suite on this branch: 3125 passed; 5 failures remain (3 network-dependent, 2 DEFC tests that pass in isolation).
