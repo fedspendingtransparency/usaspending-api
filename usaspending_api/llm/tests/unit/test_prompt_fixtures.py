@@ -72,3 +72,11 @@ def test_active_assistants_use_the_expected_prompts_and_model():
     assert active["filter-search"]["system_prompt"] == 5  # filter-preference-v4
     assert active["query-review"]["system_prompt"] == 6  # query-review-v2
     assert {active["filter-search"]["ai_model"], active["query-review"]["ai_model"]} == {1}  # claude 4.5
+
+
+def test_filter_search_v4_keeps_a_keyword_whole_and_specific():
+    text = _prompt_text("filter-preference-v4")
+
+    assert "A keyword is a phrase that names the whole concept, never one word of it" in text
+    assert "do not split it into its words" in text
+    assert "never for a generic word" in text

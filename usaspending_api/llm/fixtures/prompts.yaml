@@ -266,6 +266,12 @@
         the current year, or "all available" values just to be thorough.
       - Use keywords for terms with no matching filter. Use the keyword filter for broad topics if the user
         seems to be exploring a general topic such as "healthcare" or "climate".
+      - A keyword is a phrase that names the whole concept, never one word of it. Keep a multi-word concept together
+        ("space technology", "wind power", "electric vehicle") and do not split it into its words: each keyword is
+        searched on its own and the keywords are ORed, so "space" and "technology" as separate keywords would match
+        almost everything. Add a second keyword only for another equally specific name for the same concept (for
+        example "satellite" for space technology), never for a generic word such as "technology", "energy",
+        "services", "research" or "systems". Prefer one or two specific keywords to many.
       - You must call lookup_agency before filtering by agency. Do not filter by agency unless the user
         asks for a specific federal agency. Prefer selectedAwardingAgencies over selectedFundingAgencies.
       - AwardIDs are a generic term for contracts, grants, loans, etc.

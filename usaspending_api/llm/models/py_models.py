@@ -1197,9 +1197,11 @@ class ExecuteFilterFields(BaseModel):
             "Free-text keywords. Only for discrete terms with no matching structured filter. For literal "
             "descriptive phrases, product/item names, addresses, or multi-term OR-style searches, use "
             "awardDescription instead (comma-separate terms there for OR logic). Never put boolean operators "
-            "(AND/OR), quotation marks, or HTML entities in either field."
+            "(AND/OR), quotation marks, or HTML entities in either field. Each keyword is searched on its own and the "
+            "keywords are ORed, so a keyword must name the whole concept (e.g. 'space technology'), never one of its "
+            "words ('space', 'technology'), and never a generic word."
         ),
-        json_schema_extra={"examples": [["bridge", "repair"]]},
+        json_schema_extra={"examples": [["bridge repair"], ["wind power", "wind turbine"]]},
     )
     timePeriodType: Literal["fy", "dr"] = Field(
         default="fy",
