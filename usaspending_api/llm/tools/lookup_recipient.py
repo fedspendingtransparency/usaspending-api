@@ -6,11 +6,13 @@ from opensearchpy.helpers.query import Q as ES_Q
 from usaspending_api.common.elasticsearch.search_wrappers import AsyncRecipientSearch
 from usaspending_api.llm.models.py_models import AITool, AIToolDescription, AIToolResult
 from usaspending_api.llm.tools.exceptions import InvalidToolInputError
+from usaspending_api.recipient.v2.lookups import SPECIAL_CASES
 from usaspending_api.search.v2.es_sanitization import es_sanitize
 
 logger = logging.getLogger(__name__)
 
-AWARD_COUNT_BOOST_WEIGHT = 4.0
+# Multiplier k in text_score * (1 + k * log10(1 + award_count)); 0.2 chosen by checking known recipients locally
+AWARD_COUNT_BOOST_WEIGHT = 0.2
 EXACT_MATCH_WEIGHT = 10000.0
 
 RECIPIENT_NAMES_INSTRUCTIONS = (
@@ -18,10 +20,12 @@ RECIPIENT_NAMES_INSTRUCTIONS = (
     "name. Use only the names that refer to what the user named: usually the single best match for each recipient "
     "they named, plus another only when it is clearly the same organization under another legal name or the user "
     "asked for related entities. Do not include every result. Use the names exactly as returned in selectedRecipients. "
-    "Results are ranked by text relevance boosted by how many awards each recipient has, with exact name matches "
+    "Results are ranked by text relevance, raised for recipients with more awards, with exact name matches "
     "first. recipientDetails gives each name's awardCount (an approximate count from the last index load, used for "
     "ranking only): a name with a far higher awardCount than similarly named results is usually the main recipient "
-    "the user means, but still include other results that are clearly the same organization."
+    "the user means, but still include other results that are clearly the same organization. Generic placeholders "
+    "such as MULTIPLE RECIPIENTS or REDACTED DUE TO PII are not real organizations and get no ranking boost, so "
+    "ignore their awardCount and do not select them unless the user asked for one."
 )
 IDENTIFIER_MATCH_INSTRUCTIONS = (
     "The query matched this identifier exactly, so it is the recipient. Use it as returned in selectedRecipients."
@@ -145,26 +149,33 @@ class RecipientLookupTool:
             minimum_should_match=1,
         ).to_dict()
         text_query = ES_Q("bool", should=should_queries_dict, minimum_should_match=1).to_dict()
-        # score_mode/boost_mode "sum": final score = text relevance + log-scaled award_count (+ exact-match weight).
-        # The award_count boost is bounded (log1p), so it only reorders comparable text matches.
-        boosted_query = {
+        # Text scores are large and corpus-dependent (well over 1,000 for near-matches), so an additive award_count
+        # boost either does nothing or swamps relevance. Scale the text score instead:
+        #   text_score * (1 + AWARD_COUNT_BOOST_WEIGHT * log10(1 + award_count))
+        # so a recipient with many awards gets a proportionate lift over similar text matches.
+        popularity_boosted_query = {
             "function_score": {
                 "query": text_query,
                 "functions": [
-                    # missing=0 so documents indexed before this field existed are still returned
+                    {"weight": 1},
                     {
-                        "field_value_factor": {
-                            "field": "award_count",
-                            "modifier": "log1p",
-                            "missing": 0,
-                        },
-                        # weight (not field_value_factor "factor", which sits inside the log and barely changes
-                        # the result) scales the log10(1 + award_count) value so it can outweigh small text-score gaps.
+                        # Placeholder recipients (e.g. "MULTIPLE RECIPIENTS") aggregate many unrelated awards, so
+                        # their counts say nothing about prominence; they keep their plain text score.
+                        "filter": {"bool": {"must_not": [{"terms": {"recipient_name.keyword": SPECIAL_CASES}}]}},
+                        # missing=0 so documents indexed before this field existed are still returned
+                        "field_value_factor": {"field": "award_count", "modifier": "log1p", "missing": 0},
                         "weight": AWARD_COUNT_BOOST_WEIGHT,
                     },
-                    # Exact name/identifier matches always stay on top of popular fuzzy matches
-                    {"filter": exact_match_filter, "weight": EXACT_MATCH_WEIGHT},
                 ],
+                "score_mode": "sum",
+                "boost_mode": "multiply",
+            }
+        }
+        # Exact name/identifier matches are added on top so they always stay above popular fuzzy matches
+        boosted_query = {
+            "function_score": {
+                "query": popularity_boosted_query,
+                "functions": [{"filter": exact_match_filter, "weight": EXACT_MATCH_WEIGHT}],
                 "score_mode": "sum",
                 "boost_mode": "sum",
             }
@@ -231,11 +242,13 @@ returned and pick the names that best fit the user's query rather than assuming 
 of the names that are close variants of the same organization (e.g. "ACME CORP" and "ACME CORP."), since the
 data often records one organization under slightly different names.
 
-Results are ranked by text relevance plus a log-scaled boost from each recipient's award count, with
-exact name matches always first. Alongside selectedRecipients, recipientDetails lists {name, awardCount,
-recipientLevel} for each name in the same order. awardCount is an approximate figure from the last index load, used
-only to judge which match is most prominent (e.g. several "BOEING" variants exist; the highest awardCount is usually
-the one meant). Do not report it to the user as an award total.
+Results are ranked by text relevance, raised in proportion to the log of each recipient's award count, with
+exact name matches always first. Generic placeholder recipients (e.g. "MULTIPLE RECIPIENTS", "REDACTED DUE TO PII")
+get no boost and should not be selected unless the user asked for one. Alongside selectedRecipients,
+recipientDetails lists {name, awardCount, recipientLevel} for each name in the same order. awardCount is an
+approximate figure from the last index load, used only to judge which match is most prominent (e.g. several
+"BOEING" variants exist; the highest awardCount is usually the one meant). Do not report it to the user as an
+award total.
 
 When no recipients are found, an empty list is returned - this is not an error, and you should
 still call execute_filter using the information you already have rather than quitting.

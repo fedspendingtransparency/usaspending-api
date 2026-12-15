@@ -1,11 +1,14 @@
 import pytest
 
 from usaspending_api.llm.tools.lookup_recipient import (
+    AWARD_COUNT_BOOST_WEIGHT,
+    EXACT_MATCH_WEIGHT,
     IDENTIFIER_MATCH_INSTRUCTIONS,
     NO_RECIPIENT_INSTRUCTIONS,
     RECIPIENT_NAMES_INSTRUCTIONS,
     RecipientLookupTool,
 )
+from usaspending_api.recipient.v2.lookups import SPECIAL_CASES
 
 
 class TestRecipientInstructions:
@@ -39,16 +42,23 @@ class TestRecipientInstructions:
 class TestRecipientAwardCountRanking:
     """The lookup ranks by text relevance plus a log-scaled award_count boost."""
 
-    def test_query_is_function_score_with_log_scaled_award_count_and_exact_weight(self):
-        query = RecipientLookupTool()._build_search("BOEING", 10).to_dict()["query"]["function_score"]
-        factor = query["functions"][0]["field_value_factor"]
-
-        assert factor["field"] == "award_count" and factor["modifier"] == "log1p" and factor["missing"] == 0
-        assert query["functions"][0]["weight"] > 1  # weight scales the log value; "factor" would sit inside the log.
-        assert query["boost_mode"] == "sum" and query["score_mode"] == "sum"
-        exact = query["functions"][1]
-        assert exact["weight"] > 1000  # dwarfs any text score plus the bounded award_count boost
+    def test_query_scales_text_score_by_log_award_count_and_adds_exact_weight(self):
+        outer = RecipientLookupTool()._build_search("BOEING", 10).to_dict()["query"]["function_score"]
+        assert outer["score_mode"] == "sum" and outer["boost_mode"] == "sum"
+        exact = outer["functions"][0]
+        assert exact["weight"] == EXACT_MATCH_WEIGHT
         assert {"term": {"recipient_name.keyword": "BOEING"}} in exact["filter"]["bool"]["should"]
+
+        # popularity multiplies the text score by (1 + weight * log10(1 + award_count)) so it scales with relevance
+        inner = outer["query"]["function_score"]
+        assert inner["boost_mode"] == "multiply" and inner["score_mode"] == "sum"
+        base, popularity = inner["functions"]
+        assert base == {"weight": 1}
+        factor = popularity["field_value_factor"]
+        assert factor["field"] == "award_count" and factor["modifier"] == "log1p" and factor["missing"] == 0
+        assert popularity["weight"] == AWARD_COUNT_BOOST_WEIGHT
+        # placeholder recipients are excluded from the popularity boost
+        assert popularity["filter"]["bool"]["must_not"] == [{"terms": {"recipient_name.keyword": SPECIAL_CASES}}]
 
     def test_details_returned_in_ranked_order_with_award_counts(self):
         class Hit:
