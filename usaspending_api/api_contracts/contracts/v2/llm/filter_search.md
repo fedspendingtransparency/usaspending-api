@@ -11,6 +11,14 @@ Every request starts with a query review. The review decides whether the questio
 - **Approved with rephrase:** the search runs on a reworded query. The reworded query is reported in the `search_start` event.
 - **Out of scope:** the search does not run. The stream ends with an `out_of_scope` event whose `message` explains why.
 
+If the query is deemed out-of-scope due to the way it was phrased, and the query could be considered approved if broken down into
+one or more new queries, the `result` of the `out_of_scope` event will be populated with a dictionary containing two key-value pairs
+
++ `header` (string)
+    Message describing the suggestions given.  If the user is attempting to directly compare one or more agencies, fields, etc., this field will say: `Search items one at a time`. Instead, if the user is attempting to rank items based on a given metric, the header will read `Suggested searches:`.
++ `suggestions` (list[string])
+    A list of suggested alternative searches or improvements to the user's original query.
+
 If the query review cannot run, the search continues with the query as written.
 
 **Status:** Under Development, Not currently available
