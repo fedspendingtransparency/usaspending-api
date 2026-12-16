@@ -18,13 +18,8 @@ _cached_secret: Optional[str] = None
 _cached_secret_expires_at: float = 0.0
 
 
-async def _get_secret_uuid() -> Optional[str]:
-    """Return the stored API key, cached in-process for LLM_API_SECRET_CACHE_SECONDS. Failures are never cached."""
-    global _cached_secret, _cached_secret_expires_at
-
-    if _cached_secret is not None and time.monotonic() < _cached_secret_expires_at:
-        return _cached_secret
-
+async def _fetch_secret() -> Optional[str]:
+    """Retrieve the stored API key from Secrets Manager, or None if it is unavailable."""
     async with async_aws_client("secretsmanager") as client:
         try:
             response = await client.get_secret_value(SecretId=LLM_API_SECRET_NAME)
@@ -36,10 +31,21 @@ async def _get_secret_uuid() -> Optional[str]:
     if not secret_string:
         logger.error(f"LLM API secret '{LLM_API_SECRET_NAME}' has no SecretString value")
         return None
-
-    _cached_secret = secret_string
-    _cached_secret_expires_at = time.monotonic() + LLM_API_SECRET_CACHE_SECONDS
     return secret_string
+
+
+async def _get_secret_uuid() -> Optional[str]:
+    """Return the stored API key, cached in-process for LLM_API_SECRET_CACHE_SECONDS. Failures are never cached."""
+    global _cached_secret, _cached_secret_expires_at
+
+    if _cached_secret is None or time.monotonic() >= _cached_secret_expires_at:
+        secret = await _fetch_secret()
+        if secret is not None:
+            _cached_secret = secret
+            _cached_secret_expires_at = time.monotonic() + LLM_API_SECRET_CACHE_SECONDS
+        return secret
+
+    return _cached_secret
 
 
 async def verify_api_key(key: Optional[str]) -> bool:
