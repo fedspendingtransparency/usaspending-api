@@ -10,6 +10,8 @@ The key is sent in the `X-LLM-API-Key` header, as for the other LLM endpoints. T
 
 ## GET
 
+Returns `204` with no body when the key is valid, and `401` when it is not.
+
 + Request (application/json)
     + Headers
 
@@ -17,15 +19,11 @@ The key is sent in the `X-LLM-API-Key` header, as for the other LLM endpoints. T
 
 + Response 204
 
-    The key is valid. The response has no body.
-
 + Response 401 (application/json)
-  
-    The `X-LLM-API-Key` header is missing, empty or does not match the stored key. The same response is returned if the stored key cannot be retrieved.
 
     + Attributes (object)
         + `detail` (required, string)
-            Fixed message, `Unauthorized`.
+            Fixed message, `Unauthorized`. Returned when the `X-LLM-API-Key` header is missing, empty or does not match the stored key, and also when the stored key cannot be retrieved.
 
     + Body
 
