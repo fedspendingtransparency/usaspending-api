@@ -39,6 +39,14 @@ GET_COUNT_SQL = SQL(
                 faba.financial_accounts_by_awards_id
         from    gather_awards ga
                 inner join financial_accounts_by_awards faba on faba.award_id = ga.award_id
+                inner join submission_attributes sa on 
+                    faba.submission_id = sa.submission_id
+                where exists(
+                    select 1
+                    from dabs_submission_window_schedule dabs
+                    where sa.submission_window_id = dabs.id and
+                        dabs.submission_reveal_date <= now()
+                )
     )
     select
         count(distinct gfaba.financial_accounts_by_awards_id)
