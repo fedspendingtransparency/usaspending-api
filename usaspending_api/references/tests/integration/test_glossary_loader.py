@@ -1,6 +1,8 @@
 import pytest
+from unittest.mock import patch
 
 from django.db.utils import IntegrityError
+from model_bakery import baker
 
 from usaspending_api import settings
 from usaspending_api.references.models import Definition
@@ -30,3 +32,26 @@ def test_glossary_load():
     # Trying to append the same rows should throw integrity errors
     with pytest.raises(IntegrityError):
         load_glossary(path=test_data_path, append=True)
+
+
+@pytest.mark.django_db
+def test_glossary_load_rolls_back_on_failure():
+    """A failure part way through the load must leave the existing definitions untouched"""
+
+    test_data_path = str(settings.APP_DIR / "data" / "testing_data" / "USAspendingGlossary.xlsx")
+    baker.make(Definition, term="Existing term", slug="existing-term")
+
+    original_save = Definition.save
+    call_count = {"n": 0}
+
+    def save_that_fails_on_second_row(self, *args, **kwargs):
+        call_count["n"] += 1
+        if call_count["n"] == 2:
+            raise RuntimeError("simulated failure")
+        return original_save(self, *args, **kwargs)
+
+    with patch.object(Definition, "save", save_that_fails_on_second_row):
+        with pytest.raises(RuntimeError, match="simulated failure"):
+            load_glossary(path=test_data_path, append=False)
+
+    assert list(Definition.objects.values_list("term", flat=True)) == ["Existing term"]
