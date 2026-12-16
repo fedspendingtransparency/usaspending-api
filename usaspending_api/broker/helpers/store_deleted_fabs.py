@@ -1,12 +1,11 @@
-import boto3
 import csv
-import logging
 import io
+import logging
 import time
 from datetime import datetime, timezone
 
+import boto3
 from django.conf import settings
-
 
 logger = logging.getLogger("script")
 
@@ -36,7 +35,5 @@ def store_deleted_fabs(ids_to_delete: list[str]) -> None:
         logger.info("Uploading FABS delete data to S3 bucket")
         s3client = boto3.client("s3", region_name=settings.USASPENDING_AWS_REGION)
         s3client.put_object(
-            Bucket=settings.DELETED_TRANSACTION_JOURNAL_FILES,
-            Key=file_name,
-            Body=contents.encode("utf-8")
+            Bucket=settings.DELETED_TRANSACTION_JOURNAL_FILES, Key=file_name, Body=contents.encode("utf-8")
         )
