@@ -1,12 +1,12 @@
-import pytest
 from unittest.mock import patch
 
+import pytest
 from django.db.utils import IntegrityError
 from model_bakery import baker
 
 from usaspending_api import settings
-from usaspending_api.references.models import Definition
 from usaspending_api.references.management.commands.load_glossary import load_glossary
+from usaspending_api.references.models import Definition
 
 
 @pytest.mark.django_db
