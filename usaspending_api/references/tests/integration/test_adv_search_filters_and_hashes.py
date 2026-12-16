@@ -1,3 +1,6 @@
+import hashlib
+import json
+
 import pytest
 from model_bakery import baker
 from rest_framework import status
@@ -43,10 +46,29 @@ def test_new_hash(client):
 
 
 @pytest.mark.django_db
-def test_hash_algorithm(client):
-    import hashlib
-    import json
+def test_v1_filter_hash_with_restricted_md5(client, monkeypatch):
+    md5 = hashlib.md5
 
+    def restricted_md5(data=b"", *, usedforsecurity=True):
+        if usedforsecurity:
+            raise ValueError("MD5 is disabled for security use")
+        return md5(data, usedforsecurity=False)
+
+    monkeypatch.setattr(hashlib, "md5", restricted_md5)
+    # The URL hash depends on the exact request bytes, including whitespace.
+    body = b'{"filters":"Department of Transportation"}'
+    resp = client.post("/api/v1/references/filter/", content_type="application/json", data=body)
+    assert resp.status_code == status.HTTP_200_OK
+    assert resp.data["hash"] == "45f49287a1e2f3ae25f45f9fcbf34f25"
+    assert "deprecated" in resp["X-API-Warn"]
+
+    resp = client.post("/api/v1/references/hash/", content_type="application/json", data={"hash": resp.data["hash"]})
+    assert resp.status_code == status.HTTP_200_OK
+    assert resp.data["filter"] == json.loads(body)
+
+
+@pytest.mark.django_db
+def test_hash_algorithm(client):
     filter_payloads = [
         {"filters": "Department of Transportation"},
         {"filters": {"agency": {"name": "Department of Transportation"}}},
@@ -60,9 +82,7 @@ def test_hash_algorithm(client):
         return client.post(FILTER_ENDPOINT, content_type="application/json", data=payload).data["hash"]
 
     def hash_payload(payload):
-        m = hashlib.md5()
-        m.update(json.dumps(payload).encode("utf8"))
-        return str(m.hexdigest().encode("utf8"))[2:-1]
+        return hashlib.md5(json.dumps(payload).encode("utf8"), usedforsecurity=False).hexdigest()
 
     def get_filters_from_db(provided_hash):
         return FilterHash.objects.get(hash=provided_hash).filter
@@ -127,12 +147,12 @@ def test_filter_endpoint_with_complex_nested_filters(client):
                 "USA_TX": {
                     "identifier": "USA_TX",
                     "filter": {"country": "USA", "state": "TX"},
-                    "display": {"entity": "State", "standalone": "TEXAS", "title": "TEXAS"}
+                    "display": {"entity": "State", "standalone": "TEXAS", "title": "TEXAS"},
                 }
             },
-            "awardType": ["A", "B", "C"]
+            "awardType": ["A", "B", "C"],
         },
-        "version": "2020-06-01"
+        "version": "2020-06-01",
     }
     resp = client.post(FILTER_ENDPOINT, content_type="application/json", data=filter_payload)
     assert resp.status_code == status.HTTP_200_OK

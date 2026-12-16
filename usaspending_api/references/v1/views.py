@@ -1,13 +1,15 @@
-import hashlib
 import json
 
 from django.http import HttpResponseBadRequest
+from django.utils.decorators import method_decorator
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from usaspending_api.common.api_versioning import deprecated
+from usaspending_api.references.helpers import create_hash
 from usaspending_api.references.models import FilterHash
 from usaspending_api.references.v1.serializers import FilterSerializer, HashSerializer
-from usaspending_api.common.api_versioning import deprecated
-from django.utils.decorators import method_decorator
 
 
 @method_decorator(deprecated, name="post")
@@ -16,27 +18,20 @@ class FilterEndpoint(APIView):
 
     serializer_class = FilterSerializer
 
-    def post(self, request, format=None):
+    def post(self, request: Request, format: str | None = None) -> Response | HttpResponseBadRequest:
         """
         Return the hash for a received filters object
         """
-        # get json
-        # request.body is used because we want unicode as hash input
-        json_req = request.body
-        # create hash
-        m = hashlib.md5()
-        m.update(json_req)
-        hash = m.hexdigest().encode("utf8")
-        if len(str(hash)) > 2 and str(hash)[:2] == "b'":
-            hash = str(hash)[2:-1]
+        # Hash the original request bytes to preserve existing filter URLs.
+        hash_key = create_hash(request.body)
         # check for hash in db, store if not in db
         try:
-            fh = FilterHash.objects.get(hash=hash)
+            fh = FilterHash.objects.get(hash=hash_key)
         except FilterHash.DoesNotExist:
             # store in DB
             try:
                 # request.data is used because we want json as input
-                fh = FilterHash(hash=hash, filter=request.data)
+                fh = FilterHash(hash=hash_key, filter=request.data)
                 fh.save()
             except ValueError:
                 return HttpResponseBadRequest("The DB object could not be saved. Value Error Thrown.")
@@ -44,7 +39,7 @@ class FilterEndpoint(APIView):
             except Exception:
                 return HttpResponseBadRequest("The DB object could not be saved. Exception Thrown.")
         # return hash
-        return Response({"hash": hash})
+        return Response({"hash": hash_key})
 
 
 @method_decorator(deprecated, name="post")
@@ -53,7 +48,7 @@ class HashEndpoint(APIView):
 
     serializer_class = HashSerializer
 
-    def post(self, request, format=None):
+    def post(self, request: Request, format: str | None = None) -> Response | HttpResponseBadRequest:
         """
         Return the stored filter object corresponding to the received hash
         """
