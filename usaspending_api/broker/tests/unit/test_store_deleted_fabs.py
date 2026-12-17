@@ -20,7 +20,7 @@ def test_rows_to_csv_special_characters():
     contents = _rows_to_csv(IDS_TO_BE_ESCAPED)
     rows = list(csv.reader(io.StringIO(contents, newline="")))
 
-    assert rows[0] == ["afa_generated_unqiue"]
+    assert rows[0] == ["afa_generated_unique"]
     assert [row[0] for row in rows[1:]] == IDS_TO_BE_ESCAPED
     assert all(len(row) == 1 for row in rows)
 
