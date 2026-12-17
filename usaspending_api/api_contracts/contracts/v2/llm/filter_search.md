@@ -11,6 +11,14 @@ Every request starts with a query review. The review decides whether the questio
 - **Approved with rephrase:** the search runs on a reworded query. The reworded query is reported in the `search_start` event.
 - **Out of scope:** the search does not run. The stream ends with an `out_of_scope` event whose `message` explains why.
 
+If the query is deemed out-of-scope due to the way it was phrased, and the query could be considered approved if broken down into
+one or more new queries, the `result` of the `out_of_scope` event will be populated with a dictionary containing two key-value pairs
+
++ `header` (string)
+    Message describing the suggestions given.  If the user is attempting to directly compare one or more agencies, fields, etc., this field will say: `Search items one at a time`. Instead, if the user is attempting to rank items based on a given metric, the header will read `Suggested searches:`.
++ `suggestions` (list[string])
+    A list of suggested alternative searches or improvements to the user's original query.
+
 If the query review cannot run, the search continues with the query as written.
 
 **Status:** Under Development, Not currently available
@@ -60,7 +68,7 @@ This endpoint accepts a natural language query and returns a streaming response 
         + `message` (required, string)
             Human-readable message describing the current event or status.
         + `result` (optional, object | string)
-            Extra data for the event. For `search_start`, an object with `original_query` and `query` (the query being searched, which differs from the original when it was rephrased). For `search_complete`, the filter hash. Null for all other events.
+            Extra data for the event. For `search_start`, an object with `original_query` and `query` (the query being searched, which differs from the original when it was rephrased). For `search_complete`, the filter hash. In select `out_of_scope` events, suggestions to fix the original query will be supplied. Null for all other events.
 
     + Body (query searched as written)
 
@@ -85,6 +93,12 @@ This endpoint accepts a natural language query and returns a streaming response 
             {"search_id": "a3e2c8f1-4b6d-4e9a-9c21-7f8b2d1e5a04", "tool_use_id": "9b1d…", "type": "tool_start", "message": "Reviewing your search"}
             {"search_id": "a3e2c8f1-4b6d-4e9a-9c21-7f8b2d1e5a04", "tool_use_id": "9b1d…", "type": "tool_complete", "message": "Review complete."}
             {"search_id": "a3e2c8f1-4b6d-4e9a-9c21-7f8b2d1e5a04", "type": "out_of_scope", "message": "Sorry, Smart Assist can't help with this question. Awards are not labeled by conflict, so the data doesn't show spending on the Iran war."}
+
+    + Body (out of scope with suggestions)
+
+            {"search_id": "a3e2c8f1-4b6d-4e9a-9c21-7f8b2d1e5a04", "tool_use_id": "9b1d…", "type": "tool_start", "message": "Reviewing your search"}
+            {"search_id": "a3e2c8f1-4b6d-4e9a-9c21-7f8b2d1e5a04", "tool_use_id": "9b1d…", "type": "tool_complete", "message": "Review complete."}
+            {"search_id": "a3e2c8f1-4b6d-4e9a-9c21-7f8b2d1e5a04", "type": "out_of_scope", "message": "Compare NASA and NOAA spending", "result": { "header": "Smart Assist searches one set of filters at a time and can't compare.", "suggestions": ["Try searching for NASA spending and NOAA spending separately.", "Look at the results for each agency and compare them manually."]}}
 
 ## Event Order
 
