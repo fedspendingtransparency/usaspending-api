@@ -11,6 +11,7 @@ LOCATION_COMPONENTS = [
     "county_fips",
     "zip_code",
     "congressional_district",
+    "population",
 ]
 
 US_DATA = {"country_name": "UNITED STATES", "country_code": "USA"}
@@ -79,6 +80,7 @@ class LocationDataFrame:
             sf.concat(sf.upper("feature_name"), sf.lit(", "), sf.upper(state.name), sf.lit(", UNITED STATES")),
             "city",
             city_name=sf.upper("feature_name"),
+            population=ref.population,
             state_name=sf.upper(state.name),
             state_abbreviation=sf.upper(state.code),
             **US_DATA,

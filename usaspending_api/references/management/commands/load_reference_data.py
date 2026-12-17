@@ -45,7 +45,7 @@ class Command(BaseCommand):
 
         self.logger.info("Loading ref_city_county_state_code")
         call_command(
-            "load_city_county_state_code", "https://geonames.usgs.gov/docs/federalcodes/NationalFedCodes.zip", "--force"
+            "load_city_county_state_code", "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/FederalCodes/FedCodes_AllStates_Text.zip", "--force"
         )
 
         self.logger.info("Loading CFDA data")
