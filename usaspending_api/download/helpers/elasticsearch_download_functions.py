@@ -31,6 +31,10 @@ from usaspending_api.search.models import TransactionSearch as DBTransactionSear
 logger = logging.getLogger(__name__)
 
 
+class OpenSearchDownloadIdMismatchError(Exception):
+    """Raised when the number of ids pulled from OpenSearch for a download differs from the number expected."""
+
+
 class _ElasticsearchDownload(metaclass=ABCMeta):
     _source_field = None
     _search_type = None
@@ -48,12 +52,55 @@ class _ElasticsearchDownload(metaclass=ABCMeta):
             r = search.handle_execute(retries=10)
             if r is None:
                 raise Exception("Unable to reach cluster.")
+            if len(r.hits) == 0:
+                logger.warning(
+                    f"No more hits returned after pulling {len(ids)} of {id_count} expected ids. "
+                    "Exiting _get_download_ids()."
+                )
+                break
             ids.extend([getattr(hit, cls._source_field) for hit in r.hits])
             search = search.extra(search_after=r.hits[-1].meta.sort)
             if time.time() - start_time > timeout:
                 logger.warning("Timeout reached. Exiting _get_download_ids().  List of ids may not be complete.")
                 break
         return ids
+
+    @classmethod
+    def _pull_ids_and_expected_count(
+        cls, filter_query: dict, size: int, keep_alive_minutes: int = 5
+    ) -> tuple[list, int]:
+        """
+        Returns the ids pulled from OpenSearch for the filter query along with the number of ids that were expected.
+        Both are retrieved using the same point in time (PIT) so that they see the same snapshot of the index.
+        """
+        pit = cls._search_type().client.transport.perform_request(
+            "POST",
+            f"/{cls._search_type._index_name}/_search/point_in_time",
+            params={"keep_alive": f"{keep_alive_minutes}m"},
+        )
+        pit_id = pit.get("pit_id")
+        index_name = cls._search_type._index_name
+        try:
+            cls._search_type._index_name = None  # When using a PIT, index name must be None
+            pit_params = {"id": pit_id, "keep_alive": f"{keep_alive_minutes}m"}
+            base_search = cls._search_type().filter(filter_query).source([cls._source_field])
+
+            # The _count API does not support a PIT, so the expected number of ids is taken from the total hits of a
+            # search that uses the same PIT as the search used to pull the ids. This ensures both see the same
+            # snapshot of the index even if documents are added/removed while the download is running.
+            count_response = base_search.extra(size=0, track_total_hits=True, pit=pit_params).handle_execute(retries=10)
+            if count_response is None:
+                raise Exception("Unable to reach cluster.")
+            id_count = count_response.hits.total.value
+
+            search = base_search.sort(cls._source_field).extra(size=size, pit=pit_params)
+            ids = cls._get_download_ids(search, id_count, keep_alive_minutes=keep_alive_minutes)
+        finally:
+            cls._search_type._index_name = index_name  # Reset the index name
+            cls._search_type().client.transport.perform_request(
+                "DELETE", "/_search/point_in_time", body={"pit_id": [pit_id]}
+            )
+        return ids, id_count
 
     @classmethod
     def _populate_download_lookups(
@@ -63,32 +110,18 @@ class _ElasticsearchDownload(metaclass=ABCMeta):
         Takes a dictionary of the different download filters and returns a flattened list of ids.
         """
         filter_query = cls._query_with_filters.generate_elasticsearch_query(filters, **filter_options)
-        keep_alive_minutes = 5
-        pit = cls._search_type().client.transport.perform_request(
-            "POST",
-            f"/{cls._search_type._index_name}/_search/point_in_time",
-            params={"keep_alive": f"{keep_alive_minutes}m"},
-        )
-        pit_id = pit.get("pit_id")
-        index_name = cls._search_type._index_name
-        try:
-            id_count = cls._search_type().filter(filter_query).source([cls._source_field]).handle_count()
-            cls._search_type._index_name = None  # When using a PIT, index name must be None
-            search = (
-                cls._search_type()
-                .filter(filter_query)
-                .source([cls._source_field])
-                .sort(cls._source_field)
-                .extra(size=size, pit={"id": pit_id, "keep_alive": f"{keep_alive_minutes}m"})
+        ids, id_count = cls._pull_ids_and_expected_count(filter_query, size)
+
+        # The ids can come back incomplete (e.g. the timeout in _get_download_ids() was reached) or inconsistent with
+        # the count (e.g. the index changed between the count and the search). Fail the download rather than
+        # silently generating a file that is missing (or has extra) records.
+        if len(ids) != id_count:
+            message = (
+                f"Expected {id_count} {cls._source_field} values from OpenSearch based on filters but pulled {len(ids)}"
             )
-            ids = cls._get_download_ids(search, id_count, keep_alive_minutes=keep_alive_minutes)
-        except Exception as e:
-            raise e
-        finally:
-            cls._search_type._index_name = index_name  # Reset the index name
-            cls._search_type().client.transport.perform_request(
-                "DELETE", "/_search/point_in_time", body={"pit_id": [pit_id]}
-            )
+            write_to_log(message=message, is_error=True, download_job=download_job)
+            raise OpenSearchDownloadIdMismatchError(message)
+
         lookup_id_type = cls._search_type.type_as_string()
         now = datetime.now(timezone.utc)
         download_lookup_obj_list = [
