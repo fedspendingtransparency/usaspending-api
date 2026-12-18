@@ -27,7 +27,7 @@ from usaspending_api.download.download_utils import (
 from usaspending_api.download.filestreaming import download_generation
 from usaspending_api.download.filestreaming.s3_handler import S3Handler
 from usaspending_api.download.helpers import write_to_download_log as write_to_log
-from usaspending_api.download.lookups import JOB_STATUS_DICT
+from usaspending_api.download.lookups import JOB_STATUS_DICT, VALUE_MAPPINGS
 from usaspending_api.download.models.download_job import DownloadJob
 from usaspending_api.download.v2.download_column_historical_lookups import query_paths
 from usaspending_api.download.v2.request_validations import DownloadValidatorBase
@@ -54,6 +54,7 @@ class BaseDownloadViewSet(APIView):
     ) -> Response:
         validator = validator_type(request.data)
         json_request = validator.json_request
+        self.validate_columns(json_request)
 
         sorted_json_request = order_nested_object(json_request)
 
@@ -119,21 +120,35 @@ class BaseDownloadViewSet(APIView):
         )
 
     @staticmethod
-    def validate_columns(json_request: dict):
-        all_cols = set()
-        for download_type in json_request["download_types"]:
-            all_cols.update(query_paths[download_type][json_request["account_level"]])
-        invalid_columns = set(json_request["columns"]) - all_cols
+    def validate_columns(json_request: dict) -> None:
+        """Reject requested columns that none of the download's sources can produce.
+
+        Uses the same query_paths lookup as get_download_sources() so that bad column names are returned as a 400 here
+        instead of failing in the download worker.
+        """
+
+        requested_columns = json_request.get("columns", [])
+        if not requested_columns:
+            return
+
+        available_columns = set()
+        for download_type in json_request.get("download_types", []):
+            mapping = VALUE_MAPPINGS.get(download_type, {})
+            if mapping.get("sources_type") == "account":
+                column_sets = [query_paths[mapping["table_name"]][json_request["account_level"]]]
+            elif mapping.get("sources_type") == "disaster":
+                column_sets = [query_paths["disaster"][mapping["table_name"]]]
+            else:
+                column_sets = query_paths[mapping["table_name"]].values()
+            for columns in column_sets:
+                available_columns.update(columns)
+
+        invalid_columns = set(requested_columns) - available_columns
         if invalid_columns:
-            raise InvalidParameterException(f"Unknown columns: {list(invalid_columns)}")
+            raise InvalidParameterException(f"Unknown columns: {sorted(invalid_columns)}")
 
     def process_request(self, download_job: DownloadJob, json_request: dict) -> None:
         job_name = f"{settings.BULK_DOWNLOAD_SPARK_JOB_NAME_PREFIX}-{json_request['request_type']}"
-
-        if self.is_spark_download(json_request) and "columns" in json_request:
-            # TODO: This currently only supports Custom Account download as this is the only download for Spark as of
-            #       right now. As we migrate more downloads away from Postgres this logic should be updated further.
-            self.validate_columns(json_request)
 
         if settings.IS_LOCAL and settings.RUN_LOCAL_DOWNLOAD_IN_PROCESS:
             # Eagerly execute the download in this running process
