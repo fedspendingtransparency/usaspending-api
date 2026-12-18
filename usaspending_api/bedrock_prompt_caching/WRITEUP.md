@@ -20,12 +20,12 @@ Evidence: `interim_findings_history.md` (chronological notes), `README.md` (layo
 - **Call sites:** `FilterSearchAssistant` (covered, measured), `QueryReview` (covered, measured), `expand_query` tool (not changed: its
   system prompt plus tool spec are roughly 300 tokens, so caching would save on the order of $0.0002 per call with Nova Pro; not measured).
 - **Recommendation (ticket wording): adopt for certain models only.** Adopt on Nova Pro for filter search and query review, behind
-  `BEDROCK_PROMPT_CACHE_ENABLED` (default off), after the gates below. Claude Sonnet 4.5 also works with the same design and was run
+  the per-assistant `prompt_cache_enabled` setting (default off), after the gates below. Claude Sonnet 4.5 also works with the same design and was run
   on the same eval: on all 177 cases caching cut cost 79% with no accuracy loss (94 vs 93 strict passes; section "Claude Sonnet 4.5
   eval"). It is not the active assistant and costs about 3x Nova Pro per case even with caching.
 
 ## Recommendation
-**Adopt Bedrock prompt caching for the Smart Assist filter_search assistant on Nova Pro, behind `BEDROCK_PROMPT_CACHE_ENABLED`, but do
+**Adopt Bedrock prompt caching for the Smart Assist filter_search assistant on Nova Pro, behind the per-assistant `prompt_cache_enabled` setting, but do
 not enable it anywhere until the three gates below are cleared.** Technically it works: with a checkpoint in the first user message,
 94-96% of prompt tokens are served from cache (12,140 of ~12,700 tokens per call) and uncached input drops 95%.
 
@@ -204,9 +204,9 @@ Same technique: static preamble + checkpoint, then the query (the tool spec and 
    static first block (or none) and re-run the 177-case eval; repeat the flag-on run to confirm the flips are deterministic.
 2. **Cost-per-query reporting:** add cost per query (using input, output and cache read/write prices) to eval reports; confirm the
    cache-write billing rate on a real invoice.
-3. **Persist cache usage:** store `cacheReadInputTokens` / `cacheWriteInputTokens` on `Message` (schema change) and include per-call
+3. **Persist cache usage (done):** `Message` now stores `cache_read_input_tokens`, `cache_write_input_tokens` and `cache_ttl`; still to do: include per-call
    input/output/cache tokens and latency in eval reports (today the report shows "N/A").
-4. **Per-environment rollout:** enable `BEDROCK_PROMPT_CACHE_ENABLED` per environment starting in dev, with a hit-rate dashboard/alert.
+4. **Per-environment rollout:** enable per environment with `manage_llm_assistant --prompt-cache [--prompt-cache-ttl 5m|1h]` (no env var or deploy) starting in dev, with a hit-rate dashboard/alert.
 5. **Cache-stability work:** keep the prefix stable (consider cache-friendly handling of the date and the DB-derived defCode text);
    evaluate TTL options and keep-alive against real traffic patterns.
 6. **Claude 4.5 follow-up:** the eval is done (see above). Remaining: repeat it to confirm Claude's determinism, evaluate tool-level

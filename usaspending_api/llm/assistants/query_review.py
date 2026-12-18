@@ -1,8 +1,6 @@
 import logging
 from typing import Any
 
-from django.conf import settings
-
 from usaspending_api.common.helpers.aws_helpers import (
     NO_BOTOCORE_RETRIES_CONFIG,
     async_aws_client,
@@ -65,7 +63,7 @@ class QueryReview:
 
     @property
     def prompt_cache_enabled(self) -> bool:
-        return bool(settings.BEDROCK_PROMPT_CACHE_ENABLED)
+        return bool(self.assistant.prompt_cache_enabled)
 
     def _user_content(self, query: str) -> list[dict]:
         """
@@ -76,7 +74,7 @@ class QueryReview:
         if self.prompt_cache_enabled:
             return [
                 {"text": FilterSearchAssistant.PROMPT_CACHE_PREAMBLE},
-                {"cachePoint": {"type": "default"}},
+                FilterSearchAssistant.prompt_cache_point(self.assistant),
                 {"text": query},
             ]
         return [{"text": query}]
@@ -158,9 +156,7 @@ class QueryReview:
             role=output_message["role"],
             message=FilterSearchAssistant._extract_text_from_content(output_message["content"]),
             order=1,
-            input_tokens=response["usage"]["inputTokens"],
-            output_tokens=response["usage"]["outputTokens"],
-            latency=response["metrics"]["latencyMs"],
+            **FilterSearchAssistant.message_usage_fields(self.assistant, response),
         )
 
         tool_input = next(

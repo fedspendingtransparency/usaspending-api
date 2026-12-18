@@ -6,8 +6,7 @@
 set -u
 MODE="${1:?usage: $0 off|on}"
 case "$MODE" in
-  off) export BEDROCK_PROMPT_CACHE_ENABLED=false ;;
-  on)  export BEDROCK_PROMPT_CACHE_ENABLED=true ;;
+  off|on) ;;
   *) echo "mode must be off or on"; exit 2 ;;
 esac
 
@@ -34,7 +33,9 @@ if [ "${MODEL:-nova}" = "claude45" ]; then
   python usaspending_api/bedrock_prompt_caching/scripts/dev16855_swap_assistant.py claude45 || { echo "ABORT: swap failed"; exit 1; }
 fi
 
-echo "=== mode=$MODE BEDROCK_PROMPT_CACHE_ENABLED=$BEDROCK_PROMPT_CACHE_ENABLED as_of=$AS_OF full=${FULL:-0} ==="
+# Caching is a per-Assistant DB setting now (was the BEDROCK_PROMPT_CACHE_ENABLED env var); TTL via CACHE_TTL (5m default).
+python usaspending_api/bedrock_prompt_caching/scripts/dev16855_set_prompt_cache.py "$MODE" "${CACHE_TTL:-5m}" || { echo "ABORT: could not set prompt cache"; exit 1; }
+echo "=== mode=$MODE ttl=${CACHE_TTL:-5m} as_of=$AS_OF full=${FULL:-0} ==="
 CASE_ARGS=()
 if [ "${FULL:-}" != "1" ]; then while read -r id; do [ -n "$id" ] && CASE_ARGS+=(--case "$id"); done < "$SAMPLE"; fi
 

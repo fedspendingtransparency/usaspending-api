@@ -13,7 +13,7 @@ import sys
 import threading
 
 mode, prefix = sys.argv[1], sys.argv[2]
-os.environ["BEDROCK_PROMPT_CACHE_ENABLED"] = "true" if mode == "on" else "false"
+
 sys.path.insert(0, os.getcwd())
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "usaspending_api.settings")
 
@@ -23,6 +23,9 @@ django.setup()
 
 from usaspending_api.llm.assistants.query_review import open_query_review  # noqa: E402
 from usaspending_api.llm.models.db_models import Assistant  # noqa: E402
+
+# Caching is a per-Assistant DB setting (was the BEDROCK_PROMPT_CACHE_ENABLED env var).
+Assistant.objects.update(prompt_cache_enabled=(mode == "on"))
 
 USAGE_FIELDS = (
     "session_id",

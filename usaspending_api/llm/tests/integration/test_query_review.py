@@ -28,6 +28,8 @@ def mock_assistant():
     assistant.ai_model = Mock(model_id="amazon.nova-pro-v1:0")
     assistant.system_prompt = Mock(text="You are the query review.")
     assistant.inference_config = {"temperature": 0.0, "maxTokens": 1000, "stopSequences": []}
+    assistant.prompt_cache_enabled = False
+    assistant.prompt_cache_ttl = "5m"
     return assistant
 
 
@@ -131,9 +133,9 @@ def test_decision_tool_is_forced(mock_assistant, mock_session):
 
 @pytest.mark.asyncio
 async def test_prompt_cache_disabled_sends_only_the_query(
-    mock_assistant, mock_session, mock_bedrock_client, no_db_writes, settings
+    mock_assistant, mock_session, mock_bedrock_client, no_db_writes
 ):
-    settings.BEDROCK_PROMPT_CACHE_ENABLED = False
+    mock_assistant.prompt_cache_enabled = False
     mock_bedrock_client.converse.return_value = _bedrock_response({"verdict": "answerable"})
 
     await _evaluate(mock_assistant, mock_session, "NASA contracts")
@@ -144,9 +146,9 @@ async def test_prompt_cache_disabled_sends_only_the_query(
 
 @pytest.mark.asyncio
 async def test_prompt_cache_enabled_checkpoints_before_the_query(
-    mock_assistant, mock_session, mock_bedrock_client, no_db_writes, settings
+    mock_assistant, mock_session, mock_bedrock_client, no_db_writes
 ):
-    settings.BEDROCK_PROMPT_CACHE_ENABLED = True
+    mock_assistant.prompt_cache_enabled = True
     mock_bedrock_client.converse.return_value = _bedrock_response({"verdict": "answerable"})
 
     await _evaluate(mock_assistant, mock_session, "NASA contracts")

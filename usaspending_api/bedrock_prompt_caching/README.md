@@ -10,7 +10,7 @@ Research spike. Start with `WRITEUP.md` (findings, recommendation, cost, limits,
 | `scripts/` | The probes, eval/benchmark drivers, launchers and summary script used to produce the results |
 
 ## Code changes that go with this work
-- `usaspending_api/llm/assistants/filter_search.py` and `query_review.py`: flag-gated (`BEDROCK_PROMPT_CACHE_ENABLED`, default off) static
+- `usaspending_api/llm/assistants/filter_search.py` and `query_review.py`: gated by the `Assistant.prompt_cache_enabled` / `prompt_cache_ttl` fields (default off, 5m; set with `manage_llm_assistant --prompt-cache`) static
   preamble plus `cachePoint` ahead of the user query, and per-call usage logging including cache read/write token counts.
 - Tests in `usaspending_api/llm/tests/integration/`.
 

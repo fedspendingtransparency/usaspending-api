@@ -922,3 +922,47 @@ class TestCombinedUpdates:
         assert assistant.inference_config["temperature"] == 0.9
         assert assistant.inference_config["topP"] == 0.95
         assert assistant.inference_config["maxTokens"] == 10000
+
+
+@pytest.mark.django_db
+class TestPromptCacheOptions:
+    def test_defaults_to_off_with_five_minute_ttl(self):
+        model = AIModel.objects.create(name="test model", model_id="test-id", provider="test")
+        assistant = Assistant.objects.create(is_active=True, name="test-assistant", ai_model=model)
+
+        assert assistant.prompt_cache_enabled is False
+        assert assistant.prompt_cache_ttl == "5m"
+
+    def test_enable_and_change_ttl(self):
+        model = AIModel.objects.create(name="test model", model_id="test-id", provider="test")
+        assistant = Assistant.objects.create(is_active=True, name="test-assistant", ai_model=model)
+
+        call_command("manage_llm_assistant", "--name", "test-assistant", "--prompt-cache", "--prompt-cache-ttl", "1h")
+
+        assistant.refresh_from_db()
+        assert (assistant.prompt_cache_enabled, assistant.prompt_cache_ttl) == (True, "1h")
+
+    def test_disable_keeps_ttl(self):
+        model = AIModel.objects.create(name="test model", model_id="test-id", provider="test")
+        assistant = Assistant.objects.create(
+            is_active=True, name="test-assistant", ai_model=model, prompt_cache_enabled=True, prompt_cache_ttl="1h"
+        )
+
+        call_command("manage_llm_assistant", "--name", "test-assistant", "--no-prompt-cache")
+
+        assistant.refresh_from_db()
+        assert (assistant.prompt_cache_enabled, assistant.prompt_cache_ttl) == (False, "1h")
+
+    def test_create_new_with_prompt_cache(self):
+        AIModel.objects.create(name="test model", model_id="test-id", provider="test")
+
+        call_command(
+            "manage_llm_assistant", "--create-new", "--name", "new-assistant", "--model-id", "test-id", "--prompt-cache"
+        )
+
+        assistant = Assistant.objects.get(name="new-assistant")
+        assert (assistant.prompt_cache_enabled, assistant.prompt_cache_ttl) == (True, "5m")
+
+    def test_invalid_ttl_is_rejected(self):
+        with pytest.raises(CommandError):
+            call_command("manage_llm_assistant", "--name", "x", "--prompt-cache-ttl", "2h")

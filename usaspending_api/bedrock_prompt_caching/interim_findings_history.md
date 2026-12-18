@@ -3,7 +3,7 @@
 # DEV-16855 interim findings: Bedrock prompt caching for filter_search (2026-12-08)
 
 Branch `poc/dev-16855-bedrock-prompt-caching` (qat merged; boto3 1.40.61). Model: Nova Pro (`amazon.nova-pro-v1:0`), us-gov-west-1,
-role `<AWS_ROLE>`. Caching is behind `BEDROCK_PROMPT_CACHE_ENABLED` (default off).
+role `<AWS_ROLE>`. Caching is behind the per-assistant `prompt_cache_enabled` setting (default off).
 
 ## Method
 - Fixed 40-case sample of the 177-case eval (seed 16855: 15 temporal + 25 other; location cases excluded, DEV-16678 alias gap).

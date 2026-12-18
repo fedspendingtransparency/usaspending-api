@@ -5,7 +5,6 @@ from datetime import date
 from functools import cached_property
 from typing import Any, AsyncGenerator, Callable
 
-from django.conf import settings
 from django.db.models import Sum
 
 from usaspending_api.common.helpers.aws_helpers import (
@@ -13,7 +12,14 @@ from usaspending_api.common.helpers.aws_helpers import (
     async_aws_client,
     retry_on_throttling,
 )
-from usaspending_api.llm.models.db_models import Assistant, Message, Session, SmartAssistSearch, ToolUse
+from usaspending_api.llm.models.db_models import (
+    Assistant,
+    Message,
+    PromptCacheTTL,
+    Session,
+    SmartAssistSearch,
+    ToolUse,
+)
 from usaspending_api.llm.models.py_models import AITool, abuild_defc_description
 from usaspending_api.llm.tools.exceptions import GENERIC_TOOL_FAILURE_INSTRUCTIONS, ToolUseRuntimeError
 
@@ -133,9 +139,7 @@ class FilterSearchAssistant:
             role=output_message["role"],
             message=message_text,
             order=self.message_order,
-            input_tokens=response["usage"]["inputTokens"],
-            output_tokens=response["usage"]["outputTokens"],
-            latency=response["metrics"]["latencyMs"],
+            **self.message_usage_fields(self.assistant, response),
         )
         self.message_order += 1
         self.messages.append(output_message)
@@ -170,7 +174,31 @@ class FilterSearchAssistant:
 
     @property
     def prompt_cache_enabled(self) -> bool:
-        return bool(settings.BEDROCK_PROMPT_CACHE_ENABLED)
+        return bool(self.assistant.prompt_cache_enabled)
+
+    @staticmethod
+    def prompt_cache_point(assistant: Assistant) -> dict:
+        """
+        The Converse ``cachePoint`` block for ``assistant``. The 5 minute TTL is Bedrock's default, so ``ttl`` is only
+        sent for the 1 hour option (models that cannot extend the TTL, such as Nova, only work with the default).
+        """
+        cache_point = {"type": "default"}
+        if assistant.prompt_cache_ttl == PromptCacheTTL.ONE_HOUR:
+            cache_point["ttl"] = PromptCacheTTL.ONE_HOUR.value
+        return {"cachePoint": cache_point}
+
+    @staticmethod
+    def message_usage_fields(assistant: Assistant, response: dict) -> dict[str, Any]:
+        """Token and cache usage from a Converse ``response``, as the fields to save on the Message."""
+        usage = response["usage"]
+        return {
+            "input_tokens": usage["inputTokens"],
+            "output_tokens": usage["outputTokens"],
+            "cache_read_input_tokens": usage.get("cacheReadInputTokens", 0),
+            "cache_write_input_tokens": usage.get("cacheWriteInputTokens", 0),
+            "cache_ttl": assistant.prompt_cache_ttl if assistant.prompt_cache_enabled else "",
+            "latency": response["metrics"]["latencyMs"],
+        }
 
     @property
     def system_message(self) -> str:
@@ -192,7 +220,7 @@ class FilterSearchAssistant:
         is cached.
         """
         if self.prompt_cache_enabled:
-            return [{"text": self.PROMPT_CACHE_PREAMBLE}, {"cachePoint": {"type": "default"}}, {"text": query}]
+            return [{"text": self.PROMPT_CACHE_PREAMBLE}, self.prompt_cache_point(self.assistant), {"text": query}]
         return [{"text": query}]
 
     @staticmethod

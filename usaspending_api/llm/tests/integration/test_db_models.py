@@ -471,3 +471,29 @@ class TestAssistant:
         assert assistant.inference_config["temperature"] == 0.9
         assert assistant.inference_config["topP"] == 0.95
         assert assistant.inference_config["maxTokens"] == 5000
+
+
+@pytest.mark.django_db
+class TestMessageCacheUsage:
+    def test_cache_fields_default_to_empty(self):
+        message = Message.objects.create(session=Session.objects.create(), role="user", message="Hi", order=0)
+
+        assert (message.cache_read_input_tokens, message.cache_write_input_tokens, message.cache_ttl) == (0, 0, "")
+
+    def test_cache_fields_are_saved(self):
+        message = Message.objects.create(
+            session=Session.objects.create(),
+            role="assistant",
+            message="Hi",
+            order=1,
+            cache_read_input_tokens=1800,
+            cache_write_input_tokens=20,
+            cache_ttl="5m",
+        )
+        message.refresh_from_db()
+
+        assert (message.cache_read_input_tokens, message.cache_write_input_tokens, message.cache_ttl) == (
+            1800,
+            20,
+            "5m",
+        )
