@@ -118,6 +118,9 @@
       },
       "location_type": {
         "type": "keyword"
+      },
+      "population": {
+        "type": "rank_feature"
       }
     }
   }

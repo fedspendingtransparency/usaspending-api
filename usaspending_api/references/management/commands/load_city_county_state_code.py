@@ -214,9 +214,19 @@ class Command(BaseCommand):
     def _perform_load(self) -> int:
         self._create_staging_table()
         for file in self.working_files:
-            self._import_input_file(file)
+            self._import_file(
+                file,
+                (f'copy "{self.staging_table_name}" (feature_id, feature_name, feature_class, '
+                f"census_code, census_class_code, gsa_code, opm_code, state_alpha, state_numeric, "
+                f"county_sequence, county_name, county_numeric, date_created, date_edited, "
+                f"bgn_type, bgn_authority, bgn_date, prim_lat_dms, prim_long_dms, "
+                f"prim_lat_dec, prim_long_dec) from stdin with "
+                f"(format csv, header, delimiter '|')")
+            )
         self._map_state_names_to_alpha()
         self._deduplicate_staging_table()
+        self._apply_population()
+
 
         natural_key_columns = ["feature_id", "state_alpha", "county_sequence", "county_numeric"]
         destination_table = ETLTable(self.destination_table_name, key_overrides=natural_key_columns)
@@ -268,18 +278,9 @@ class Command(BaseCommand):
                 f' (like "{self.destination_table_name}" including defaults)'
             )
             execute_dml_sql(f'alter table "{self.staging_table_name}" drop column "id"')
-            execute_dml_sql(f'alter table "{self.staging_table_name}" drop column "population"')
 
-    def _import_input_file(self, file_path: Path) -> None:
-        import_command = (
-            f'copy "{self.staging_table_name}" (feature_id, feature_name, feature_class, '
-            f"census_code, census_class_code, gsa_code, opm_code, state_alpha, state_numeric, "
-            f"county_sequence, county_name, county_numeric, date_created, date_edited, "
-            f"bgn_type, bgn_authority, bgn_date, prim_lat_dms, prim_long_dms, "
-            f"prim_lat_dec, prim_long_dec) from stdin with "
-            f"(format csv, header, delimiter '|')"
-        )
-        with Timer("Importing file to staging table"):
+    def _import_file(self, file_path: Path, import_command: str) -> None:
+        with Timer(f"Importing {file_path} to staging table"):
             psycopg_conn = connection.connection
             with psycopg_conn.cursor() as psycopg_cursor:
                 with open(file_path, "r") as csv_file:
@@ -312,7 +313,6 @@ class Command(BaseCommand):
         )
         logger.info(f"{deleted:,} duplicated rows removed")
 
-
     def _map_state_names_to_alpha(self) -> None:
         with Timer("Map state names to state alpha codes"):
             with connection.cursor() as cursor:
@@ -326,6 +326,33 @@ class Command(BaseCommand):
                     [list(STATE_NAME_TO_ALPHA), list(STATE_NAME_TO_ALPHA.values())]
                 )
                 logger.info(f"{cursor.rowcount:,} rows mapped")
+
+    def _apply_population(self) -> None:
+        with Timer("Apply census population"):
+            execute_dml_sql('drop table if exists "temp_sub_est"')
+            execute_dml_sql(
+                'create temporary table "temp_sub_est" '
+                "(state text, county text, place text, population integer)"
+            )
+            sub_est_path = Path(__file__).resolve().parent.parent.parent / "data" / "sub-est.csv"
+            self._import_file(
+                sub_est_path,
+                (f"copy temp_sub_est "
+                    f"(state,county,place,population) from stdin with "
+                    f"(format csv, header, delimiter ',')")
+            )
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    f"""
+                    update "{self.staging_table_name}" s
+                    set population = p.population
+                    from "temp_sub_est" p
+                    where s.state_numeric = p.state
+                        and s.county_numeric = p.county
+                        and s.census_code = p.place
+                    """
+                )
+                logger.info(f"{cursor.rowcount:,} rows given a population")
 
     def _vacuum_tables(self) -> None:
         with Timer(f"Vacuum {self.destination_table_name}"):

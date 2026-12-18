@@ -9,7 +9,7 @@ class CityCountyStateCode(models.Model):
     census_class_code = models.TextField(blank=True, null=True)
     gsa_code = models.TextField(blank=True, null=True)
     opm_code = models.TextField(blank=True, null=True)
-    state_alpha = models.TextField(blank=True, null=True)
+    state_alpha = models.TextField()
     state_numeric = models.TextField(db_index=True, blank=True, null=True)
     county_sequence = models.IntegerField(blank=True, null=True)
     county_numeric = models.TextField(blank=True, null=True)
@@ -30,7 +30,7 @@ class CityCountyStateCode(models.Model):
 
         # Not shown here is a unique index on feature_id, state_alpha, county_sequence, county_numeric (see
         # migration file for exact syntax).  Because Postgres does not enforce uniquity on nullable columns
-        # and because state_numeric, county_sequence and county_numeric are nullable, we have to perform some trickery to
+        # and because state_alpha, county_sequence and county_numeric are nullable, we have to perform some trickery to
         # enforce uniqueness on the natural key columns.  Note that, as far as I could tell, the source of
         # these data do not provide actual, sanctioned natural keys.  These were obtained through observation
         # of the data; the only time features were repeated was when they spanned counties or states.

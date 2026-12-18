@@ -158,8 +158,14 @@ class LocationLookupTool:
             ES_Q("wildcard", location__keyword={"value": f"{query_upper}*", "boost": 2.0}),
         ]
 
+        text_match = ES_Q("bool", should=should_queries, minimum_should_match=1)
+        population_boost = ES_Q("rank_feature",
+                                field="population",
+                                saturation={"pivot": 100000},
+                                boost=3.0)
+
         search = AsyncLocationSearch()
-        search = search.query("bool", should=should_queries, minimum_should_match=1)
+        search = search.query("bool", must=[text_match], should=[population_boost])
 
         if location_type:
             search = search.filter("term", location_type=location_type)
