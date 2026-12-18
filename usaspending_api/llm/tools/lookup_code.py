@@ -3,9 +3,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Literal
 
-from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models import Count, Exists, F, FloatField, Model, OuterRef, Q, QuerySet, Value, Window
-from django.db.models.functions import Greatest, Length, RowNumber
+from django.db.models.functions import Length, RowNumber
 from pgvector.django import CosineDistance
 
 from usaspending_api.accounts.models.treasury_appropriation_account import TreasuryAppropriationAccount
@@ -23,6 +22,7 @@ from usaspending_api.llm.tools.expand_query import expand_query
 from usaspending_api.llm.tools.helpers import hierarchy_parsers
 from usaspending_api.llm.tools.helpers.code_counts import tas_with_file_d_data
 from usaspending_api.llm.tools.helpers.code_paths import build_psc_path, build_tas_path
+from usaspending_api.llm.tools.helpers.text_similarity import find_generic_words, text_similarity
 from usaspending_api.references.models import ToptierAgency
 from usaspending_api.references.models.cfda import Cfda
 from usaspending_api.references.models.naics import NAICS
@@ -613,6 +613,11 @@ class CodeLookupTool:
             queries = await expand_query(query, expansion_model, query_fanout)
             logger.info(f"Generated variations: {queries}")
 
+        descriptive_fields = (config.description_field, *config.extra_text_fields)
+        generic_words = await find_generic_words(config.queryset(), descriptive_fields, queries)
+        if generic_words:
+            logger.info(f"Words too common to match by word: {sorted(generic_words)}")
+
         embedding_model = await AIModel.objects.aget(name="titan")
         for q in queries:
             logger.info(f"\nSearching for: '{q}'")
@@ -630,10 +635,12 @@ class CodeLookupTool:
             # Perform hybrid search
             qs = config.queryset().filter(embedding__isnull=False)
 
-            code_similarity = TrigramSimilarity(config.code_field, q)
-            desc_similarity = TrigramSimilarity(config.description_field, q)
-            extra_similarities = [TrigramSimilarity(field_name, q) for field_name in config.extra_text_fields]
-            text_score = Greatest(code_similarity, desc_similarity, *extra_similarities)
+            text_score = text_similarity(
+                q,
+                whole_text_fields=(config.code_field,),
+                descriptive_text_fields=descriptive_fields,
+                generic_words=generic_words,
+            )
 
             qs = qs.annotate(
                 vector_distance=CosineDistance("embedding", embedding),
