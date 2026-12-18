@@ -1,0 +1,67 @@
+=== proxy + AWS env ===
+=== boto3 BEFORE ===
+boto3 1.35.33 | botocore 1.35.33
+=== upgrade via proxy (newer SDK that knows cachePoint) ===
+    Uninstalling boto3-1.35.33:
+      Successfully uninstalled boto3-1.35.33
+ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+usaspending-api 1.0.0 requires boto3<1.36,>=1.34, but you have boto3 1.44.12 which is incompatible.
+aiobotocore 2.15.2 requires botocore<1.35.37,>=1.35.16, but you have botocore 1.44.12 which is incompatible.
+Successfully installed boto3-1.44.12 botocore-1.44.12 s3transfer-0.19.3
+=== boto3 AFTER ===
+boto3 1.44.12 | botocore 1.44.12
+=== run multi-model probe ===
+caller: arn:aws-us-gov:sts::<AWS_ACCOUNT_ID>:assumed-role/<AWS_ROLE>/<redacted-email>
+boto3: 1.44.12
+
+=== probing 23 models ===
+
+us-gov.anthropic.claude-sonnet-4-5-20250929-v1:0      CONVERSE: OK  CACHE: SUPPORTED (cold_write=1801, warm_read=1801)
+us-gov.anthropic.claude-3-7-sonnet-20250219-v1:0      CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: The provided model identifier is invalid.
+anthropic.claude-sonnet-5                             CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-son
+anthropic.claude-sonnet-5-5                           CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-son
+anthropic.claude-opus-4-8                             CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-opu
+anthropic.claude-opus-5                               CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-opu
+anthropic.claude-opus-5-5                             CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-opu
+anthropic.claude-haiku-5-5                            CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-hai
+anthropic.claude-fable-5-1                            CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-fab
+anthropic.claude-fable-5-2                            CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-fab
+amazon.nova-pro-v1:0                                  CONVERSE: OK  CACHE: SUPPORTED (cold_write=1800, warm_read=1800)
+amazon.nova-lite-v1:0                                 CONVERSE: OK  CACHE: SUPPORTED (cold_write=1800, warm_read=1800)
+amazon.nova-micro-v1:0                                CONVERSE: OK  CACHE: SUPPORTED (cold_write=1800, warm_read=1800)
+meta.llama3-70b-instruct-v1:0                         CONVERSE: OK  CACHE: NO_ACCESS
+meta.llama3-8b-instruct-v1:0                          CONVERSE: OK  CACHE: NO_ACCESS
+nvidia.nemotron-super-3-120b                          CONVERSE: NO_ACCESS
+nvidia.nemotron-nano-9b-v2                            CONVERSE: NO_ACCESS
+openai.gpt-5.4                                        CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID openai.gpt-5.4 with 
+openai.gpt-5.6-terra                                  CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID openai.gpt-5.6-terra
+openai.gpt-oss-120b-1:0                               CONVERSE: NO_ACCESS
+openai.gpt-oss-20b-1:0                                CONVERSE: NO_ACCESS
+xai.grok-4.6                                          CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID xai.grok-4.6 with on
+xai.grok-4.7                                          CONVERSE: VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID xai.grok-4.7 with on
+
+=== summary ===
+converse_ok    us-gov.anthropic.claude-sonnet-4-5-20250929-v1:0     CACHE: SUPPORTED (cold_write=1801, warm_read=1801)
+converse_fail  us-gov.anthropic.claude-3-7-sonnet-20250219-v1:0     VALIDATION:An error occurred (ValidationException) when calling the Converse operation: The provided model identifier is invalid.
+converse_fail  anthropic.claude-sonnet-5                            VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-son
+converse_fail  anthropic.claude-sonnet-5-5                          VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-son
+converse_fail  anthropic.claude-opus-4-8                            VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-opu
+converse_fail  anthropic.claude-opus-5                              VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-opu
+converse_fail  anthropic.claude-opus-5-5                            VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-opu
+converse_fail  anthropic.claude-haiku-5-5                           VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-hai
+converse_fail  anthropic.claude-fable-5-1                           VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-fab
+converse_fail  anthropic.claude-fable-5-2                           VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID anthropic.claude-fab
+converse_ok    amazon.nova-pro-v1:0                                 CACHE: SUPPORTED (cold_write=1800, warm_read=1800)
+converse_ok    amazon.nova-lite-v1:0                                CACHE: SUPPORTED (cold_write=1800, warm_read=1800)
+converse_ok    amazon.nova-micro-v1:0                               CACHE: SUPPORTED (cold_write=1800, warm_read=1800)
+converse_ok    meta.llama3-70b-instruct-v1:0                        CACHE: NO_ACCESS
+converse_ok    meta.llama3-8b-instruct-v1:0                         CACHE: NO_ACCESS
+converse_fail  nvidia.nemotron-super-3-120b                         NO_ACCESS
+converse_fail  nvidia.nemotron-nano-9b-v2                           NO_ACCESS
+converse_fail  openai.gpt-5.4                                       VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID openai.gpt-5.4 with 
+converse_fail  openai.gpt-5.6-terra                                 VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID openai.gpt-5.6-terra
+converse_fail  openai.gpt-oss-120b-1:0                              NO_ACCESS
+converse_fail  openai.gpt-oss-20b-1:0                               NO_ACCESS
+converse_fail  xai.grok-4.6                                         VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID xai.grok-4.6 with on
+converse_fail  xai.grok-4.7                                         VALIDATION:An error occurred (ValidationException) when calling the Converse operation: Invocation of model ID xai.grok-4.7 with on
+=== done, exit 0 ===

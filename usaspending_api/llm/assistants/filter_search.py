@@ -12,7 +12,14 @@ from usaspending_api.common.helpers.aws_helpers import (
     async_aws_client,
     retry_on_throttling,
 )
-from usaspending_api.llm.models.db_models import Assistant, Message, Session, SmartAssistSearch, ToolUse
+from usaspending_api.llm.models.db_models import (
+    Assistant,
+    Message,
+    PromptCacheTTL,
+    Session,
+    SmartAssistSearch,
+    ToolUse,
+)
 from usaspending_api.llm.models.py_models import AITool, abuild_defc_description
 from usaspending_api.llm.tools.exceptions import GENERIC_TOOL_FAILURE_INSTRUCTIONS, ToolUseRuntimeError
 
@@ -22,6 +29,7 @@ logger = logging.getLogger(__name__)
 class FilterSearchAssistant:
     MAX_TOOL_ITERATIONS = 15
     COMPLETION_TOOL_NAME = "execute_filter"
+    PROMPT_CACHE_PREAMBLE = "Search request:"
     DEFAULT_SYSTEM_MESSAGE = (
         "You are USAspending search assistant. Help the user select filters to search for federal spending"
     )
@@ -131,9 +139,7 @@ class FilterSearchAssistant:
             role=output_message["role"],
             message=message_text,
             order=self.message_order,
-            input_tokens=response["usage"]["inputTokens"],
-            output_tokens=response["usage"]["outputTokens"],
-            latency=response["metrics"]["latencyMs"],
+            **self.message_usage_fields(self.assistant, response),
         )
         self.message_order += 1
         self.messages.append(output_message)
@@ -167,11 +173,66 @@ class FilterSearchAssistant:
         )
 
     @property
+    def prompt_cache_enabled(self) -> bool:
+        return bool(self.assistant.prompt_cache_enabled)
+
+    @staticmethod
+    def prompt_cache_point(assistant: Assistant) -> dict:
+        """
+        The Converse ``cachePoint`` block for ``assistant``. The 5 minute TTL is Bedrock's default, so ``ttl`` is only
+        sent for the 1 hour option (models that cannot extend the TTL, such as Nova, only work with the default).
+        """
+        cache_point = {"type": "default"}
+        if assistant.prompt_cache_ttl == PromptCacheTTL.ONE_HOUR:
+            cache_point["ttl"] = PromptCacheTTL.ONE_HOUR.value
+        return {"cachePoint": cache_point}
+
+    @staticmethod
+    def message_usage_fields(assistant: Assistant, response: dict) -> dict[str, Any]:
+        """Token and cache usage from a Converse ``response``, as the fields to save on the Message."""
+        usage = response["usage"]
+        return {
+            "input_tokens": usage["inputTokens"],
+            "output_tokens": usage["outputTokens"],
+            "cache_read_input_tokens": usage.get("cacheReadInputTokens", 0),
+            "cache_write_input_tokens": usage.get("cacheWriteInputTokens", 0),
+            "cache_ttl": assistant.prompt_cache_ttl if assistant.prompt_cache_enabled else "",
+            "latency": response["metrics"]["latencyMs"],
+        }
+
+    @property
     def system_message(self) -> str:
-        """Return the active Assistant's system prompt or the default prompt."""
+        """Return the active Assistant's system prompt (plus the date context) or the default prompt."""
         if self.assistant.system_prompt:
             return self.assistant.system_prompt.text + self._fiscal_year_date_context(self.as_of)
         return self.DEFAULT_SYSTEM_MESSAGE
+
+    def _system_blocks(self) -> list[dict]:
+        return [{"text": self.system_message}]
+
+    def _first_user_content(self, query: str) -> list[dict]:
+        """
+        Content blocks for the opening user turn.
+
+        Bedrock cannot checkpoint ``toolConfig.tools`` on Nova models, but a checkpoint in the messages covers
+        everything before it (tools, system prompt, and any earlier message content). With prompt caching on, a short
+        static block and a checkpoint therefore precede the query, which varies per request, so the large static prefix
+        is cached.
+        """
+        if self.prompt_cache_enabled:
+            return [{"text": self.PROMPT_CACHE_PREAMBLE}, self.prompt_cache_point(self.assistant), {"text": query}]
+        return [{"text": query}]
+
+    @staticmethod
+    def _usage_extra(response: dict) -> dict[str, int]:
+        """Token usage (including prompt-cache read/write counts) for structured logging."""
+        usage = response["usage"]
+        return {
+            "input_tokens": usage["inputTokens"],
+            "output_tokens": usage["outputTokens"],
+            "cache_read_input_tokens": usage.get("cacheReadInputTokens", 0),
+            "cache_write_input_tokens": usage.get("cacheWriteInputTokens", 0),
+        }
 
     @cached_property
     def inference_config(self) -> dict:
@@ -207,7 +268,7 @@ class FilterSearchAssistant:
             modelId=self.assistant.ai_model.model_id,
             messages=self.messages,
             toolConfig=await self.aget_tool_config(),
-            system=[{"text": self.system_message}],
+            system=self._system_blocks(),
             inferenceConfig=self.inference_config,
         )
 
@@ -223,7 +284,7 @@ class FilterSearchAssistant:
 
         await Message.objects.acreate(session=self.session, role="user", message=query, order=self.message_order)
         self.message_order += 1
-        self.messages.append({"role": "user", "content": [{"text": query}]})
+        self.messages.append({"role": "user", "content": self._first_user_content(query)})
 
         async with async_aws_client("bedrock-runtime", config=NO_BOTOCORE_RETRIES_CONFIG) as client:
             response = await self._converse(client)
@@ -237,8 +298,7 @@ class FilterSearchAssistant:
                 extra={
                     "session_id": str(self.session.id),
                     "model_id": self.assistant.ai_model.model_id,
-                    "input_tokens": response["usage"]["inputTokens"],
-                    "output_tokens": response["usage"]["outputTokens"],
+                    **self._usage_extra(response),
                     "latency_ms": response["metrics"]["latencyMs"],
                     "stop_reason": stop_reason,
                     "iteration": 0,
@@ -271,8 +331,7 @@ class FilterSearchAssistant:
                     extra={
                         "session_id": str(self.session.id),
                         "model_id": self.assistant.ai_model.model_id,
-                        "input_tokens": response["usage"]["inputTokens"],
-                        "output_tokens": response["usage"]["outputTokens"],
+                        **self._usage_extra(response),
                         "latency_ms": response["metrics"]["latencyMs"],
                         "stop_reason": stop_reason,
                         "iteration": self.tool_iterations,
@@ -348,8 +407,12 @@ class FilterSearchAssistant:
             modelId=self.assistant.ai_model.model_id,
             messages=self.messages,
             toolConfig={**await self.aget_tool_config(), "toolChoice": {"tool": {"name": self.COMPLETION_TOOL_NAME}}},
-            system=[{"text": self.system_message}],
+            system=self._system_blocks(),
             inferenceConfig=self.inference_config,
+        )
+        logger.info(
+            f"Forced completion response received: session={self.session.id}",
+            extra={"session_id": str(self.session.id), **self._usage_extra(response)},
         )
         self._sanitize_tool_use_input(response["output"]["message"]["content"])
 

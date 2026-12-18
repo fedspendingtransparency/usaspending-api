@@ -219,6 +219,15 @@ mccabe.max-complexity = 15
 pycodestyle.max-line-length = 120
 
 [tool.ruff.lint.per-file-ignores]
+"usaspending_api/bedrock_prompt_caching/scripts/*.py" = [  # one-off research/benchmark scripts (DEV-16855)
+    "ANN001", # missing-type-function-argument
+    "ANN201", # missing-return-type-undocumented-public-function
+    "ANN202", # missing-return-type-undocumented-private-function
+    "B007", # unused-loop-control-variable
+    "E402", # module-import-not-at-top-of-file; Django must be set up before imports
+    "E501", # line-too-long
+    "PLR0911", # too-many-return-statements
+]
 "**/tests/**/test*.py" = [
     "ANN001", # missing-type-function-argument; avoid conflict with fixtures
     "ANN201", # missing-return-type-undocumented-public-function; avoid conflict with test case return values

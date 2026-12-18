@@ -1,0 +1,140 @@
+{
+ "AmazonBedrock": {
+  "version": "20261204184017",
+  "publicationDate": "2026-12-04T18:40:17Z",
+  "rows": [
+   {
+    "model": "Nova Lite",
+    "type": "Prompt cache read input tokens",
+    "usagetype": "UGW1-NovaLite-cache-read-input-token-count",
+    "usd": "0.0000180000",
+    "unit": "1K tokens"
+   },
+   {
+    "model": "Nova Lite",
+    "type": "Input tokens",
+    "usagetype": "UGW1-NovaLite-input-tokens",
+    "usd": "0.0000720000",
+    "unit": "1K tokens"
+   },
+   {
+    "model": "Nova Lite",
+    "type": "Output tokens",
+    "usagetype": "UGW1-NovaLite-output-tokens",
+    "usd": "0.0002880000",
+    "unit": "1K tokens"
+   },
+   {
+    "model": "Nova Micro",
+    "type": "Prompt cache read input tokens",
+    "usagetype": "UGW1-NovaMicro-cache-read-input-token-count",
+    "usd": "0.0000105000",
+    "unit": "1K tokens"
+   },
+   {
+    "model": "Nova Micro",
+    "type": "Input tokens",
+    "usagetype": "UGW1-NovaMicro-input-tokens",
+    "usd": "0.0000420000",
+    "unit": "1K tokens"
+   },
+   {
+    "model": "Nova Micro",
+    "type": "Output tokens",
+    "usagetype": "UGW1-NovaMicro-output-tokens",
+    "usd": "0.0001680000",
+    "unit": "1K tokens"
+   },
+   {
+    "model": "Nova Pro",
+    "type": "Prompt cache read input tokens",
+    "usagetype": "UGW1-NovaPro-cache-read-input-token-count",
+    "usd": "0.0002400000",
+    "unit": "1K tokens"
+   },
+   {
+    "model": "Nova Pro",
+    "type": "Input tokens",
+    "usagetype": "UGW1-NovaPro-input-tokens",
+    "usd": "0.0009600000",
+    "unit": "1K tokens"
+   },
+   {
+    "model": "Nova Pro",
+    "type": "Output tokens",
+    "usagetype": "UGW1-NovaPro-output-tokens",
+    "usd": "0.0038400000",
+    "unit": "1K tokens"
+   }
+  ]
+ },
+ "AmazonBedrockFoundationModels": {
+  "version": "20261208131252",
+  "publicationDate": "2026-12-08T13:12:52Z",
+  "rows": [
+   {
+    "model": "Claude 3.7 Sonnet",
+    "type": "Prompt cache read input tokens",
+    "usagetype": "UGW1-MP:UGW1_CacheReadInputTokenCount-Units",
+    "usd": "0.3600000000",
+    "unit": "1M tokens"
+   },
+   {
+    "model": "Claude 3.7 Sonnet",
+    "type": "Prompt cache write input tokens",
+    "usagetype": "UGW1-MP:UGW1_CacheWriteInputTokenCount-Units",
+    "usd": "4.5000000000",
+    "unit": "1M tokens"
+   },
+   {
+    "model": "Claude 3.7 Sonnet",
+    "type": "Input tokens",
+    "usagetype": "UGW1-MP:UGW1_InputTokenCount-Units",
+    "usd": "3.6000000000",
+    "unit": "1M tokens"
+   },
+   {
+    "model": "Claude 3.7 Sonnet",
+    "type": "Output tokens",
+    "usagetype": "UGW1-MP:UGW1_OutputTokenCount-Units",
+    "usd": "18.0000000000",
+    "unit": "1M tokens"
+   },
+   {
+    "model": "Claude Sonnet 4.5",
+    "type": "Prompt cache read input tokens",
+    "usagetype": "UGW1-MP:UGW1_CacheReadInputTokenCount-Units",
+    "usd": "0.3600000000",
+    "unit": "1M tokens"
+   },
+   {
+    "model": "Claude Sonnet 4.5",
+    "type": "Prompt cache write input tokens",
+    "usagetype": "UGW1-MP:UGW1_CacheWrite1hInputTokenCount-Units",
+    "usd": "7.2000000000",
+    "unit": "1M tokens"
+   },
+   {
+    "model": "Claude Sonnet 4.5",
+    "type": "Prompt cache write input tokens",
+    "usagetype": "UGW1-MP:UGW1_CacheWriteInputTokenCount-Units",
+    "usd": "4.5000000000",
+    "unit": "1M tokens"
+   },
+   {
+    "model": "Claude Sonnet 4.5",
+    "type": "Input tokens",
+    "usagetype": "UGW1-MP:UGW1_InputTokenCount-Units",
+    "usd": "3.6000000000",
+    "unit": "1M tokens"
+   },
+   {
+    "model": "Claude Sonnet 4.5",
+    "type": "Output tokens",
+    "usagetype": "UGW1-MP:UGW1_OutputTokenCount-Units",
+    "usd": "18.0000000000",
+    "unit": "1M tokens"
+   }
+  ]
+ }
+}

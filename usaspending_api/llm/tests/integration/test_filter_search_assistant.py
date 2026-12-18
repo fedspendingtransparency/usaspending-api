@@ -85,6 +85,8 @@ def mock_assistant(mock_model):
     assistant.ai_model = mock_model
     assistant.system_prompt = Mock(text="Test system message")
     assistant.inference_config = {}
+    assistant.prompt_cache_enabled = False
+    assistant.prompt_cache_ttl = "5m"
     return assistant
 
 
@@ -108,6 +110,78 @@ def assistant(mock_assistant, mock_tool, mock_search_tool, mock_session, mock_be
         )
         assistant.client = mock_bedrock_client
         yield assistant
+
+
+class TestFilterSearchPromptCaching:
+    async def test_prompt_cache_disabled_by_default_has_no_cache_points(self, assistant, mock_assistant):
+        mock_assistant.prompt_cache_enabled = False
+
+        assert assistant._system_blocks() == [{"text": assistant.system_message}]
+        assert assistant._first_user_content("q") == [{"text": "q"}]
+        assert all("cachePoint" not in tool for tool in (await assistant.aget_tool_config())["tools"])
+
+    async def test_prompt_cache_enabled_checkpoints_before_the_query(self, assistant, mock_assistant):
+        mock_assistant.prompt_cache_enabled = True
+
+        # The system prompt (with its date context) is identical to the flag-off prompt.
+        assert assistant._system_blocks() == [{"text": assistant.system_message}]
+        # The checkpoint covers tools + system + the static preamble; the varying query follows it.
+        assert assistant._first_user_content("q") == [
+            {"text": FilterSearchAssistant.PROMPT_CACHE_PREAMBLE},
+            {"cachePoint": {"type": "default"}},
+            {"text": "q"},
+        ]
+        # Nova Pro rejects a cachePoint inside toolConfig.tools (ValidationException), so tools are never checkpointed.
+        assert all("cachePoint" not in tool for tool in (await assistant.aget_tool_config())["tools"])
+
+    async def test_one_hour_ttl_is_sent_on_the_cache_point(self, assistant, mock_assistant):
+        mock_assistant.prompt_cache_enabled = True
+        mock_assistant.prompt_cache_ttl = "1h"
+
+        assert assistant._first_user_content("q")[1] == {"cachePoint": {"type": "default", "ttl": "1h"}}
+
+    def test_message_usage_fields_record_cache_counts_and_ttl(self, mock_assistant):
+        mock_assistant.prompt_cache_enabled = True
+        mock_assistant.prompt_cache_ttl = "1h"
+        response = {
+            "usage": {"inputTokens": 5, "outputTokens": 6, "cacheReadInputTokens": 1800, "cacheWriteInputTokens": 20},
+            "metrics": {"latencyMs": 300},
+        }
+
+        assert FilterSearchAssistant.message_usage_fields(mock_assistant, response) == {
+            "input_tokens": 5,
+            "output_tokens": 6,
+            "cache_read_input_tokens": 1800,
+            "cache_write_input_tokens": 20,
+            "cache_ttl": "1h",
+            "latency": 300,
+        }
+
+    def test_message_usage_fields_have_no_ttl_when_caching_is_off(self, mock_assistant):
+        response = {"usage": {"inputTokens": 5, "outputTokens": 6}, "metrics": {"latencyMs": 300}}
+
+        fields = FilterSearchAssistant.message_usage_fields(mock_assistant, response)
+
+        assert (fields["cache_read_input_tokens"], fields["cache_write_input_tokens"], fields["cache_ttl"]) == (
+            0,
+            0,
+            "",
+        )
+
+    def test_usage_extra_includes_cache_counts(self):
+        usage = {"inputTokens": 5, "outputTokens": 6, "cacheReadInputTokens": 1800, "cacheWriteInputTokens": 0}
+        assert FilterSearchAssistant._usage_extra({"usage": usage}) == {
+            "input_tokens": 5,
+            "output_tokens": 6,
+            "cache_read_input_tokens": 1800,
+            "cache_write_input_tokens": 0,
+        }
+        assert (
+            FilterSearchAssistant._usage_extra({"usage": {"inputTokens": 1, "outputTokens": 2}})[
+                "cache_read_input_tokens"
+            ]
+            == 0
+        )
 
 
 class TestFilterSearchAssistant:

@@ -62,6 +62,24 @@ class QueryReview:
         return self.DEFAULT_SYSTEM_MESSAGE
 
     @property
+    def prompt_cache_enabled(self) -> bool:
+        return bool(self.assistant.prompt_cache_enabled)
+
+    def _user_content(self, query: str) -> list[dict]:
+        """
+        Content blocks for the user turn. With prompt caching on, a short static block and a cache checkpoint precede
+        the query so the tool spec and system prompt (which come before the messages) are cached; the query follows
+        the checkpoint. See ``FilterSearchAssistant._first_user_content``.
+        """
+        if self.prompt_cache_enabled:
+            return [
+                {"text": FilterSearchAssistant.PROMPT_CACHE_PREAMBLE},
+                FilterSearchAssistant.prompt_cache_point(self.assistant),
+                {"text": query},
+            ]
+        return [{"text": query}]
+
+    @property
     def inference_config(self) -> dict:
         config = self.assistant.inference_config or {"temperature": 0.0, "maxTokens": 1000}
         return {key: value for key, value in config.items() if value is not None}
@@ -116,11 +134,21 @@ class QueryReview:
 
     async def evaluate(self, query: str) -> QueryReviewOutput:
         """Return the decision for ``query``. Raises on Bedrock failures; the caller decides how to fail."""
-        messages = [{"role": "user", "content": [{"text": query}]}]
+        messages = [{"role": "user", "content": self._user_content(query)}]
         await Message.objects.acreate(session=self.session, role="user", message=query, order=0)
 
         async with async_aws_client("bedrock-runtime", config=NO_BOTOCORE_RETRIES_CONFIG) as client:
             response = await self._converse(client, messages)
+
+        logger.info(
+            f"Query review response received: session={self.session.id}",
+            extra={
+                "session_id": str(self.session.id),
+                "model_id": self.assistant.ai_model.model_id,
+                **FilterSearchAssistant._usage_extra(response),
+                "latency_ms": response["metrics"]["latencyMs"],
+            },
+        )
 
         output_message = response["output"]["message"]
         await Message.objects.acreate(
@@ -128,9 +156,7 @@ class QueryReview:
             role=output_message["role"],
             message=FilterSearchAssistant._extract_text_from_content(output_message["content"]),
             order=1,
-            input_tokens=response["usage"]["inputTokens"],
-            output_tokens=response["usage"]["outputTokens"],
-            latency=response["metrics"]["latencyMs"],
+            **FilterSearchAssistant.message_usage_fields(self.assistant, response),
         )
 
         tool_input = next(

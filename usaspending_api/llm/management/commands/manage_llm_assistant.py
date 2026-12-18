@@ -1,13 +1,13 @@
 import json
 import logging
 import uuid
-from argparse import SUPPRESS
+from argparse import SUPPRESS, BooleanOptionalAction
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import IntegrityError, transaction
 from pydantic import ValidationError
 
-from usaspending_api.llm.models.db_models import AIModel, Assistant, Prompts
+from usaspending_api.llm.models.db_models import AIModel, Assistant, PromptCacheTTL, Prompts
 from usaspending_api.llm.models.py_models import InferenceConfig
 
 logger = logging.getLogger(__name__)
@@ -115,6 +115,21 @@ class Command(BaseCommand):
             help="Clear inference config",
         )
 
+        cache_group = parser.add_argument_group("Prompt Caching Configurations")
+        cache_group.add_argument(
+            "--prompt-cache",
+            action=BooleanOptionalAction,
+            default=None,
+            dest="prompt_cache_enabled",
+            help="Turn Bedrock prompt caching on (--prompt-cache) or off (--no-prompt-cache)",
+        )
+        cache_group.add_argument(
+            "--prompt-cache-ttl",
+            type=str,
+            choices=PromptCacheTTL.values,
+            help="How long Bedrock keeps a cached prefix after its last use",
+        )
+
         state_group = parser.add_argument_group("Assistant State Management")
         state_options = state_group.add_mutually_exclusive_group()
         state_options.add_argument(
@@ -173,6 +188,8 @@ class Command(BaseCommand):
             "stop_sequences",
             "inference_config_json",
             "description",
+            "prompt_cache_enabled",
+            "prompt_cache_ttl",
         )
         flag_options = (
             "create_new",
@@ -221,6 +238,8 @@ class Command(BaseCommand):
             "stop_sequences",
             "inference_config_json",
             "description",
+            "prompt_cache_enabled",
+            "prompt_cache_ttl",
         )
         flag_options = (
             "clear_system_prompt",
@@ -262,8 +281,17 @@ class Command(BaseCommand):
         # 5. Update the assistant's description (if provided).
         if options.get("description") is not None:
             assistant.description = options.get("description")
-        # 6. Save all changes.
+        # 6. Update prompt caching (if provided).
+        self._apply_prompt_cache_options(assistant, options)
+        # 7. Save all changes.
         assistant.save()
+
+    @staticmethod
+    def _apply_prompt_cache_options(assistant: Assistant, options: dict) -> None:
+        if options.get("prompt_cache_enabled") is not None:
+            assistant.prompt_cache_enabled = options["prompt_cache_enabled"]
+        if options.get("prompt_cache_ttl") is not None:
+            assistant.prompt_cache_ttl = options["prompt_cache_ttl"]
 
     def _create_assistant(self, options: dict) -> Assistant:
         """Create a new AI Assistant with the specified name and configurations."""
@@ -302,6 +330,9 @@ class Command(BaseCommand):
             has_configs = True
             inference_configs = self._update_inference_configs(assistant, options)
             assistant.inference_config = inference_configs
+        if options.get("prompt_cache_enabled") is not None or options.get("prompt_cache_ttl") is not None:
+            has_configs = True
+            self._apply_prompt_cache_options(assistant, options)
         if has_configs:
             assistant.save()
         return assistant
@@ -324,6 +355,7 @@ class Command(BaseCommand):
                     Active: {assistant.is_active} |
                     System Prompt: {assistant.system_prompt.text if assistant.system_prompt else "None"} |
                     Config: {assistant.inference_config} |
+                    Prompt Cache: {assistant.prompt_cache_enabled} ({assistant.prompt_cache_ttl}) |
                     Description: {assistant.description}
                 """)
             else:

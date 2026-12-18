@@ -91,6 +91,11 @@ class Session(models.Model):
         ]
 
 
+class PromptCacheTTL(models.TextChoices):
+    FIVE_MINUTES = "5m", "5 minutes"
+    ONE_HOUR = "1h", "1 hour"
+
+
 class Message(models.Model):
     session = models.ForeignKey(Session, on_delete=models.CASCADE, related_name="messages")
     role = models.CharField(max_length=100)
@@ -100,6 +105,19 @@ class Message(models.Model):
     input_tokens = models.IntegerField(default=0)
     output_tokens = models.IntegerField(default=0)
     latency = models.IntegerField(default=0, help_text="latency in milliseconds")
+    cache_read_input_tokens = models.IntegerField(
+        default=0, help_text="Input tokens served from the prompt cache (billed at the cache-read rate)"
+    )
+    cache_write_input_tokens = models.IntegerField(
+        default=0, help_text="Input tokens written to the prompt cache (billed at the cache-write rate)"
+    )
+    cache_ttl = models.CharField(
+        max_length=2,
+        blank=True,
+        default="",
+        choices=PromptCacheTTL.choices,
+        help_text="Prompt cache TTL requested for this call; blank when prompt caching was off",
+    )
 
     def __str__(self):
         preview = self.message[:50] + "..." if len(self.message) > 50 else self.message
@@ -143,6 +161,15 @@ class Assistant(models.Model):
         blank=True,
         help_text="Inference configuration (e.g., temperature, topP, maxTokens)",
     )
+    prompt_cache_enabled = models.BooleanField(
+        default=False, help_text="Place Bedrock prompt cache checkpoints after the static prompt prefix"
+    )
+    prompt_cache_ttl = models.CharField(
+        max_length=2,
+        choices=PromptCacheTTL.choices,
+        default=PromptCacheTTL.FIVE_MINUTES,
+        help_text="How long Bedrock keeps a cached prefix after its last use (Claude models support 5m and 1h)",
+    )
     is_active = models.BooleanField(default=False, help_text="Active/Inactive state for the assistant")
     description = models.TextField(blank=True, default="")
 
@@ -157,7 +184,8 @@ class Assistant(models.Model):
             prompt_preview = "No Prompt Selected"
         return (
             f"Assistant: {self.name} (PK: {self.pk}) | Model: {model_name} | Active: {self.is_active} "
-            f"Prompt Preview: {prompt_preview} | Config: {self.inference_config} | Description: {self.description}"
+            f"Prompt Preview: {prompt_preview} | Config: {self.inference_config} | "
+            f"Prompt Cache: {self.prompt_cache_enabled} ({self.prompt_cache_ttl}) | Description: {self.description}"
         )
 
     class Meta:

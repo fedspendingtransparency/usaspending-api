@@ -1,0 +1,1067 @@
+{
+ "mode": "off",
+ "results": [
+  {
+   "case_id": 1,
+   "session_id": "73ba2b5e-a66a-4b4f-9bdb-7baa7ceeb554",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 100,
+   "session_id": "fc21a6fe-593a-4e3d-8a9f-40aa00ae3357",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 101,
+   "session_id": "ab961c8e-84a4-4467-a57d-02df55c32dda",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 102,
+   "session_id": "b7238e3f-2f11-4282-928e-909dee6b02e6",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How many awards for COVID-19 disaster emergency funding"
+  },
+  {
+   "case_id": 103,
+   "session_id": "8c95f271-4141-4f58-8ead-6bccec460a35",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How many awards for Infrastructure law (IIJA) funding"
+  },
+  {
+   "case_id": 104,
+   "session_id": "279a3ee5-1f5f-4ca0-916d-625158af79d8",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 105,
+   "session_id": "4147ca38-0fe6-4dca-aa6b-969080561ba0",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 106,
+   "session_id": "08ad4ff6-b4ff-4d1a-b5a0-9189f9886464",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "All assistance awards given out for COVID-19 disaster emergency funding in 2020"
+  },
+  {
+   "case_id": 107,
+   "session_id": "f213643d-4663-479a-becd-09b77e99175e",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "All assistance awards given out for COVID-19 disaster emergency funding in 2020 to recipients in California"
+  },
+  {
+   "case_id": 108,
+   "session_id": "65e05f3e-0d38-49cf-bb7c-9d3e3c8dc336",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 109,
+   "session_id": "db194931-fe40-4a64-9a99-f1525db1c752",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 11,
+   "session_id": "5a6bb8a2-e1c1-4fc7-8eb2-8fa7950444c5",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 110,
+   "session_id": "805d083a-36d9-4981-aec8-88b781a2aaf3",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 111,
+   "session_id": "481af313-1944-4f54-a794-74944c8289a6",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 112,
+   "session_id": "f8684dde-7039-4747-9285-b7dbf3028ac9",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 113,
+   "session_id": "e77873d6-c23a-4127-af7e-97626f06182b",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How many awards from the Access Board account for Salaries and Expenses"
+  },
+  {
+   "case_id": 114,
+   "session_id": "af06e6c4-9155-4160-b3c2-0dff6e394445",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "Awards under U.S. Department of the Treasury account"
+  },
+  {
+   "case_id": 115,
+   "session_id": "670b33b7-2a43-4498-b251-b2eec15bf160",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "All Department of Energy awards given from the Office of Fossil Energy and the Office of Petroleum Reserves accounts"
+  },
+  {
+   "case_id": 116,
+   "session_id": "d828a6f2-2ddf-48b9-a78b-9fffae7ec4d3",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 117,
+   "session_id": "73d3bb39-d7c9-4bbc-a866-430830335206",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 118,
+   "session_id": "17b55a3f-13cd-48eb-a88d-2ad25dcc600b",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 119,
+   "session_id": "32b642de-27e4-4610-a12f-26d488ea3e4d",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 12,
+   "session_id": "58144267-1cde-4fe7-9336-f1da8ca9b6c8",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 120,
+   "session_id": "5b10a268-e1c7-45c3-9b5a-8647a5e99fc4",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 121,
+   "session_id": "4082dd5b-625d-4aee-916b-51a7a00181b0",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How Women-Owned Small Businesses set asides were awarded?"
+  },
+  {
+   "case_id": 122,
+   "session_id": "e53f429f-a637-4789-b40a-e2ddea8e62cc",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 123,
+   "session_id": "135da084-0a73-4899-bea1-a24261dd042a",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "Awards available to Native American owned businesses"
+  },
+  {
+   "case_id": 124,
+   "session_id": "29ff9010-a76a-4d9b-89ce-e9d734a043e4",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 125,
+   "session_id": "8e6537e9-2c99-48d3-a631-977f1b4777f2",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "Fixed-priced contracts set aside for veteran-owned businesses for consulting services in the specified year"
+  },
+  {
+   "case_id": 126,
+   "session_id": "43142f08-16bc-4ba3-a771-37b1e9b48059",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 127,
+   "session_id": "3dd4410d-8d14-4692-a278-0fa7e23141bf",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 128,
+   "session_id": "22919b21-019b-470e-83ae-c566dfea2c7a",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 129,
+   "session_id": "47fd71d8-88d1-4be7-9fec-cceee7395c32",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 130,
+   "session_id": "fcff94f0-09c7-4f5c-9cba-ee3c54731563",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 131,
+   "session_id": "e61752de-fa02-495f-8d51-e2b8bff5216c",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "List all spending on U.S. Immigration and Customs Enforcement"
+  },
+  {
+   "case_id": 132,
+   "session_id": "82cc61fe-1e43-4918-8f65-19d0c3bb7e52",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 133,
+   "session_id": "fa97632c-1080-457c-8fee-06d71e1b53ad",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 134,
+   "session_id": "003e4861-e756-4b68-8f5b-1349bf4dc05c",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 135,
+   "session_id": "f65fb30d-518d-4809-b0ef-86b9648b3dd3",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 136,
+   "session_id": "5d6d7f87-72ac-4e8f-8450-8d4039f61d31",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 137,
+   "session_id": "b8344e15-4b81-4502-8e8b-13fcf60e759e",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 138,
+   "session_id": "a5f8f8e4-cefa-4fa3-9a74-587092b84ef5",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 139,
+   "session_id": "ffdf5d78-4a92-48e8-9bbe-bc5b5f3af7ca",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "All spending on the updates to the White House ballroom in the current fiscal year"
+  },
+  {
+   "case_id": 14,
+   "session_id": "a962b190-37bb-407d-a083-42301b01408f",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 140,
+   "session_id": "cafc243c-b735-4f48-a53f-4c5dff730d86",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 141,
+   "session_id": "f7516015-56cf-4d79-9fb0-bdd424f36b05",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 142,
+   "session_id": "ccf6e14b-d057-4b9d-b091-27204a363bf3",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "All the SpaceX contracts in Texas"
+  },
+  {
+   "case_id": 143,
+   "session_id": "8ba7471d-9e2e-4f58-aba9-d543c1136def",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 144,
+   "session_id": "725d3034-6ba2-4edf-a198-64a73608cc2f",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 145,
+   "session_id": "2602e474-3604-447f-b573-0fa707188d4e",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 146,
+   "session_id": "7adf4396-7166-4db4-9e3d-bdd4d1a02892",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 147,
+   "session_id": "746df1ab-73ef-4e06-a7fb-8c3b7171cc0d",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 148,
+   "session_id": "ed82cab2-489f-494b-86dc-fe6f54ae32f1",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 15,
+   "session_id": "811aa798-163a-424d-a9b4-05fc997f6eed",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 150,
+   "session_id": "0f0f4638-7a16-409d-bc2e-c1c1412b01fc",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 151,
+   "session_id": "29a0b170-8607-4b48-ae14-186b4c9df3b1",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 152,
+   "session_id": "436e3697-f2fc-4eda-bfce-7e07fe33d036",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 153,
+   "session_id": "e0a63eaf-bc19-4edd-8281-30c2de67596e",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 154,
+   "session_id": "f9072ddb-469a-4635-9353-08b14fed980a",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 155,
+   "session_id": "d20cae90-81da-4f09-ad8b-b85fb2958ae1",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 156,
+   "session_id": "d3bf3b3d-9118-41f3-b00e-e9618a7bf4d0",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 157,
+   "session_id": "3ab3281e-fe0e-4574-adf5-42032ae41c22",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 158,
+   "session_id": "a2808fa2-2ba8-48ba-81ba-757c2b175ec7",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 159,
+   "session_id": "19dba5eb-7f23-46ed-b623-af204f34ae3a",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 16,
+   "session_id": "12bb36a9-9b9e-4697-9ea7-26aa331f2c24",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "List all recipients receiving money from Treasury in <specific_month_year>"
+  },
+  {
+   "case_id": 160,
+   "session_id": "586459b6-fab7-4480-83d6-95a079617e4c",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 161,
+   "session_id": "d6cd62f8-3f75-4af1-8094-f5984b27274b",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 162,
+   "session_id": "5ddf4502-3668-4a15-b638-986067df5311",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 163,
+   "session_id": "a4b961df-b31d-47ab-b100-7782b81d056b",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 164,
+   "session_id": "7e66238f-fc97-41ca-af70-dd58585a497d",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 165,
+   "session_id": "7962bdf0-aeb6-4a8f-92f8-119f2ddacffd",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 168,
+   "session_id": "23655dfa-214e-4d59-a5aa-9c6b29a9ad98",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 169,
+   "session_id": "105d7ca1-ef3b-4d90-92b9-6ef350efdbda",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 17,
+   "session_id": "264da30d-5201-48a2-b740-b1b0dbba0364",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 170,
+   "session_id": "51161845-8a8a-4e94-851c-f401099f939e",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 174,
+   "session_id": "b27754d8-e81f-4f61-9bb5-6067c2536cff",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 175,
+   "session_id": "bba2389b-ade1-4c54-a1f4-b297a82338e4",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How much taxpayer dollars went to defense contractors in the specified year?"
+  },
+  {
+   "case_id": 177,
+   "session_id": "24016591-835b-4d7b-8de9-d6cae1b5c919",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 179,
+   "session_id": "24c9d84f-f0cf-4a96-ba01-644342e480cb",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 18,
+   "session_id": "3abeab16-1407-4992-9411-4023ee1e339a",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 180,
+   "session_id": "2fe6e663-3ab6-4131-aee7-52597e45d837",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "Awards for stimulus funding"
+  },
+  {
+   "case_id": 181,
+   "session_id": "1bd2913a-70ba-4dae-a56a-fb56dea17d7a",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How much did we give to foreign aid from the Department of State last year?"
+  },
+  {
+   "case_id": 182,
+   "session_id": "65c8ccbf-d28a-4c39-a3b5-ea000b253831",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 183,
+   "session_id": "94539d15-d05d-41ca-8be2-c79c569a890d",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 184,
+   "session_id": "d1677bdd-c0ff-426b-92bf-138bd668d5f2",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How much R&D spending by Department of Defense"
+  },
+  {
+   "case_id": 185,
+   "session_id": "bd7d99f2-e64a-4790-9198-e36b51144f87",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "Total spending on border wall construction by the Department of Homeland Security from 2017 to 2020"
+  },
+  {
+   "case_id": 187,
+   "session_id": "a35ffa6a-8925-4af0-8bed-9516a214951b",
+   "verdict": "out_of_scope",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 188,
+   "session_id": "57701751-732d-4fe7-998e-13bf4a7f2d9b",
+   "verdict": "out_of_scope",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 190,
+   "session_id": "028abc2d-0d3c-4b19-b6de-2766b46f50e6",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "Federal assistance programs for climate change"
+  },
+  {
+   "case_id": 192,
+   "session_id": "5f3b0628-9340-4f81-9ae7-906dec501336",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 193,
+   "session_id": "6c4fbd3b-5006-4b88-9256-24cad1421a8b",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "Awards from 2017 to 2021"
+  },
+  {
+   "case_id": 195,
+   "session_id": "112f9209-0786-460d-a639-6a16df914fae",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 196,
+   "session_id": "4ae9d883-3035-4932-99b5-27f9600891ce",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 197,
+   "session_id": "1cdba04e-cff7-483f-ab82-62a7ad635d22",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 198,
+   "session_id": "5f3cba91-ddbf-43a3-a24e-411a2f9399dd",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 2,
+   "session_id": "46b27b06-f7d8-475c-a82a-99b8a670f802",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 20,
+   "session_id": "bbd6fd3c-8dbf-49b4-bdf7-c3a8fef84795",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 201,
+   "session_id": "b8cd48e2-a1db-472f-880b-5cc7051bf4d7",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 202,
+   "session_id": "38bdea9c-3468-4433-933e-c50bfb1c9b11",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 21,
+   "session_id": "3c1ca82f-f9e0-4112-a805-69c993546d1e",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 23,
+   "session_id": "f1aa1fb2-9b83-4a90-bd5c-6390fbc1fe48",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 24,
+   "session_id": "641211cb-7710-4bb4-8270-46e1c1930237",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How many awards were given to Space Exploration Technologies in the last 5 years?"
+  },
+  {
+   "case_id": 25,
+   "session_id": "4f0ac065-b5ab-4d34-9e68-f9a6620433a3",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 26,
+   "session_id": "9508c8ae-67e4-4cca-b30c-7cec6a0dac85",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 27,
+   "session_id": "6cd58b0d-4f8d-417e-a663-3e1ef9a3554c",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 28,
+   "session_id": "1bee95c0-a291-489a-8746-b05e208cc5c1",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 29,
+   "session_id": "5f5bf426-82e9-4c39-8fe9-f52803a01652",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 3,
+   "session_id": "b99cce06-b851-4aef-a52e-60fe345ff6cd",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 30,
+   "session_id": "e42cb83d-972b-4fca-89ff-c7093219fc2e",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How much funding did the United States Agency for International Development give to overseas companies in fiscal year 2023?"
+  },
+  {
+   "case_id": 31,
+   "session_id": "36e9ce14-9a2d-4288-a023-a84ebe8da718",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How much money was allocated to healthcare by Health and Human Services"
+  },
+  {
+   "case_id": 32,
+   "session_id": "fdbdb556-1dad-413e-a3b7-48d287a03e17",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How much did the Department of Health and Human Services invest in healthcare"
+  },
+  {
+   "case_id": 34,
+   "session_id": "64a442aa-3dd5-40de-b731-6855cf4d7ec3",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 35,
+   "session_id": "f7e10f54-d925-43fa-b55a-87316a5177d4",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 36,
+   "session_id": "5598214b-3224-47bc-9caa-71f122f5f88e",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How much was contracted to Booz Allen for artificial intelligence last month?"
+  },
+  {
+   "case_id": 37,
+   "session_id": "25a17ea3-241f-49c7-8201-fa28e4c68e08",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 38,
+   "session_id": "bb37c41d-6776-4089-90c8-b12455429cea",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 39,
+   "session_id": "d7a6165a-5b2f-41b1-82cd-6c4ecf18b11e",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 4,
+   "session_id": "0b2799dc-382e-4129-9c13-5159f5b08374",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 40,
+   "session_id": "109b2e45-1379-46f6-b9fa-ffb21f71db50",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How much federal funding does the Virginia Department of Motor Vehicles (DMV) get each year?"
+  },
+  {
+   "case_id": 41,
+   "session_id": "56718dd2-983d-415e-aa53-a0cbc57bc77f",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How much was awarded by the city of Fairfax, Virginia"
+  },
+  {
+   "case_id": 42,
+   "session_id": "bb33ef4d-3d17-47c7-ae3d-801bf2cef839",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How many contract IDVs were given to companies in the District of Columbia, Maryland, and Virginia last year?"
+  },
+  {
+   "case_id": 43,
+   "session_id": "9b99bc5f-16be-48bf-8aa6-178f5f5b753b",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How much funding did U.S. Customs and Border Protection receive for this fiscal year?"
+  },
+  {
+   "case_id": 44,
+   "session_id": "b67f87b2-aabd-4d87-b26c-130b7950ef56",
+   "verdict": "out_of_scope",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 45,
+   "session_id": "c1263cb5-e91a-492c-b667-2f43d582dd53",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 46,
+   "session_id": "b3696c2d-ec42-459d-9742-1e20197f7dbe",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "List all cooperative agreements given for U.S. Citizenship and Immigration Services in California"
+  },
+  {
+   "case_id": 47,
+   "session_id": "c293526b-8553-4f13-8009-52bd216dc52a",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "Total funding to African American owned businesses last year"
+  },
+  {
+   "case_id": 48,
+   "session_id": "53cb990b-299c-4d8a-8a61-9d1278726841",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How many disabled veteran-owned small businesses receive funding"
+  },
+  {
+   "case_id": 49,
+   "session_id": "b131983e-44fa-4f77-9f41-53c633584ca3",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 5,
+   "session_id": "1d9e1c83-2900-4010-b95a-846352efd682",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 50,
+   "session_id": "87f7cd4d-efd6-48cd-8a04-f3747c878634",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 53,
+   "session_id": "7b89bcbd-0d8f-4a78-a31f-376452f89ce4",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 54,
+   "session_id": "026fda64-1b7c-4e52-8139-e98a02ae428f",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "Awards to Tesla"
+  },
+  {
+   "case_id": 56,
+   "session_id": "413f80ed-5e29-43bc-8d1e-cbca72a69f2a",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 57,
+   "session_id": "f00357e0-a81d-4698-9913-5ad33c0fa5e2",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 58,
+   "session_id": "257ef71e-6570-4915-9341-9f00509da7c5",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 59,
+   "session_id": "e890de85-3081-4945-b2b4-0ff707885820",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 6,
+   "session_id": "9b1fd4a4-05d0-4293-b734-23dcff1cbb00",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 60,
+   "session_id": "deb62b86-4d5a-4f85-bd58-033b291926b4",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 61,
+   "session_id": "4ef82d7b-1b24-448b-8c0f-5ff917fd9fd0",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 62,
+   "session_id": "43dc85ae-7652-4d23-871e-b3a5e19c22bb",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 63,
+   "session_id": "5b33e860-9a4a-452a-8109-41322c81ba3f",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 64,
+   "session_id": "a9170f97-eabe-417f-a638-daf205422835",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 65,
+   "session_id": "40dfb2bf-04bb-4e55-88a6-c3f6541df6f0",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 67,
+   "session_id": "011b5d20-13e2-4fde-81bd-f50b3e8ff578",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How many non-grants were awarded by the Department of Homeland Security last year?"
+  },
+  {
+   "case_id": 68,
+   "session_id": "ece4cc33-a0fd-4fe0-bec3-79baa8596ba7",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 69,
+   "session_id": "f153ee5e-c15e-491b-98e5-c7b2e18623cd",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 7,
+   "session_id": "28c0cc8a-3f1f-4efb-ad04-bc674e407b7b",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 70,
+   "session_id": "3baad684-f09f-4d53-9d85-d13b7b2c478c",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "Federal assistance programs for homelessness"
+  },
+  {
+   "case_id": 71,
+   "session_id": "2fbc885c-f57c-4720-8743-5468a7f59b5b",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 72,
+   "session_id": "d03d2d72-ec9c-4a25-a556-c8a907181cf2",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 73,
+   "session_id": "08c7cbc5-2a54-486c-8aa3-96bf03bf2e6f",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 75,
+   "session_id": "eaf66174-7cee-4e10-9cdf-240f01498e1a",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How many grants under assistance listing 14"
+  },
+  {
+   "case_id": 76,
+   "session_id": "cba0250d-bf9b-47ca-9d9b-9a6c8ccad3d8",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 77,
+   "session_id": "775465e3-e3e0-4b0a-8695-dbd769777284",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How much money was given under assistance listing 14, 15, 16 to nonprofits"
+  },
+  {
+   "case_id": 78,
+   "session_id": "19396a7b-32f4-4e87-a118-ae095bc57725",
+   "verdict": "answerable_after_rephrase",
+   "rewritten_query": "How many awards did Space Exploration Technologies receive?"
+  },
+  {
+   "case_id": 79,
+   "session_id": "3f69f446-a0a5-4613-9699-75764d2b422e",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 8,
+   "session_id": "f72b2b00-81a3-4c08-9418-72bc47401def",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 81,
+   "session_id": "41068227-781f-4c06-9b22-4fa9b03f3985",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 82,
+   "session_id": "3f346184-59f4-47a0-9f89-0f23bcc835f4",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 83,
+   "session_id": "5413517a-28c2-4ed5-9908-f2e15e448e5a",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 84,
+   "session_id": "6be0f27b-7109-4069-8add-b884b553280b",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 85,
+   "session_id": "70d2e771-44e2-4703-84d1-69482d43e02f",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 86,
+   "session_id": "6388116b-c197-4765-9a15-867587b7d301",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 87,
+   "session_id": "a4ce156b-a2b7-4fde-a85f-7e28e28cf1c9",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 88,
+   "session_id": "b872040a-7f5f-4686-b508-a70881c51407",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 89,
+   "session_id": "984b69d1-3a39-45c8-ae21-31727d987758",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 9,
+   "session_id": "e47bd1d6-fd78-41eb-8fe6-c4580028eaf2",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 90,
+   "session_id": "d220589f-2594-40ff-80ed-c415a754a465",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 91,
+   "session_id": "57924aca-01ad-49ca-b0d4-852c0312bd94",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 92,
+   "session_id": "c554ad0f-e06c-451d-8db5-8aa26dc0b1c5",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 93,
+   "session_id": "0696c6e0-18f4-4616-826c-5b24822aeebe",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 94,
+   "session_id": "49095a9e-b471-4108-9e73-970cc2a4194f",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 95,
+   "session_id": "af866bae-5b4f-454e-ada3-535117c9f3a4",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 96,
+   "session_id": "ae8c1317-fe7a-480c-bcf8-e4ae6ba41af6",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 97,
+   "session_id": "ae9df44c-0279-4983-aba7-ae7581f4e2c7",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 98,
+   "session_id": "9b637d6d-94b7-4706-b403-6763506d1075",
+   "verdict": "answerable",
+   "rewritten_query": null
+  },
+  {
+   "case_id": 99,
+   "session_id": "b0b11172-8058-40f1-b9a4-ba8352c9cb07",
+   "verdict": "answerable",
+   "rewritten_query": null
+  }
+ ]
+}
