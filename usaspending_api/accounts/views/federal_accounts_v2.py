@@ -54,7 +54,10 @@ class ObjectClassFederalAccountsViewSet(APIView):
 
         # get fin based on tas, select oc, make distinct values
         financial_account_queryset = (
-            FinancialAccountsByProgramActivityObjectClass.objects.filter(treasury_account__in=tas_ids)
+            FinancialAccountsByProgramActivityObjectClass.objects.filter(
+                treasury_account__in=tas_ids,
+                submission__submission_window__lte=now(),
+            )
             .select_related("object_class")
             .distinct("object_class")
         )

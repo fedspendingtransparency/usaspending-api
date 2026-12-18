@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from usaspending_api.common.cache_decorator import cache_response
 from usaspending_api.common.exceptions import InvalidParameterException
+from usaspending_api.common.helpers.date_helper import now
 from usaspending_api.common.validator.tinyshield import TinyShield
 from usaspending_api.references.models.gtas_sf133_balances import GTASSF133Balances
 from usaspending_api.common.helpers.generic_helper import get_account_data_time_period_message
@@ -44,6 +45,7 @@ class TotalBudgetaryResources(APIView):
         fiscal_period = validated.get("fiscal_period", None)
         gtas_queryset = GTASSF133Balances.objects.values("fiscal_year", "fiscal_period")
 
+
         if fiscal_period:
             if not fiscal_year:
                 raise InvalidParameterException("fiscal_period was provided without fiscal_year.")
@@ -51,7 +53,10 @@ class TotalBudgetaryResources(APIView):
                 gtas_queryset = gtas_queryset.filter(fiscal_year=fiscal_year, fiscal_period=fiscal_period)
 
         elif fiscal_year:
-            gtas_queryset = gtas_queryset.filter(fiscal_year=fiscal_year)
+            if fiscal_year > now().year:
+                raise InvalidParameterException("fiscal_period was provided without fiscal_year.")
+            else:    
+                gtas_queryset = gtas_queryset.filter(fiscal_year=fiscal_year)
 
         results = gtas_queryset.annotate(total_budgetary_resources=Sum("total_budgetary_resources_cpe")).order_by(
             "-fiscal_year", "-fiscal_period"
