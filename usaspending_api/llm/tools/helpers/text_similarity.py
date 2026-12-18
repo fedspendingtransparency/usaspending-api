@@ -7,20 +7,7 @@ from django.db.models import Case, Count, Expression, FloatField, Q, QuerySet, V
 from django.db.models.functions import Greatest
 from django.db.models.lookups import GreaterThanOrEqual
 
-# Trigram similarity compares the whole query to the whole field, so one keyword scores low against a description that
-# is mostly other words ("guns" against "GUNS, OVER 125MM THROUGH 150MM" scores 0.18). Strict word similarity compares
-# the query to the best matching run of whole words in the field, so the same keyword scores 1.0, and a misspelling of
-# it (e.g. "torpedos" against "TORPEDO") still scores about 0.7. Text with nothing in common lands around 0.25, and a
-# field that shares only one word of a two word query ("chemical weapons" against "CHEMICALS AND CHEMICAL PRODUCTS")
-# lands around 0.53, which is not a match for the whole query. Scores under this minimum count as no match instead of
-# lifting the hybrid score of a row that has no real match, while a misspelled keyword (about 0.65 to 0.7) still counts.
 WORD_SIMILARITY_MIN_SCORE = 0.6
-
-# A word found in many rows says little about what a row is about: "assistance" is in 9% of the assistance listing
-# titles and "program" in 28%, while "torpedo", "vaccine" and "immigration" are each in well under 1%. A query that is
-# expanded into variations (e.g. "visa assistance") matches every title containing such a word, which lifted unrelated
-# rows above the real match. A word that is in at least this share of a table's rows, and in at least
-# GENERIC_WORD_MIN_ROWS of them (so a table too small to judge by has no generic words), is left out of the word match.
 GENERIC_WORD_MIN_SHARE = 0.06
 GENERIC_WORD_MIN_ROWS = 25
 
