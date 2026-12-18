@@ -75,26 +75,38 @@ class LoggingMiddleware(MiddlewareMixin):
 
     server_logger = logging.getLogger("server")
 
-    start = None
-    log = None
+    # Per-request state lives on the request object. Django builds ONE middleware
+    # instance per process, so instance attributes would be shared by every
+    # in-flight request under threads or ASGI and log lines would get mixed up.
+    _START_ATTR = "_usaspending_log_start"
+    _LOG_ATTR = "_usaspending_log"
 
     def process_request(self, request: Request) -> None:
         """Func called when a request is called on server, function stores request fields for logging"""
-        self.start = time.perf_counter()
+        setattr(request, self._START_ATTR, time.perf_counter())
 
-        self.log = {
+        log = {
             "path": request.path,
             "remote_addr": get_remote_addr(request),
             "host": request.get_host(),
             "method": request.method,
             "timestamp": now().strftime("%m/%d/%y %H:%M:%S"),
         }
+        setattr(request, self._LOG_ATTR, log)
 
         try:
             # When request body is returned  as <class 'bytes'>
-            self.log["request"] = getattr(request, "_body", request.body).decode("ASCII")
+            log["request"] = getattr(request, "_body", request.body).decode("ASCII")
         except UnicodeDecodeError:
-            self.log["request"] = getattr(request, "_body", request.body)
+            log["request"] = getattr(request, "_body", request.body)
+
+    def _get_log(self, request: Request) -> dict:
+        log = getattr(request, self._LOG_ATTR, None)
+        if log is None:
+            # process_request did not run for this request (another middleware answered it).
+            self.process_request(request)
+            log = getattr(request, self._LOG_ATTR)
+        return log
 
     def process_response(self, request: Request, response: Response) -> Response:
         """
@@ -103,47 +115,49 @@ class LoggingMiddleware(MiddlewareMixin):
         """
 
         status_code = response.status_code
+        log = self._get_log(request)
 
-        self.log["status_code"] = status_code
-        self.log["response_ms"] = self.get_response_ms()
-        self.log["traceback"] = None
+        log["status_code"] = status_code
+        log["response_ms"] = self.get_response_ms(request)
+        log["traceback"] = None
         if response.headers:
             if "key" in response.headers and len(response.headers["key"]) >= 2:
-                self.log["cache_key"] = response.headers["key"][1]
+                log["cache_key"] = response.headers["key"][1]
             if "cache-trace" in response.headers and len(response.headers["cache-trace"]) >= 2:
-                self.log["cache_trace"] = response.headers["cache-trace"][1]
+                log["cache_trace"] = response.headers["cache-trace"][1]
 
         if 100 <= status_code < 400:
             # Logged at an INFO level: 1xx (Informational), 2xx (Success), 3xx Redirection
-            self.log["status"] = "INFO"
-            self.server_logger.info(self.get_message_string(), extra=self.log)
+            log["status"] = "INFO"
+            self.server_logger.info(self.get_message_string(log), extra=log)
         elif 400 <= status_code < 500:
             # Logged at an WARNING level: 4xx (Client error)
-            self.log["status"] = "WARNING"
+            log["status"] = "WARNING"
 
             # Get response message
             try:
                 # If API returns error message
-                self.log["error_msg"] = str(response.data)
+                log["error_msg"] = str(response.data)
             except AttributeError:
                 # For cases when Django responds with an error template, get the response content (byte string)
-                self.log["error_msg"] = response.getvalue().decode("UTF-8")
+                log["error_msg"] = response.getvalue().decode("UTF-8")
 
             # Adding separate error message to message field for user to view error on Kibana default view
-            error_msg_str = "[" + self.log["error_msg"] + "]"
+            error_msg_str = "[" + log["error_msg"] + "]"
 
-            self.server_logger.warning("{} {}".format(self.get_message_string(), error_msg_str), extra=self.log)
+            self.server_logger.warning("{} {}".format(self.get_message_string(log), error_msg_str), extra=log)
         else:
             # 500 or greater messages will be processed by the process_exception function
             pass
 
         return response
 
-    def get_message_string(self) -> str:
+    @staticmethod
+    def get_message_string(log: dict) -> str:
         """Returns logging info as string for message"""
         return (
             "[{timestamp}] [{status}] [{method}] [{path} : {status_code}]"
-            " [{remote_addr}] [{host}] [{response_ms}]".format(**self.log)
+            " [{remote_addr}] [{host}] [{response_ms}]".format(**log)
         )
 
     def process_exception(self, request: Request, exception: Exception) -> None:
@@ -152,18 +166,19 @@ class LoggingMiddleware(MiddlewareMixin):
         Logs exception as an error when a request cannot return a response.
         400 errors return a response whether either defined by the user or as a default HTTP404 response by Django
         """
+        log = self._get_log(request)
 
-        self.log["status_code"] = 500  # Unable to get status code from exception server return 500 as default
-        self.log["response_ms"] = self.get_response_ms()
-        self.log["status"] = "ERROR"
-        self.log["timestamp"] = now().strftime("%d/%m/%y %H:%M:%S")
-        self.log["traceback"] = traceback.format_exc()
+        log["status_code"] = 500  # Unable to get status code from exception server return 500 as default
+        log["response_ms"] = self.get_response_ms(request)
+        log["status"] = "ERROR"
+        log["timestamp"] = now().strftime("%d/%m/%y %H:%M:%S")
+        log["traceback"] = traceback.format_exc()
 
-        self.server_logger.error("%s", self.get_message_string(), extra=self.log)
+        self.server_logger.error("%s", self.get_message_string(log), extra=log)
 
-    def get_response_ms(self) -> int:
+    def get_response_ms(self, request: Request) -> int:
         """Returns time elapsed from request to response/exception"""
-        duration = time.perf_counter() - self.start
+        duration = time.perf_counter() - getattr(request, self._START_ATTR, time.perf_counter())
         return int(duration * 1000)
 
 
