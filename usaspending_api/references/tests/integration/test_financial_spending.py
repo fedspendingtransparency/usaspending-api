@@ -159,6 +159,53 @@ def financial_spending_data(db):
         ussgl490110_rein_deliv_ord_cpe=0,
     )
 
+    # Revealed in 3099, should not be reported ever before 3099
+    dabs_X = baker.make(
+        "submissions.DABSSubmissionWindowSchedule",
+        id=9999,
+        submission_reveal_date="3099-01-01",
+    )
+    object_class_X = baker.make(
+        "references.ObjectClass",
+        major_object_class="00",
+        major_object_class_name="Zero object type, override me",
+        object_class="ocCode2",
+        object_class_name="ocName2",
+    )
+    tasX = baker.make("accounts.TreasuryAppropriationAccount", funding_toptier_agency=ttagency1)
+    submission_X = baker.make(
+        "submissions.SubmissionAttributes",
+        reporting_fiscal_year=2017,
+        toptier_code="abc",
+        is_final_balances_for_fy=True,
+        submission_window=dabs_X,
+    )
+    baker.make(
+        "financial_activities.FinancialAccountsByProgramActivityObjectClass",
+        object_class=object_class_X,
+        obligations_incurred_by_program_object_class_cpe=1000,
+        submission=submission_X,
+        treasury_account=tasX,
+        gross_outlay_amount_by_program_object_class_cpe=0,
+        deobligations_recoveries_refund_pri_program_object_class_cpe=0,
+        ussgl487200_down_adj_pri_ppaid_undel_orders_oblig_refund_cpe=0,
+        ussgl497200_down_adj_pri_paid_deliv_orders_oblig_refund_cpe=0,
+        prior_year_adjustment="X",
+        ussgl480100_undelivered_orders_obligations_unpaid_cpe=0,
+        ussgl480200_undelivered_orders_oblig_prepaid_advanced_cpe=0,
+        ussgl487100_down_adj_pri_unpaid_undel_orders_oblig_recov_cpe=0,
+        ussgl488100_upward_adjust_pri_undeliv_order_oblig_unpaid_cpe=0,
+        ussgl488200_up_adjust_pri_undeliv_order_oblig_ppaid_adv_cpe=0,
+        ussgl490100_delivered_orders_obligations_unpaid_cpe=0,
+        ussgl490200_delivered_orders_obligations_paid_cpe=0,
+        ussgl490800_authority_outlayed_not_yet_disbursed_cpe=0,
+        ussgl497100_down_adj_pri_unpaid_deliv_orders_oblig_recov_cpe=0,
+        ussgl498100_upward_adjust_pri_deliv_orders_oblig_unpaid_cpe=0,
+        ussgl498200_upward_adjust_pri_deliv_orders_oblig_paid_cpe=0,
+        ussgl480110_rein_undel_ord_cpe=0,
+        ussgl490110_rein_deliv_ord_cpe=0,
+    )
+
 
 @pytest.mark.django_db
 def test_award_type_endpoint(client, financial_spending_data):

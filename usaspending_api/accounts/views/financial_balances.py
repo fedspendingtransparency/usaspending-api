@@ -57,6 +57,7 @@ class AgenciesFinancialBalancesViewSet(CachedDetailViewSet):
                 submission__reporting_fiscal_quarter=active_fiscal_quarter,
                 treasury_account_identifier__funding_toptier_agency=toptier_agency,
                 submission__is_final_balances_for_fy=True,
+                submission_window__submission_reveal_date__lte=now(),
             )
             .annotate(fiscal_year=F("submission__reporting_fiscal_year"))
             .values("fiscal_year")
