@@ -363,7 +363,11 @@ class Command(BaseCommand):
                 path = Path(path)
             if self.verbosity > 1:
                 logger.info(f"Removing {path}")
-            path.unlink()
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                # Cleanup is best-effort; a failure here must not mask the original error or abort other removals.
+                logger.exception(f"Unable to remove {path}")
 
     def generate_download_files(self, index: int, monthly_download: MonthlyDownload) -> CSVDownloadMetadata:
         with Timer(self.thread_log_message(index, f"Generate download for {monthly_download.file_names[0]}")):
@@ -401,22 +405,29 @@ class Command(BaseCommand):
             object_keys = download_metadata.object_keys
             zip_file_path = self.working_dir_path / f"{file_name}.zip"
 
-            logger.info(self.thread_log_message(index, f"Adding {len(file_paths)} files to zip file"))
-            append_files_to_zip_file(download_metadata.filepaths, zip_file_path)
+            try:
+                if zip_file_path.exists():
+                    logger.warning(self.thread_log_message(index, f"Removing pre-existing zip file {zip_file_path}"))
+                    zip_file_path.unlink()
 
-            logger.info(self.thread_log_message(index, "Uploading zip file to S3"))
-            upload_download_file_to_s3(zip_file_path)
+                logger.info(self.thread_log_message(index, f"Adding {len(file_paths)} files to zip file"))
+                append_files_to_zip_file(file_paths, zip_file_path)
 
-            logger.info(self.thread_log_message(index, f"Attempting to delete {len(object_keys)} S3 objects"))
-            deleted_keys = delete_s3_objects(CONFIG.BULK_DOWNLOAD_S3_BUCKET_NAME, key_list=object_keys)
+                logger.info(self.thread_log_message(index, "Uploading zip file to S3"))
+                upload_download_file_to_s3(zip_file_path)
 
-            if self.verbosity > 1:
-                logger.info(self.thread_log_message(index, f"Deleted {len(deleted_keys)} S3 objects"))
-                for key in deleted_keys:
-                    logger.info(self.thread_log_message(index, f"Deleted key: {key}"))
+                logger.info(self.thread_log_message(index, f"Attempting to delete {len(object_keys)} S3 objects"))
+                deleted_keys = delete_s3_objects(CONFIG.BULK_DOWNLOAD_S3_BUCKET_NAME, key_list=object_keys)
 
-            logger.info(self.thread_log_message(index, "Cleaning up"))
-            self.cleanup(download_metadata.filepaths)
+                if self.verbosity > 1:
+                    logger.info(self.thread_log_message(index, f"Deleted {len(deleted_keys)} S3 objects"))
+                    for key in deleted_keys:
+                        logger.info(self.thread_log_message(index, f"Deleted key: {key}"))
+            finally:
+                # Always remove local artifacts (CSVs and the zip), including when an error occurs above, so
+                # nothing is left behind to be picked up by a subsequent run.
+                logger.info(self.thread_log_message(index, "Cleaning up"))
+                self.cleanup([*file_paths, zip_file_path])
 
             return download_metadata
 
