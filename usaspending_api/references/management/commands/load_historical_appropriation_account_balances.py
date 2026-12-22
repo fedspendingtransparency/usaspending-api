@@ -31,6 +31,7 @@ import argparse
 import logging
 import os
 from pathlib import Path
+from typing import TextIO
 
 import psycopg
 from django.conf import settings
@@ -92,7 +93,6 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-
         parser.add_argument(
             "source_location",
             default=DEFAULT_CSV_LOCATION,
@@ -105,7 +105,6 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options) -> None:
-
         source_location = options["source_location"]
         logger.info(f"SOURCE CSV LOCATION: {source_location}")
 
@@ -117,13 +116,10 @@ class Command(BaseCommand):
                     with Timer(f"Copy {file_name}"):
                         uri = os.path.join(source_location, file_name)
                         file_path = RetrieveFileFromUri(uri).copy_to_temporary_file()
-                    with Timer(f"Get CSV headers from {file_name}"):
-                        headers = self._get_headers(file_path)
-                    with Timer(f"Create temporary table {table_name}"):
-                        self._create_temporary_table(table_name, headers)
-                    with Timer(f"Import {file_name}"):
-                        self._import_file(file_path, table_name)
-                    os.remove(file_path)
+                    try:
+                        self._load_file(file_path, file_name, table_name)
+                    finally:
+                        os.remove(file_path)
 
                 destination_table_name = HistoricalAppropriationAccountBalances._meta.db_table
                 with Timer(f"Empty {destination_table_name}"):
@@ -131,21 +127,32 @@ class Command(BaseCommand):
                 with Timer(f"Import into {destination_table_name}"):
                     self._import_data()
 
+    def _load_file(self, file_path: str, file_name: str, table_name: str) -> None:
+        # Open once and use the same handle for the header read and the COPY so the content
+        # that was validated is the content that is imported.
+        with open(file_path) as f:
+            with Timer(f"Get CSV headers from {file_name}"):
+                headers = self._get_headers(f)
+            with Timer(f"Create temporary table {table_name}"):
+                self._create_temporary_table(table_name, headers)
+            with Timer(f"Import {file_name}"):
+                self._import_file(f, table_name)
+
     def _create_temporary_table(self, table_name: str, headers: list[str]) -> None:
         columns = ", ".join(f"{h} {DATA_TYPE_MAPPING[h]}" for h in headers)
         sql = f"create temporary table {table_name} ({columns})"
         self.cursor.execute(sql)
 
-    def _get_headers(self, file_path: Path) -> list[str]:
-        with open(file_path) as f:
-            return next(f).strip().split(",")
+    def _get_headers(self, f: TextIO) -> list[str]:
+        f.seek(0)
+        return next(f).strip().split(",")
 
     def _import_data(self) -> psycopg.Cursor:
         sql = (Path(__file__).resolve().parent / "load_historical_appropriation_account_balances.sql").read_text()
         self.cursor.execute(sql)
 
-    def _import_file(self, file_path: Path, table_name: str) -> int:
+    def _import_file(self, f: TextIO, table_name: str) -> int:
         sql = f"copy {table_name} from stdin with (format csv, header)"
-        with open(file_path) as f:
-            self.cursor.copy(sql, f)
+        f.seek(0)
+        self.cursor.copy(sql, f)
         return self.cursor.rowcount
