@@ -2,11 +2,13 @@
 import os
 from unittest import mock
 
+# Third-party app imports
+import pytest
+
 # Core Django imports
 from django.core.management import CommandError, call_command
 
 # Third-party app imports
-import pytest
 from model_bakery import baker
 
 # Imports from your apps

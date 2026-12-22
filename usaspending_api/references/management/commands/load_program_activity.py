@@ -1,9 +1,10 @@
-import logging
-import boto3
-import os
 import csv
+import logging
+import os
+from typing import Any
 
-from django.core.management.base import BaseCommand, CommandError
+import boto3
+from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import transaction
 from django.db.models.functions import Upper
 
@@ -18,10 +19,10 @@ class Command(BaseCommand):
     help = "Loads program activity codes."
     logger = logging.getLogger("script")
 
-    def add_arguments(self, parser):
+    def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("file", nargs="?", help="the file to load")
 
-    def handle(self, *args, **options):
+    def handle(self, *args, **options) -> None:
         # Create the csv reader
         csv_file = options["file"]
         if not csv_file:
@@ -64,7 +65,7 @@ class Command(BaseCommand):
 
                 # Load program activity file in a single transaction to ensure
                 # integrity and to speed things up a bit
-                for idx, row in enumerate(reader):
+                for _idx, row in enumerate(reader):
                     get_or_create_program_activity(row)
         except Exception as e:
             self.logger.exception(e)
@@ -75,7 +76,7 @@ class Command(BaseCommand):
                 os.remove(csv_file)
 
 
-def get_or_create_program_activity(row):
+def get_or_create_program_activity(row: Any) -> bool:
     """
     Create or update a program activity object.
 
