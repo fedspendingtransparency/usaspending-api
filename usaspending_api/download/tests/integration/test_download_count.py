@@ -1,21 +1,20 @@
 import json
-import pytest
 import random
-
-from django.conf import settings
-from model_bakery import baker
 from unittest.mock import Mock
 
+import pytest
+from django.conf import settings
+from model_bakery import baker
 from rest_framework import status
 
 from usaspending_api.awards.v2.lookups.lookups import award_type_mapping
 from usaspending_api.common.helpers.generic_helper import get_generic_filters_message
-from usaspending_api.download.filestreaming import download_generation
 from usaspending_api.common.helpers.sql_helpers import get_database_dsn_string
+from usaspending_api.download.filestreaming import download_generation
 from usaspending_api.download.lookups import JOB_STATUS
 from usaspending_api.etl.award_helpers import update_awards
-from usaspending_api.search.tests.data.utilities import setup_elasticsearch_test
 from usaspending_api.search.models import TransactionSearch
+from usaspending_api.search.tests.data.utilities import setup_elasticsearch_test
 
 
 @pytest.fixture
@@ -143,6 +142,24 @@ def test_download_count(client, download_test_data, monkeypatch, elasticsearch_t
 
 
 @pytest.mark.django_db(transaction=True)
+def test_download_count_fail_from_null_input_in_list(
+    client, download_test_data, monkeypatch, elasticsearch_transaction_index
+):
+    setup_elasticsearch_test(monkeypatch, elasticsearch_transaction_index)
+    download_generation.retrieve_db_string = Mock(return_value=get_database_dsn_string())
+
+    resp = client.post(
+        "/api/v2/download/count/",
+        content_type="application/json",
+        data=json.dumps({"filters": {"award_ids": ["testAgency", None]}}),
+    )
+    resp_json = resp.json()
+
+    assert resp.status_code == status.HTTP_400_BAD_REQUEST, "Failed to return 400 Response"
+    assert "Invalid value in 'filters|award_ids'. 'None' is not a valid type (text)" == resp_json.get("detail")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_download_count_with_date_type_filter_default(
     client, download_test_data, monkeypatch, elasticsearch_transaction_index
 ):
@@ -187,10 +204,12 @@ def test_messages_not_nested(client, download_test_data, monkeypatch, elasticsea
     assert resp.status_code == status.HTTP_200_OK, "Failed to return 200 Response"
     message_list = get_generic_filters_message(request_data["filters"].keys(), {"time_period", "award_type_codes"})
     message_list.append(
-        "'subawards' will be deprecated in the future. Set ‘spending_level’ to ‘subawards’ instead. See documentation for more information. "
+        "'subawards' will be deprecated in the future. Set ‘spending_level’ to "
+        + "‘subawards’ instead. See documentation for more information. "
     )
     message_list.append(
-        "The above fields containing the transaction_* naming convention will be deprecated and replaced with fields without the transaction_*. "
+        "The above fields containing the transaction_* naming convention will be "
+        + "deprecated and replaced with fields without the transaction_*. "
     )
 
     assert resp_json["messages"] == message_list
