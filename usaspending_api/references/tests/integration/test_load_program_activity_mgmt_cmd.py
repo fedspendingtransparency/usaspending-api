@@ -1,10 +1,13 @@
 # Stdlib imports
+import os
+from unittest import mock
 
 # Core Django imports
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 
 # Third-party app imports
 import pytest
+from model_bakery import baker
 
 # Imports from your apps
 from usaspending_api.references.models import RefProgramActivity
@@ -40,3 +43,62 @@ def test_program_activity_fresh_load():
     }
 
     assert expected_results == actual_results
+
+
+MODULE = "usaspending_api.references.management.commands.load_program_activity"
+TEMP_FILE = os.path.join("/", "tmp", "program_activity.csv")
+# Missing the required "pa_code" column, so loading a row raises a KeyError.
+BAD_CSV = "year,agency_id,alloc_id,account,pa_name,fyq\n1670,111,,0011,Office of Pizza,FY2018Q2\n"
+
+
+@pytest.mark.django_db
+def test_program_activity_bad_row_raises_and_rolls_back(tmp_path):
+    existing = baker.make("references.RefProgramActivity", program_activity_name="existing name")
+    bad_file = tmp_path / "bad.csv"
+    bad_file.write_text(BAD_CSV)
+
+    with pytest.raises(KeyError):
+        call_command("load_program_activity", str(bad_file))
+
+    # The upper-casing of existing names must be rolled back along with the failed load.
+    existing.refresh_from_db()
+    assert existing.program_activity_name == "existing name"
+    assert RefProgramActivity.objects.count() == 1
+    # A user-supplied file is never deleted.
+    assert bad_file.exists()
+
+
+@pytest.mark.parametrize("keys", [[], [mock.Mock(key="program_activity.csv"), mock.Mock(key="program_activity.csv2")]])
+def test_program_activity_s3_file_errors_raise(keys):
+    with mock.patch(f"{MODULE}.boto3") as mock_boto3:
+        mock_boto3.resource.return_value.Bucket.return_value.objects.filter.return_value = keys
+        with pytest.raises(CommandError):
+            call_command("load_program_activity")
+
+
+@pytest.mark.django_db
+def test_program_activity_temp_file_removed_on_failure():
+    def fake_download(key, path):
+        with open(path, "w") as f:
+            f.write(BAD_CSV)
+
+    with mock.patch(f"{MODULE}.boto3") as mock_boto3:
+        bucket = mock_boto3.resource.return_value.Bucket.return_value
+        bucket.objects.filter.return_value = [mock.Mock(key="program_activity.csv")]
+        bucket.download_file.side_effect = fake_download
+
+        with pytest.raises(KeyError):
+            call_command("load_program_activity")
+
+    assert not os.path.exists(TEMP_FILE)
+
+
+def test_program_activity_failed_download_raises_original_error():
+    with mock.patch(f"{MODULE}.boto3") as mock_boto3:
+        bucket = mock_boto3.resource.return_value.Bucket.return_value
+        bucket.objects.filter.return_value = [mock.Mock(key="program_activity.csv")]
+        bucket.download_file.side_effect = RuntimeError("download failed")
+
+        # No FileNotFoundError from the cleanup should mask the real error.
+        with pytest.raises(RuntimeError, match="download failed"):
+            call_command("load_program_activity")
