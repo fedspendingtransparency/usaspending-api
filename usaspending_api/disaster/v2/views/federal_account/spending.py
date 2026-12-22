@@ -14,6 +14,7 @@ from django.db.models import (
     Value,
 )
 from django.db.models.functions import Coalesce
+from rest_framework.request import Request
 from rest_framework.response import Response
 
 from usaspending_api.common.cache_decorator import cache_response
@@ -37,7 +38,7 @@ from usaspending_api.financial_activities.models import (
 )
 
 
-def construct_response(results: list, pagination: Pagination):
+def construct_response(results: list, pagination: Pagination) -> dict:
     FederalAccounts = FedAcctResults()
     for row in results:
         FA = FedAccount(
@@ -60,7 +61,7 @@ class SpendingViewSet(SpendingMixin, FabaOutlayMixin, PaginationMixin, DisasterB
     endpoint_doc = "usaspending_api/api_contracts/contracts/v2/disaster/federal_account/spending.md"
 
     @cache_response()
-    def post(self, request):
+    def post(self, request: Request) -> Response:
         if self.spending_type == "award":
             self.has_children = True
             account_db_results = self.get_covid_faba_spending(
@@ -142,7 +143,7 @@ class SpendingViewSet(SpendingMixin, FabaOutlayMixin, PaginationMixin, DisasterB
         return response
 
     @property
-    def total_queryset(self):
+    def total_queryset(self) -> QuerySet:
         file_b_calculations = FileBCalculations(include_final_sub_filter=True, is_covid_page=True)
         filters = [
             self.is_in_provided_def_codes,

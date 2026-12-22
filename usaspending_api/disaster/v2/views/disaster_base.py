@@ -1,7 +1,7 @@
 import json
 from datetime import date
 from functools import lru_cache
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from django.db.models import Case, Count, DecimalField, F, Max, Q, QuerySet, Sum, Value, When
 from django.db.models.functions import Coalesce
@@ -30,7 +30,7 @@ REPORTING_PERIOD_MIN_DATE = date(2020, 4, 1)
 REPORTING_PERIOD_MIN_YEAR, REPORTING_PERIOD_MIN_MONTH = generate_fiscal_year_and_month(REPORTING_PERIOD_MIN_DATE)
 
 
-def latest_gtas_of_each_year_queryset():
+def latest_gtas_of_each_year_queryset() -> QuerySet:
     q = Q()
     for sub in final_submissions_for_all_fy():
         if not sub.is_quarter:
@@ -117,7 +117,7 @@ class DisasterBase(APIView):
         return False
 
     @cached_property
-    def filters(self):
+    def filters(self) -> dict:
         all_def_codes = sorted(DisasterEmergencyFundCode.objects.values_list("code", flat=True))
         object_keys_lookup = {
             "def_codes": {
@@ -172,11 +172,11 @@ class DisasterBase(APIView):
         return json_request["filter"]
 
     @property
-    def def_codes(self):
+    def def_codes(self) -> List[str]:
         return self.filters["def_codes"]
 
     @cached_property
-    def covid_def_codes(self):
+    def covid_def_codes(self) -> List[str]:
         # While the filters for this method don't limit requests to only COVID DEFC, much of the logic does currently
         # limit outlay and obligations to only those relevant to COVID. A change was made that groups all DEFC
         # outlays and obligations together, but we still need to respect the limit to only COVID.
@@ -186,19 +186,19 @@ class DisasterBase(APIView):
         return covid_def_codes
 
     @cached_property
-    def final_period_submission_query_filters(self):
+    def final_period_submission_query_filters(self) -> Q:
         return filter_by_latest_closed_periods()
 
     @cached_property
-    def latest_reporting_period(self):
+    def latest_reporting_period(self) -> Optional[dict]:
         return get_last_closed_submission_date(False)
 
     @cached_property
-    def all_closed_defc_submissions(self):
+    def all_closed_defc_submissions(self) -> Q:
         return filter_by_defc_closed_periods()
 
     @property
-    def is_in_provided_def_codes(self):
+    def is_in_provided_def_codes(self) -> Q:
         return Q(disaster_emergency_fund__code__in=self.def_codes)
 
     def has_award_of_provided_type(self, should_join_awards: bool = True) -> Q:
@@ -212,14 +212,14 @@ class DisasterBase(APIView):
             return Q()
 
     @property
-    def has_award_of_classification(self):
+    def has_award_of_classification(self) -> Q:
         if self.filters.get("award_type"):
             # Simple check: if "procurement" then piid cannot be null, otherwise piid must be null
             return Q(piid__isnull=bool(self.filters["award_type"] == "assistance"))
         else:
             return Q()
 
-    def construct_loan_queryset(self, faba_grouping_column, base_model, base_model_column):
+    def construct_loan_queryset(self, faba_grouping_column: Any, base_model: Any, base_model_column: str) -> QuerySet:
         grouping_key = F(faba_grouping_column) if isinstance(faba_grouping_column, str) else faba_grouping_column
 
         base_values = With(
@@ -371,7 +371,8 @@ class DisasterBase(APIView):
         search_query: Optional[str] = None,
         search_query_fields: Optional[List[str]] = None,
     ) -> QuerySet:
-        """Query the covid_faba_spending table and return COVID-19 FABA spending grouped by the provided `spending_level`
+        """Query the covid_faba_spending table and return COVID-19 FABA spending grouped by the provided
+        `spending_level`
 
         Args:
             spending_level: Spending level to group by
@@ -415,14 +416,13 @@ class AwardTypeMixin:
     required_filters = ["def_codes", "award_type_codes"]
 
     @cached_property
-    def award_type_codes(self):
-
+    def award_type_codes(self) -> Optional[List[str]]:
         return self.filters.get("award_type_codes")
 
 
 class FabaOutlayMixin:
     @property
-    def outlay_field_annotation(self):
+    def outlay_field_annotation(self) -> Coalesce:
         return Coalesce(
             Sum(
                 Case(
@@ -455,7 +455,7 @@ class FabaOutlayMixin:
         )
 
     @property
-    def obligated_field_annotation(self):
+    def obligated_field_annotation(self) -> Coalesce:
         return Coalesce(
             Sum("transaction_obligated_amount"), 0, output_field=DecimalField(max_digits=23, decimal_places=2)
         )
@@ -465,11 +465,11 @@ class SpendingMixin:
     required_filters = ["def_codes", "query"]
 
     @property
-    def query(self):
+    def query(self) -> Optional[dict]:
         return self.filters.get("query")
 
     @cached_property
-    def spending_type(self):
+    def spending_type(self) -> str:
         model = [
             {
                 "key": "spending_type",
@@ -488,15 +488,15 @@ class LoansMixin:
     required_filters = ["def_codes", "query"]
 
     @property
-    def query(self):
+    def query(self) -> Optional[dict]:
         return self.filters.get("query")
 
 
 class _BasePaginationMixin:
-    def pagination(self):
+    def pagination(self) -> Pagination:
         """pass"""
 
-    def run_models(self, columns, default_sort_column="id"):
+    def run_models(self, columns: List[str], default_sort_column: str = "id") -> Pagination:
         model = customize_pagination_with_sort_columns(columns, default_sort_column)
         request_data = TinyShield(model).block(self.request.data.get("pagination", {}))
         return Pagination(
@@ -512,7 +512,7 @@ class _BasePaginationMixin:
 
 class PaginationMixin(_BasePaginationMixin):
     @cached_property
-    def pagination(self):
+    def pagination(self) -> Pagination:
         sortable_columns = [
             "id",
             "code",
@@ -527,6 +527,6 @@ class PaginationMixin(_BasePaginationMixin):
 
 class LoansPaginationMixin(_BasePaginationMixin):
     @cached_property
-    def pagination(self):
+    def pagination(self) -> Pagination:
         sortable_columns = ["id", "code", "description", "award_count", "obligation", "outlay", "face_value_of_loan"]
         return self.run_models(sortable_columns)

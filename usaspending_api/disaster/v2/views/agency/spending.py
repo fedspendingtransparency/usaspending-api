@@ -1,6 +1,6 @@
 import logging
 from decimal import Decimal
-from typing import List
+from typing import Any, Callable, List
 
 from django.contrib.postgres.fields import ArrayField
 from django.db.models import (
@@ -11,6 +11,7 @@ from django.db.models import (
     IntegerField,
     OuterRef,
     Q,
+    QuerySet,
     Subquery,
     Sum,
     Value,
@@ -18,6 +19,7 @@ from django.db.models import (
 from django.db.models.functions import Coalesce
 from django.views.decorators.csrf import csrf_exempt
 from django_cte import With
+from rest_framework.request import Request
 from rest_framework.response import Response
 
 from usaspending_api.common.cache_decorator import cache_response
@@ -42,7 +44,7 @@ from usaspending_api.submissions.models import SubmissionAttributes
 logger = logging.getLogger(__name__)
 
 
-def route_agency_spending_backend(**initkwargs):
+def route_agency_spending_backend(**initkwargs: Any) -> Callable:
     """
     Per API contract, delegate requests that specify `award_type_codes` to the Elasticsearch-backend that gets sum
     amounts based on subtier Agency associated with the linked award.
@@ -52,7 +54,7 @@ def route_agency_spending_backend(**initkwargs):
     spending_by_agency = SpendingByAgencyViewSet.as_view(**initkwargs)
 
     @csrf_exempt
-    def route_agency_spending_backend(request, *args, **kwargs):
+    def route_agency_spending_backend(request: Request, *args: Any, **kwargs: Any) -> Response:
         """
         Returns disaster spending by agency.  If agency type codes are provided, the characteristics of
         the result are modified a bit.  Instead of being purely a rollup of File C agency loans, the results
@@ -75,7 +77,7 @@ class SpendingByAgencyViewSet(FabaOutlayMixin, PaginationMixin, DisasterBase, Sp
     required_filters = ["def_codes", "award_type_codes", "query"]
 
     @cache_response()
-    def post(self, request):
+    def post(self, request: Request) -> Response:
         if self.spending_type == "award":
             covid_faba_agency_spending = self.get_covid_faba_spending(
                 spending_level="subtier_agency",
@@ -153,7 +155,7 @@ class SpendingByAgencyViewSet(FabaOutlayMixin, PaginationMixin, DisasterBase, Sp
         return response
 
     @property
-    def total_queryset(self):
+    def total_queryset(self) -> QuerySet:
         file_b_calculations = FileBCalculations(include_final_sub_filter=True, is_covid_page=True)
 
         cte_filters = [
@@ -269,7 +271,7 @@ class SpendingBySubtierAgencyViewSet(ElasticsearchSpendingPaginationMixin, Elast
 
         return results
 
-    def _build_json_result(self, bucket: dict, child: bool):
+    def _build_json_result(self, bucket: dict, child: bool) -> dict:
         agency_id = None
         tier = "sub" if child else "top"
         tid = Agency.objects.filter(
