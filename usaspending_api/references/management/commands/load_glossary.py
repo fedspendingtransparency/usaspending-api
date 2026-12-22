@@ -2,7 +2,8 @@ import logging
 from io import BytesIO
 
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandParser
+from django.db import transaction
 from openpyxl import load_workbook
 
 from usaspending_api.common.retrieve_file_from_uri import RetrieveFileFromUri
@@ -14,7 +15,7 @@ class Command(BaseCommand):
 
     logger = logging.getLogger("script")
 
-    def add_arguments(self, parser):
+    def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument(
             "-p",
             "--path",
@@ -23,13 +24,12 @@ class Command(BaseCommand):
         )
         parser.add_argument("-a", "--append", help="Append to existing guide", action="store_true", default=False)
 
-    def handle(self, *args, **options):
-
+    def handle(self, *args, **options) -> None:
         load_glossary(path=options["path"], append=options["append"])
 
 
-def load_glossary(path, append):
-
+@transaction.atomic
+def load_glossary(path: str, append: bool) -> None:
     logger = logging.getLogger("script")
 
     file_object = RetrieveFileFromUri(path).get_file_object()
