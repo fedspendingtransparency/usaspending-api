@@ -23,6 +23,7 @@ from usaspending_api.config.utils import (
     check_conf_exists,
     check_required_url_parts,
     eval_default_factory_from_root_validator,
+    unveil,
     validate_url_and_parts,
 )
 
@@ -259,16 +260,17 @@ class DefaultConfig(BaseSettings):
             )
 
             if enough_parts:
-                http_url = AnyHttpUrl(
+                try:
+                    _port = int(values[f"{resource_conf_prefix}_PORT"])
+                except (ValueError, TypeError):
+                    _port = None
+
+                http_url = AnyHttpUrl.build(
                     scheme=values[f"{resource_conf_prefix}_SCHEME"],
                     username=values[f"{resource_conf_prefix}_USER"],
-                    password=(
-                        values[f"{resource_conf_prefix}_PASSWORD"].get_secret_value()
-                        if values[f"{resource_conf_prefix}_PASSWORD"]
-                        else None
-                    ),
+                    password=unveil(values[f"{resource_conf_prefix}_PASSWORD"]),
                     host=values[f"{resource_conf_prefix}_HOST"],
-                    port=values[f"{resource_conf_prefix}_PORT"],
+                    port=_port,
                     path=values.get(f"{resource_conf_prefix}_NAME"),
                 )
                 values = eval_default_factory_from_root_validator(cls, values, url_conf_name, lambda: str(http_url))
