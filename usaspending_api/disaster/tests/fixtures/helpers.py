@@ -1,12 +1,15 @@
 import datetime
 import json
+from typing import Any, List, Optional
+
 import pytest
-import usaspending_api.common.helpers.fiscal_year_helpers
+from django.http import HttpResponse
+from django.test import Client
 
 
 class Helpers:
     @staticmethod
-    def post_for_spending_endpoint(client, url, **kwargs):
+    def post_for_spending_endpoint(client: Client, url: str, **kwargs: Any) -> HttpResponse:
         request_body = {}
         filters = {}
         pagination = {}
@@ -38,7 +41,9 @@ class Helpers:
         return resp
 
     @staticmethod
-    def post_for_count_endpoint(client, url, def_codes=None, award_type_codes=None):
+    def post_for_count_endpoint(
+        client: Client, url: str, def_codes: Optional[List[str]] = None, award_type_codes: Optional[List[str]] = None
+    ) -> HttpResponse:
         filters = {}
 
         if award_type_codes:
@@ -51,7 +56,13 @@ class Helpers:
         return resp
 
     @staticmethod
-    def post_for_amount_endpoint(client, url, def_codes, award_type_codes=None, award_type=None):
+    def post_for_amount_endpoint(
+        client: Client,
+        url: str,
+        def_codes: List[str],
+        award_type_codes: Optional[List[str]] = None,
+        award_type: Optional[str] = None,
+    ) -> HttpResponse:
         filters = {}
         if def_codes:
             filters["def_codes"] = def_codes
@@ -63,18 +74,14 @@ class Helpers:
         return resp
 
     @staticmethod
-    def patch_datetime_now(monkeypatch, year, month, day):
-        def patched_datetime():
+    def patch_datetime_now(monkeypatch: pytest.MonkeyPatch, year: int, month: int, day: int) -> None:
+        def patched_datetime() -> datetime.datetime:
             return datetime.datetime(year, month, day, tzinfo=datetime.timezone.utc)
 
         monkeypatch.setattr("usaspending_api.submissions.helpers.now", patched_datetime)
         monkeypatch.setattr("usaspending_api.disaster.v2.views.disaster_base.now", patched_datetime)
 
-    @staticmethod
-    def reset_dabs_cache():
-        usaspending_api.disaster.v2.views.disaster_base.final_submissions_for_all_fy.cache_clear()
-
 
 @pytest.fixture
-def helpers():
+def helpers() -> type[Helpers]:
     return Helpers

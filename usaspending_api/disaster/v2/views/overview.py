@@ -1,7 +1,9 @@
 from decimal import Decimal
 from typing import Optional
 
-from django.db.models import Sum, F
+from django.db.models import F, Sum
+from django.http import QueryDict
+from rest_framework.request import Request
 from rest_framework.response import Response
 
 from usaspending_api.awards.models.financial_accounts_by_awards import FinancialAccountsByAwards
@@ -24,8 +26,7 @@ class OverviewViewSet(DisasterBase):
     endpoint_doc = "usaspending_api/api_contracts/contracts/v2/disaster/overview.md"
 
     @cache_response()
-    def get(self, request):
-
+    def get(self, request: Request) -> Response:
         request_values = self._parse_and_validate(request.GET)
         self.defc = request_values["def_codes"].split(",")
         funding, self.total_budget_authority = self.funding()
@@ -39,7 +40,7 @@ class OverviewViewSet(DisasterBase):
             }
         )
 
-    def _parse_and_validate(self, request):
+    def _parse_and_validate(self, request: QueryDict) -> dict:
         all_def_codes = sorted(list(DisasterEmergencyFundCode.objects.values_list("code", flat=True)))
         models = [
             {
@@ -54,9 +55,9 @@ class OverviewViewSet(DisasterBase):
         ]
         return TinyShield(models).block(request)
 
-    def funding(self):
+    def funding(self) -> tuple[list, Decimal]:
         funding = list(
-            latest_gtas_of_each_year_queryset()
+            latest_gtas_of_each_year_queryset(self.final_submissions)
             .filter(disaster_emergency_fund__in=self.defc)
             .values("disaster_emergency_fund")
             .annotate(
@@ -78,31 +79,34 @@ class OverviewViewSet(DisasterBase):
 
         return funding, total_budget_authority
 
-    def spending(self):
+    def spending(self) -> dict:
         return {"award_obligations": self.award_obligations(), "award_outlays": self.award_outlays(), **self.totals()}
 
-    def award_obligations(self):
+    def award_obligations(self) -> Decimal | float:
         return (
             FinancialAccountsByAwards.objects.filter(
-                filter_by_defc_closed_periods(), disaster_emergency_fund__in=self.defc
+                filter_by_defc_closed_periods(self.final_submissions), disaster_emergency_fund__in=self.defc
             )
             .values("transaction_obligated_amount")
             .aggregate(total=Sum("transaction_obligated_amount"))["total"]
             or 0.0
         )
 
-    def award_outlays(self):
+    def award_outlays(self) -> Decimal | float:
         return (
-            latest_faba_of_each_year_queryset()
-            .filter(disaster_emergency_fund__in=self.defc)
-            .aggregate(
-                total=(
-                    Sum("gross_outlay_amount_by_award_cpe")
-                    + Sum("ussgl487200_down_adj_pri_ppaid_undel_orders_oblig_refund_cpe")
-                    + Sum("ussgl497200_down_adj_pri_paid_deliv_orders_oblig_refund_cpe")
-                )
-            )["total"]
-        ) or 0.0
+            (
+                latest_faba_of_each_year_queryset()
+                .filter(disaster_emergency_fund__in=self.defc)
+                .aggregate(
+                    total=(
+                        Sum("gross_outlay_amount_by_award_cpe")
+                        + Sum("ussgl487200_down_adj_pri_ppaid_undel_orders_oblig_refund_cpe")
+                        + Sum("ussgl497200_down_adj_pri_paid_deliv_orders_oblig_refund_cpe")
+                    )
+                )["total"]
+            )
+            or 0.0
+        )
 
     def totals(self) -> dict:
         obligation_values = [
@@ -112,7 +116,7 @@ class OverviewViewSet(DisasterBase):
         outlay_values = ["gross_outlay_amount_by_tas_cpe", "anticipated_prior_year_obligation_recoveries"]
 
         results = (
-            latest_gtas_of_each_year_queryset()
+            latest_gtas_of_each_year_queryset(self.final_submissions)
             .filter(disaster_emergency_fund__in=self.defc)
             .values(*obligation_values, *outlay_values)
             .aggregate(
@@ -138,8 +142,7 @@ class OverviewViewSet(DisasterBase):
     def sum_values(list_of_objects: list, key_to_extract: str) -> Decimal:
         return Decimal(sum([elem[key_to_extract] for elem in list_of_objects]))
 
-    @staticmethod
-    def additional_totals() -> Optional[dict]:
+    def additional_totals(self) -> Optional[dict]:
         """
         In the case where the filter is for only DEFC "V" this is a special case where some
         additional values are returned in the response to account for DEFC "V" values
@@ -175,7 +178,9 @@ class OverviewViewSet(DisasterBase):
         )
 
         total_values = (
-            latest_gtas_of_each_year_queryset().filter(**filters, fiscal_year__gte=2021).aggregate(**aggregates)
+            latest_gtas_of_each_year_queryset(self.final_submissions)
+            .filter(**filters, fiscal_year__gte=2021)
+            .aggregate(**aggregates)
         )
 
         # This case should never occur outside of local and test environments;
