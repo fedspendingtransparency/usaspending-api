@@ -1425,10 +1425,54 @@ class QueryReviewDecision(BaseModel):
             "Never invent dates, amounts or names, and never combine several searches into one."
         ),
     )
+    suggestions: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Suggestions for how the user should reformat their query"
+            "Should only be populated when the user query is out of scope and is in an invalid shape"
+            "Examples of invalid shape questions would be comparisons, rankings, totals, etc"
+        ),
+    )
+    out_of_scope_reason: (
+        Literal[
+            "Comparison",
+            "Ranking",
+            "Other",
+        ]
+        | None
+    ) = Field(
+        default=None,
+        description=(
+            "The problematic query shape used for out-of-scope query suggestions."
+            "It should be Other in any case where suggestions should not be populated"
+        ),
+    )
+
+    @model_validator(mode="after")
+    def validate_query_suggestions(self) -> "QueryReviewDecision":
+        """Query_suggestions should be populated when the out_of_scope query_shape requires it"""
+        self.suggestions = [suggestion.strip() for suggestion in self.suggestions if suggestion.strip()][:3]
+        if self.out_of_scope_reason and self.out_of_scope_reason != "Other":
+            if len(self.suggestions) == 0:
+                raise ValueError("suggestions should be populated when the out_of_scope_reason requires it.")
+
+        return self
 
 
 class QueryReviewOutput(QueryReviewDecision):
     search_id: str | None = Field(
         default=None,
         description="Id of the Smart Assist search. Send it back with the filter search request for the same search.",
+    )
+
+
+class SuggestionCheckDecision(BaseModel):
+    """The structured answer the suggestion check submits; also used as the tool input schema."""
+
+    flagged: list[int] = Field(
+        default_factory=list,
+        description=(
+            "Zero-based positions of the suggestions that name a specific company, person, nonprofit or other award "
+            "recipient that does not appear in the user's query. Empty when no suggestion does."
+        ),
     )

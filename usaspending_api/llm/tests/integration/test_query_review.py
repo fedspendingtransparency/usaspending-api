@@ -93,6 +93,7 @@ async def test_out_of_scope_gets_default_message(mock_assistant, mock_session, m
     output = await _evaluate(mock_assistant, mock_session)
     assert output.verdict == "out_of_scope"
     assert output.message == DEFAULT_OUT_OF_SCOPE_MESSAGE
+    assert output.suggestions == []
 
 
 @pytest.mark.asyncio
