@@ -1,6 +1,5 @@
 import json
 from datetime import date
-from functools import lru_cache
 from typing import Any, List, Optional
 
 from django.db.models import Case, Count, DecimalField, F, Max, Q, QuerySet, Sum, Value, When
@@ -30,9 +29,12 @@ REPORTING_PERIOD_MIN_DATE = date(2020, 4, 1)
 REPORTING_PERIOD_MIN_YEAR, REPORTING_PERIOD_MIN_MONTH = generate_fiscal_year_and_month(REPORTING_PERIOD_MIN_DATE)
 
 
-def latest_gtas_of_each_year_queryset() -> QuerySet:
+def latest_gtas_of_each_year_queryset(final_submissions: Optional[List[tuple]] = None) -> QuerySet:
+    """Callers that make several calls per request should pass in one shared `final_submissions` list"""
+    if final_submissions is None:
+        final_submissions = final_submissions_for_all_fy()
     q = Q()
-    for sub in final_submissions_for_all_fy():
+    for sub in final_submissions:
         if not sub.is_quarter:
             q |= Q(fiscal_year=sub.fiscal_year) & Q(fiscal_period=sub.fiscal_period)
     if not q:
@@ -52,14 +54,16 @@ def filter_by_latest_closed_periods(submission_query_path: str = "") -> Q:
     return Q(**{f"{submission_query_path}submission__is_final_balances_for_fy": True})
 
 
-def filter_by_defc_closed_periods() -> Q:
+def filter_by_defc_closed_periods(final_submissions: Optional[List[tuple]] = None) -> Q:
     """
     These filters should only be used when looking at submission data
     that includes DEF Codes, which only started appearing in submission
     for FY2020 P07 (Apr 1, 2020) and after
     """
+    if final_submissions is None:
+        final_submissions = final_submissions_for_all_fy()
     q = Q()
-    for sub in final_submissions_for_all_fy():
+    for sub in final_submissions:
         if (
             sub.fiscal_year == REPORTING_PERIOD_MIN_YEAR and sub.fiscal_period >= REPORTING_PERIOD_MIN_MONTH
         ) or sub.fiscal_year > REPORTING_PERIOD_MIN_YEAR:
@@ -75,13 +79,16 @@ def filter_by_defc_closed_periods() -> Q:
     return q & Q(submission__reporting_period_start__gte=str(REPORTING_PERIOD_MIN_DATE))
 
 
-@lru_cache(maxsize=1)
 def final_submissions_for_all_fy() -> List[tuple]:
     """
     Returns a list the latest monthly and quarterly submission for each
     fiscal year IF it is "closed" aka ready for display on USAspending.gov
+
+    This is intentionally not cached across requests so that newly closed submissions are picked up
+    immediately. Each call runs one query; code that needs the result more than once in a request
+    should call this once (see DisasterBase.final_submissions) and share the list.
     """
-    return (
+    return list(
         DABSSubmissionWindowSchedule.objects.filter(submission_reveal_date__lte=now())
         .values("submission_fiscal_year", "is_quarter")
         .annotate(fiscal_year=F("submission_fiscal_year"), fiscal_period=Max("submission_fiscal_month"))
@@ -194,8 +201,13 @@ class DisasterBase(APIView):
         return get_last_closed_submission_date(False)
 
     @cached_property
+    def final_submissions(self) -> List[tuple]:
+        """The closed final submissions, queried once per request (view instance)"""
+        return final_submissions_for_all_fy()
+
+    @cached_property
     def all_closed_defc_submissions(self) -> Q:
-        return filter_by_defc_closed_periods()
+        return filter_by_defc_closed_periods(self.final_submissions)
 
     @property
     def is_in_provided_def_codes(self) -> Q:
@@ -249,7 +261,7 @@ class DisasterBase(APIView):
         )
 
         q = Q()
-        for sub in final_submissions_for_all_fy():
+        for sub in self.final_submissions:
             q |= (
                 Q(reporting_fiscal_year=sub.fiscal_year)
                 & Q(quarter_format_flag=sub.is_quarter)

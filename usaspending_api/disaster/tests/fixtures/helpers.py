@@ -6,8 +6,6 @@ import pytest
 from django.http import HttpResponse
 from django.test import Client
 
-import usaspending_api.common.helpers.fiscal_year_helpers
-
 
 class Helpers:
     @staticmethod
@@ -82,10 +80,6 @@ class Helpers:
 
         monkeypatch.setattr("usaspending_api.submissions.helpers.now", patched_datetime)
         monkeypatch.setattr("usaspending_api.disaster.v2.views.disaster_base.now", patched_datetime)
-
-    @staticmethod
-    def reset_dabs_cache() -> None:
-        usaspending_api.disaster.v2.views.disaster_base.final_submissions_for_all_fy.cache_clear()
 
 
 @pytest.fixture

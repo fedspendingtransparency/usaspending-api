@@ -57,7 +57,7 @@ class OverviewViewSet(DisasterBase):
 
     def funding(self) -> tuple[list, Decimal]:
         funding = list(
-            latest_gtas_of_each_year_queryset()
+            latest_gtas_of_each_year_queryset(self.final_submissions)
             .filter(disaster_emergency_fund__in=self.defc)
             .values("disaster_emergency_fund")
             .annotate(
@@ -85,7 +85,7 @@ class OverviewViewSet(DisasterBase):
     def award_obligations(self) -> Decimal | float:
         return (
             FinancialAccountsByAwards.objects.filter(
-                filter_by_defc_closed_periods(), disaster_emergency_fund__in=self.defc
+                filter_by_defc_closed_periods(self.final_submissions), disaster_emergency_fund__in=self.defc
             )
             .values("transaction_obligated_amount")
             .aggregate(total=Sum("transaction_obligated_amount"))["total"]
@@ -116,7 +116,7 @@ class OverviewViewSet(DisasterBase):
         outlay_values = ["gross_outlay_amount_by_tas_cpe", "anticipated_prior_year_obligation_recoveries"]
 
         results = (
-            latest_gtas_of_each_year_queryset()
+            latest_gtas_of_each_year_queryset(self.final_submissions)
             .filter(disaster_emergency_fund__in=self.defc)
             .values(*obligation_values, *outlay_values)
             .aggregate(
@@ -142,8 +142,7 @@ class OverviewViewSet(DisasterBase):
     def sum_values(list_of_objects: list, key_to_extract: str) -> Decimal:
         return Decimal(sum([elem[key_to_extract] for elem in list_of_objects]))
 
-    @staticmethod
-    def additional_totals() -> Optional[dict]:
+    def additional_totals(self) -> Optional[dict]:
         """
         In the case where the filter is for only DEFC "V" this is a special case where some
         additional values are returned in the response to account for DEFC "V" values
@@ -179,7 +178,9 @@ class OverviewViewSet(DisasterBase):
         )
 
         total_values = (
-            latest_gtas_of_each_year_queryset().filter(**filters, fiscal_year__gte=2021).aggregate(**aggregates)
+            latest_gtas_of_each_year_queryset(self.final_submissions)
+            .filter(**filters, fiscal_year__gte=2021)
+            .aggregate(**aggregates)
         )
 
         # This case should never occur outside of local and test environments;

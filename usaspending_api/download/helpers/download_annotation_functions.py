@@ -109,9 +109,9 @@ def filter_limit_to_closed_periods(submission_query_path: str = "") -> Q:
 
 
 def _disaster_emergency_fund_codes(
-    def_codes: Optional[List[str]] = None, award_id_col: Optional[str] = "award_id"
+    closed_periods: Q, def_codes: Optional[List[str]] = None, award_id_col: Optional[str] = "award_id"
 ) -> Subquery:
-    filters = [filter_limit_to_closed_periods(), Q(award_id=OuterRef(award_id_col))]
+    filters = [closed_periods, Q(award_id=OuterRef(award_id_col))]
     if def_codes:
         filters.append(Q(disaster_emergency_fund__code__in=def_codes))
 
@@ -142,12 +142,13 @@ def _disaster_emergency_fund_codes(
 
 
 def _obligation_txn_amount_agg_subquery(
+    closed_periods: Q,
     emergency_fund_group_name: str,
     def_codes: Optional[List[str]] = None,
     award_id_col: Optional[str] = "award_id",
 ) -> Subquery:
     filters = [
-        filter_limit_to_closed_periods(),
+        closed_periods,
         Q(award_id=OuterRef(award_id_col)),
         Q(disaster_emergency_fund__group_name=emergency_fund_group_name),
     ]
@@ -262,6 +263,7 @@ def transaction_search_annotations(filters: dict, file_type: str = None) -> dict
         file_type: Either "d1" or "d2". Required because "d1" and "d2"
         sometimes populate the same field with different values
     """
+    closed_periods = filter_limit_to_closed_periods()
     def_codes = filters.get("def_codes", [])
     annotation_fields = {
         "action_date_fiscal_year": FiscalYear("action_date"),
@@ -289,7 +291,7 @@ def transaction_search_annotations(filters: dict, file_type: str = None) -> dict
         "disaster_emergency_fund_codes_for_overall_award": Case(
             When(
                 action_date__gte=datetime.date(2020, 4, 1),
-                then=_disaster_emergency_fund_codes(def_codes=def_codes),
+                then=_disaster_emergency_fund_codes(closed_periods, def_codes=def_codes),
             ),
             output_field=TextField(),
         ),
@@ -298,6 +300,7 @@ def transaction_search_annotations(filters: dict, file_type: str = None) -> dict
             def_codes=def_codes,
         ),
         "obligated_amount_from_COVID-19_supplementals_for_overall_award": _obligation_txn_amount_agg_subquery(
+            closed_periods,
             emergency_fund_group_name="covid_19",
             def_codes=def_codes,
         ),
@@ -306,13 +309,14 @@ def transaction_search_annotations(filters: dict, file_type: str = None) -> dict
             def_codes=def_codes,
         ),
         "obligated_amount_from_IIJA_supplemental_for_overall_award": _obligation_txn_amount_agg_subquery(
+            closed_periods,
             emergency_fund_group_name="infrastructure",
             def_codes=def_codes,
         ),
         "total_outlayed_amount_for_overall_award": _outlay_amount_agg_subquery_no_coalesce(award_id_col="award_id"),
         "object_classes_funding_this_award": Subquery(
             FinancialAccountsByAwards.objects.filter(
-                filter_limit_to_closed_periods(), award_id=OuterRef("award_id"), object_class_id__isnull=False
+                closed_periods, award_id=OuterRef("award_id"), object_class_id__isnull=False
             )
             .annotate(
                 value=ExpressionWrapper(
@@ -327,7 +331,7 @@ def transaction_search_annotations(filters: dict, file_type: str = None) -> dict
         ),
         "program_activities_funding_this_award": Subquery(
             FinancialAccountsByAwards.objects.filter(
-                filter_limit_to_closed_periods(), award_id=OuterRef("award_id"), program_activity_id__isnull=False
+                closed_periods, award_id=OuterRef("award_id"), program_activity_id__isnull=False
             )
             .annotate(
                 value=ExpressionWrapper(
@@ -355,6 +359,7 @@ def award_annotations(filters: dict, file_type: str = None) -> dict[str, Any]:
         file_type: Either "d1" or "d2". Required because "d1" and "d2"
         sometimes populate the same field with different values
     """
+    closed_periods = filter_limit_to_closed_periods()
     def_codes = filters.get("def_codes", [])
     annotation_fields = {
         "award_base_action_date_fiscal_year": FiscalYear("date_signed"),
@@ -379,14 +384,16 @@ def award_annotations(filters: dict, file_type: str = None) -> dict[str, Any]:
         "usaspending_permalink": ConcatAll(
             Value(AWARD_URL), Func(F("generated_unique_award_id"), function="urlencode"), Value("/")
         ),
-        "disaster_emergency_fund_codes"
-        + NAMING_CONFLICT_DISCRIMINATOR: _disaster_emergency_fund_codes(def_codes=def_codes, award_id_col="award_id"),
+        "disaster_emergency_fund_codes" + NAMING_CONFLICT_DISCRIMINATOR: _disaster_emergency_fund_codes(
+            closed_periods, def_codes=def_codes, award_id_col="award_id"
+        ),
         "outlayed_amount_from_COVID-19_supplementals": _outlay_amount_agg_subquery(
             emergency_fund_group_name="covid_19",
             def_codes=def_codes,
             award_id_col="award_id",
         ),
         "obligated_amount_from_COVID-19_supplementals": _obligation_txn_amount_agg_subquery(
+            closed_periods,
             emergency_fund_group_name="covid_19",
             def_codes=def_codes,
             award_id_col="award_id",
@@ -397,13 +404,14 @@ def award_annotations(filters: dict, file_type: str = None) -> dict[str, Any]:
             award_id_col="award_id",
         ),
         "obligated_amount_from_IIJA_supplemental": _obligation_txn_amount_agg_subquery(
+            closed_periods,
             emergency_fund_group_name="infrastructure",
             def_codes=def_codes,
             award_id_col="award_id",
         ),
         "object_classes_funding_this_award": Subquery(
             FinancialAccountsByAwards.objects.filter(
-                filter_limit_to_closed_periods(), award_id=OuterRef("award_id"), object_class_id__isnull=False
+                closed_periods, award_id=OuterRef("award_id"), object_class_id__isnull=False
             )
             .annotate(
                 value=ExpressionWrapper(
@@ -418,7 +426,7 @@ def award_annotations(filters: dict, file_type: str = None) -> dict[str, Any]:
         ),
         "program_activities_funding_this_award": Subquery(
             FinancialAccountsByAwards.objects.filter(
-                filter_limit_to_closed_periods(), award_id=OuterRef("award_id"), program_activity_id__isnull=False
+                closed_periods, award_id=OuterRef("award_id"), program_activity_id__isnull=False
             )
             .annotate(
                 value=ExpressionWrapper(
@@ -450,6 +458,7 @@ def idv_order_annotations(filters: dict, file_type: str = None) -> dict[str, Any
         file_type: Either "d1" or "d2". Required because "d1" and "d2"
         sometimes populate the same field with different values
     """
+    closed_periods = filter_limit_to_closed_periods()
     annotation_fields = {
         "award_base_action_date_fiscal_year": FiscalYear("date_signed"),
         "treasury_accounts_funding_this_award": Subquery(
@@ -473,13 +482,15 @@ def idv_order_annotations(filters: dict, file_type: str = None) -> dict[str, Any
         "usaspending_permalink": ConcatAll(
             Value(AWARD_URL), Func(F("generated_unique_award_id"), function="urlencode"), Value("/")
         ),
-        "disaster_emergency_fund_codes"
-        + NAMING_CONFLICT_DISCRIMINATOR: _disaster_emergency_fund_codes(award_id_col="award_id"),
+        "disaster_emergency_fund_codes" + NAMING_CONFLICT_DISCRIMINATOR: _disaster_emergency_fund_codes(
+            closed_periods, award_id_col="award_id"
+        ),
         "outlayed_amount_from_COVID-19_supplementals": _outlay_amount_agg_subquery(
             emergency_fund_group_name="covid_19",
             award_id_col="award_id",
         ),
         "obligated_amount_from_COVID-19_supplementals": _obligation_txn_amount_agg_subquery(
+            closed_periods,
             emergency_fund_group_name="covid_19",
             award_id_col="award_id",
         ),
@@ -488,6 +499,7 @@ def idv_order_annotations(filters: dict, file_type: str = None) -> dict[str, Any
             award_id_col="award_id",
         ),
         "obligated_amount_from_IIJA_supplemental": _obligation_txn_amount_agg_subquery(
+            closed_periods,
             emergency_fund_group_name="infrastructure",
             award_id_col="award_id",
         ),
@@ -495,7 +507,7 @@ def idv_order_annotations(filters: dict, file_type: str = None) -> dict[str, Any
             F(f"latest_transaction_search__{NORM_TO_TRANSACTION_SEARCH_COL_MAP['action_date']}")
         ),
         "object_classes_funding_this_award": Subquery(
-            FinancialAccountsByAwards.objects.filter(filter_limit_to_closed_periods(), award_id=OuterRef("award_id"))
+            FinancialAccountsByAwards.objects.filter(closed_periods, award_id=OuterRef("award_id"))
             .annotate(
                 value=ExpressionWrapper(
                     ConcatAll(F("object_class__object_class"), Value(": "), F("object_class__object_class_name")),
@@ -509,7 +521,7 @@ def idv_order_annotations(filters: dict, file_type: str = None) -> dict[str, Any
         ),
         "program_activities_funding_this_award": Subquery(
             FinancialAccountsByAwards.objects.filter(
-                filter_limit_to_closed_periods(), award_id=OuterRef("award_id"), program_activity_id__isnull=False
+                closed_periods, award_id=OuterRef("award_id"), program_activity_id__isnull=False
             )
             .annotate(
                 value=ExpressionWrapper(
@@ -537,6 +549,7 @@ def idv_transaction_annotations(filters: dict, file_type: str = None) -> dict[st
         file_type: Either "d1" or "d2". Required because "d1" and "d2"
         sometimes populate the same field with different values
     """
+    closed_periods = filter_limit_to_closed_periods()
     annotation_fields = {
         "action_date_fiscal_year": FiscalYear("action_date"),
         "treasury_accounts_funding_this_award": Subquery(
@@ -563,7 +576,9 @@ def idv_transaction_annotations(filters: dict, file_type: str = None) -> dict[st
         "disaster_emergency_fund_codes_for_overall_award": Case(
             When(
                 action_date__gte="2020-04-01",
-                then=_disaster_emergency_fund_codes(),
+                then=_disaster_emergency_fund_codes(
+                    closed_periods,
+                ),
             ),
             output_field=TextField(),
         ),
@@ -577,7 +592,7 @@ def idv_transaction_annotations(filters: dict, file_type: str = None) -> dict[st
         "obligated_amount_from_COVID-19_supplementals_for_overall_award": Case(
             When(
                 action_date__gte=COVID_19_PERIOD_START,
-                then=_obligation_txn_amount_agg_subquery(emergency_fund_group_name="covid_19"),
+                then=_obligation_txn_amount_agg_subquery(closed_periods, emergency_fund_group_name="covid_19"),
             ),
             output_field=DecimalField(max_digits=23, decimal_places=2),
         ),
@@ -594,6 +609,7 @@ def idv_transaction_annotations(filters: dict, file_type: str = None) -> dict[st
             When(
                 action_date__gte=IIJA_PERIOD_START,
                 then=_obligation_txn_amount_agg_subquery(
+                    closed_periods,
                     emergency_fund_group_name="infrastructure",
                 ),
             ),
@@ -602,7 +618,7 @@ def idv_transaction_annotations(filters: dict, file_type: str = None) -> dict[st
         "total_outlayed_amount_for_overall_award": _outlay_amount_agg_subquery_no_coalesce(award_id_col="award_id"),
         "object_classes_funding_this_award": Subquery(
             FinancialAccountsByAwards.objects.filter(
-                filter_limit_to_closed_periods(), award_id=OuterRef("award_id"), object_class_id__isnull=False
+                closed_periods, award_id=OuterRef("award_id"), object_class_id__isnull=False
             )
             .annotate(
                 value=ExpressionWrapper(
@@ -617,7 +633,7 @@ def idv_transaction_annotations(filters: dict, file_type: str = None) -> dict[st
         ),
         "program_activities_funding_this_award": Subquery(
             FinancialAccountsByAwards.objects.filter(
-                filter_limit_to_closed_periods(), award_id=OuterRef("award_id"), program_activity_id__isnull=False
+                closed_periods, award_id=OuterRef("award_id"), program_activity_id__isnull=False
             )
             .annotate(
                 value=ExpressionWrapper(
@@ -662,6 +678,7 @@ def subaward_annotations(filters: dict, file_type: str = None) -> dict[str, Any]
         file_type: Either "d1" or "d2". Required because "d1" and "d2"
         sometimes populate the same field with different values
     """
+    closed_periods = filter_limit_to_closed_periods()
     def_codes = filters.get("def_codes", [])
     annotation_fields = {
         "subaward_action_date_fiscal_year": FiscalYear("sub_action_date"),
@@ -696,7 +713,7 @@ def subaward_annotations(filters: dict, file_type: str = None) -> dict[str, Any]
         ),
         "prime_award_object_classes_funding_this_award": Subquery(
             FinancialAccountsByAwards.objects.filter(
-                filter_limit_to_closed_periods(), award_id=OuterRef("award_id"), object_class_id__isnull=False
+                closed_periods, award_id=OuterRef("award_id"), object_class_id__isnull=False
             )
             .annotate(
                 value=ExpressionWrapper(
@@ -711,7 +728,7 @@ def subaward_annotations(filters: dict, file_type: str = None) -> dict[str, Any]
         ),
         "prime_award_program_activities_funding_this_award": Subquery(
             FinancialAccountsByAwards.objects.filter(
-                filter_limit_to_closed_periods(), award_id=OuterRef("award_id"), program_activity_id__isnull=False
+                closed_periods, award_id=OuterRef("award_id"), program_activity_id__isnull=False
             )
             .annotate(
                 value=ExpressionWrapper(
@@ -728,7 +745,9 @@ def subaward_annotations(filters: dict, file_type: str = None) -> dict[str, Any]
             .values("total"),
             output_field=TextField(),
         ),
-        "prime_award_disaster_emergency_fund_codes": _disaster_emergency_fund_codes(def_codes=def_codes),
+        "prime_award_disaster_emergency_fund_codes": _disaster_emergency_fund_codes(
+            closed_periods, def_codes=def_codes
+        ),
         "prime_award_outlayed_amount_from_COVID-19_supplementals": Case(
             When(
                 sub_action_date__gte=COVID_19_PERIOD_START,
@@ -743,6 +762,7 @@ def subaward_annotations(filters: dict, file_type: str = None) -> dict[str, Any]
             When(
                 sub_action_date__gte=COVID_19_PERIOD_START,
                 then=_obligation_txn_amount_agg_subquery(
+                    closed_periods,
                     emergency_fund_group_name="covid_19",
                     def_codes=def_codes,
                 ),
@@ -763,6 +783,7 @@ def subaward_annotations(filters: dict, file_type: str = None) -> dict[str, Any]
             When(
                 sub_action_date__gte=IIJA_PERIOD_START,
                 then=_obligation_txn_amount_agg_subquery(
+                    closed_periods,
                     emergency_fund_group_name="infrastructure",
                     def_codes=def_codes,
                 ),

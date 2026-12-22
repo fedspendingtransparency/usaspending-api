@@ -193,7 +193,7 @@ class SpendingByAgencyViewSet(FabaOutlayMixin, PaginationMixin, DisasterBase, Sp
             "outlay": cte.col.outlay,
             "total_budgetary_resources": Coalesce(
                 Subquery(
-                    latest_gtas_of_each_year_queryset()
+                    latest_gtas_of_each_year_queryset(self.final_submissions)
                     .filter(
                         disaster_emergency_fund_id__in=self.def_codes,
                         treasury_account_identifier__funding_toptier_agency_id=OuterRef("toptier_agency_id"),

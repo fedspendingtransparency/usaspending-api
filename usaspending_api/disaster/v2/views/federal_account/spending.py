@@ -165,7 +165,7 @@ class SpendingViewSet(SpendingMixin, FabaOutlayMixin, PaginationMixin, DisasterB
             "outlay": Sum(file_b_calculations.get_outlays()),
             "total_budgetary_resources": Coalesce(
                 Subquery(
-                    latest_gtas_of_each_year_queryset()
+                    latest_gtas_of_each_year_queryset(self.final_submissions)
                     .filter(
                         disaster_emergency_fund_id__in=self.def_codes,
                         treasury_account_identifier=OuterRef("treasury_account"),
