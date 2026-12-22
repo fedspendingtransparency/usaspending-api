@@ -1,5 +1,5 @@
-from rest_framework import status
 from model_bakery import baker
+from rest_framework import status
 
 
 def test_defaults(client, create_idv_test_data):
@@ -95,3 +95,27 @@ def test_special_characters(client, create_idv_test_data):
         "/api/v2/idvs/count/federal_account/CONT_IDV_:~$@*\"()%23/,^&+=`!'%/_. -_9700/?piid=:~$@*\"()%23/,^&+=`!'%/_. -"
     )
     assert response.status_code == status.HTTP_200_OK
+
+
+def test_reveal_date(client, create_idv_test_data):
+    # Should not return items with reveal dates that have not yet passed
+    baker.make("search.AwardSearch", award_id=200)
+    dsws_x = baker.make(
+        "submissions.DABSSubmissionWindowSchedule",
+        id=9997,
+        submission_reveal_date="3099-01-01",
+    )
+    submission_attributes_x = baker.make(
+        "submissions.SubmissionAttributes",
+        submission_window=dsws_x,
+        submission_id=9996,
+    )
+    baker.make(
+        "awards.FinancialAccountsByAwards",
+        financial_accounts_by_awards_id=7000,
+        submission_id=submission_attributes_x.submission_id,
+        award_id=200,
+    )
+    response = client.get("/api/v2/idvs/count/federal_account/200/")
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data["count"] == 0

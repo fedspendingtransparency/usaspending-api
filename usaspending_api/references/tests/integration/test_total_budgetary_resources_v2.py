@@ -1,7 +1,8 @@
+from decimal import Decimal
+
 import pytest
 from model_bakery import baker
 from rest_framework import status
-from decimal import Decimal
 
 from usaspending_api.common.helpers.generic_helper import get_account_data_time_period_message
 
@@ -69,3 +70,9 @@ def test_bad_params(client, create_gtas_data):
 
     resp = client.get("/api/v2/references/total_budgetary_resources/?fiscal_year=2015&fiscal_period=1")
     assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+    resp = client.get("/api/v2/references/total_budgetary_resources/?fiscal_year=3099")
+    assert resp.status_code == status.HTTP_400_BAD_REQUEST
+
+    resp = client.get("/api/v2/references/total_budgetary_resources/?fiscal_year=3099&fiscal_period=11")
+    assert resp.status_code == status.HTTP_400_BAD_REQUEST

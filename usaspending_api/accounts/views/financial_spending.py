@@ -1,10 +1,12 @@
-from django.db.models import F, Sum, Case, TextField, Value, When
+from django.db.models import Case, F, QuerySet, Sum, TextField, Value, When
+
 from usaspending_api.accounts.serializers import (
-    ObjectClassFinancialSpendingSerializer,
     MinorObjectClassFinancialSpendingSerializer,
+    ObjectClassFinancialSpendingSerializer,
 )
 from usaspending_api.common.calculations.file_b import FileBCalculations
 from usaspending_api.common.exceptions import InvalidParameterException
+from usaspending_api.common.helpers.date_helper import now
 from usaspending_api.common.views import CachedDetailViewSet
 from usaspending_api.financial_activities.models import FinancialAccountsByProgramActivityObjectClass
 from usaspending_api.references.models import Agency
@@ -20,7 +22,7 @@ class ObjectClassFinancialSpendingViewSet(CachedDetailViewSet):
 
     serializer_class = ObjectClassFinancialSpendingSerializer
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         # retrieve post request payload
         json_request = self.request.query_params
 
@@ -39,13 +41,16 @@ class ObjectClassFinancialSpendingViewSet(CachedDetailViewSet):
             return FinancialAccountsByProgramActivityObjectClass.objects.none()
         toptier_agency = toptier_agency.toptier_agency
 
-        submission_queryset = SubmissionAttributes.objects.all()
-        submission_queryset = (
-            submission_queryset.filter(toptier_code=toptier_agency.toptier_code, reporting_fiscal_year=fiscal_year)
+        submission = (
+            SubmissionAttributes.objects.filter(
+                toptier_code=toptier_agency.toptier_code,
+                reporting_fiscal_year=fiscal_year,
+                submission_window__submission_reveal_date__lte=now(),
+            )
             .order_by("-reporting_fiscal_year", "-reporting_fiscal_quarter")
             .annotate(fiscal_year=F("reporting_fiscal_year"), fiscal_quarter=F("reporting_fiscal_quarter"))
+            .first()
         )
-        submission = submission_queryset.first()
 
         if submission is None:
             return FinancialAccountsByProgramActivityObjectClass.objects.none()
@@ -62,6 +67,7 @@ class ObjectClassFinancialSpendingViewSet(CachedDetailViewSet):
                 submission__reporting_fiscal_quarter=active_fiscal_quarter,
                 treasury_account__funding_toptier_agency=toptier_agency,
                 submission__is_final_balances_for_fy=True,
+                submission__submission_window__submission_reveal_date__lte=now(),
             )
             .annotate(
                 major_object_class_name=Case(
@@ -88,7 +94,7 @@ class MinorObjectClassFinancialSpendingViewSet(CachedDetailViewSet):
 
     serializer_class = MinorObjectClassFinancialSpendingSerializer
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         # retrieve post request payload
         json_request = self.request.query_params
 
@@ -108,13 +114,16 @@ class MinorObjectClassFinancialSpendingViewSet(CachedDetailViewSet):
             return FinancialAccountsByProgramActivityObjectClass.objects.none()
         toptier_agency = toptier_agency.toptier_agency
 
-        submission_queryset = SubmissionAttributes.objects.all()
-        submission_queryset = (
-            submission_queryset.filter(toptier_code=toptier_agency.toptier_code, reporting_fiscal_year=fiscal_year)
+        submission = (
+            SubmissionAttributes.objects.filter(
+                toptier_code=toptier_agency.toptier_code,
+                reporting_fiscal_year=fiscal_year,
+                submission_window__submission_reveal_date__lte=now(),
+            )
             .order_by("-reporting_fiscal_year", "-reporting_fiscal_quarter")
             .annotate(fiscal_year=F("reporting_fiscal_year"), fiscal_quarter=F("reporting_fiscal_quarter"))
+            .first()
         )
-        submission = submission_queryset.first()
 
         if submission is None:
             return FinancialAccountsByProgramActivityObjectClass.objects.none()
@@ -133,6 +142,7 @@ class MinorObjectClassFinancialSpendingViewSet(CachedDetailViewSet):
         queryset = queryset.filter(
             submission__reporting_fiscal_year=active_fiscal_year,
             submission__reporting_fiscal_quarter=active_fiscal_quarter,
+            submission__submission_window__submission_reveal_date__lte=now(),
             treasury_account__funding_toptier_agency=toptier_agency,
             object_class__major_object_class=major_object_class_code,
         )
