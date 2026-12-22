@@ -1,7 +1,8 @@
-from django.db.models import F, Sum, Case, TextField, Value, When
+from django.db.models import Case, F, QuerySet, Sum, TextField, Value, When
+
 from usaspending_api.accounts.serializers import (
-    ObjectClassFinancialSpendingSerializer,
     MinorObjectClassFinancialSpendingSerializer,
+    ObjectClassFinancialSpendingSerializer,
 )
 from usaspending_api.common.calculations.file_b import FileBCalculations
 from usaspending_api.common.exceptions import InvalidParameterException
@@ -21,7 +22,7 @@ class ObjectClassFinancialSpendingViewSet(CachedDetailViewSet):
 
     serializer_class = ObjectClassFinancialSpendingSerializer
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         # retrieve post request payload
         json_request = self.request.query_params
 
@@ -93,7 +94,7 @@ class MinorObjectClassFinancialSpendingViewSet(CachedDetailViewSet):
 
     serializer_class = MinorObjectClassFinancialSpendingSerializer
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
         # retrieve post request payload
         json_request = self.request.query_params
 
@@ -113,7 +114,8 @@ class MinorObjectClassFinancialSpendingViewSet(CachedDetailViewSet):
             return FinancialAccountsByProgramActivityObjectClass.objects.none()
         toptier_agency = toptier_agency.toptier_agency
 
-        submission = (SubmissionAttributes.objects.filter(
+        submission = (
+            SubmissionAttributes.objects.filter(
                 toptier_code=toptier_agency.toptier_code,
                 reporting_fiscal_year=fiscal_year,
                 submission_window__submission_reveal_date__lte=now(),

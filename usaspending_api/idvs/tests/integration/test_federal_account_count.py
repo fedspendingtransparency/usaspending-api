@@ -1,5 +1,5 @@
-from rest_framework import status
 from model_bakery import baker
+from rest_framework import status
 
 
 def test_defaults(client, create_idv_test_data):

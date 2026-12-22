@@ -3,14 +3,14 @@ from datetime import datetime, timezone
 from dateutil.relativedelta import relativedelta
 from django.db.models import Sum
 from rest_framework.response import Response
-from rest_framework.views import APIView
+from rest_framework.views import APIView, Request
 
 from usaspending_api.common.cache_decorator import cache_response
 from usaspending_api.common.exceptions import InvalidParameterException
 from usaspending_api.common.helpers.date_helper import now
+from usaspending_api.common.helpers.generic_helper import get_account_data_time_period_message
 from usaspending_api.common.validator.tinyshield import TinyShield
 from usaspending_api.references.models.gtas_sf133_balances import GTASSF133Balances
-from usaspending_api.common.helpers.generic_helper import get_account_data_time_period_message
 
 
 class TotalBudgetaryResources(APIView):
@@ -21,7 +21,7 @@ class TotalBudgetaryResources(APIView):
     endpoint_doc = "usaspending_api/api_contracts/contracts/v2/references/total_budgetary_resources.md"
 
     @cache_response()
-    def get(self, request):
+    def get(self, request: Request) -> Response:
         model = [
             {
                 "key": "fiscal_year",
@@ -53,8 +53,8 @@ class TotalBudgetaryResources(APIView):
             if not fiscal_year:
                 raise InvalidParameterException("fiscal_period was provided without fiscal_year.")
             else:
-                fiscal_date_real = datetime(fiscal_year, fiscal_period, 1, tzinfo=timezone.utc) - relativedelta(months=3)
-                if fiscal_date_real > now():
+                fiscal_date = datetime(fiscal_year, fiscal_period, 1, tzinfo=timezone.utc)
+                if fiscal_date - relativedelta(months=3) > now():
                     raise InvalidParameterException("fiscal_period provided has not yet passed.")
                 else:
                     gtas_queryset = gtas_queryset.filter(fiscal_year=fiscal_year, fiscal_period=fiscal_period)
