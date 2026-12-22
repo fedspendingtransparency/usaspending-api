@@ -1124,6 +1124,48 @@ def test_postgres_dsn_constructed_with_only_parts_is_complete_and_consistent():
     assert pg_dsn.path in str(pg_dsn)
 
 
+def test_es_hostname_built_from_only_parts_set():
+    """Test that if only the ES_* parts are provided (no ES_HOSTNAME), ES_HOSTNAME is built-up from the parts and
+    is consistent with them. Values arrive as plain strings from env vars, including the port and password."""
+    with mock.patch.dict(
+        os.environ,
+        {
+            ENV_CODE_VAR: _UnitTestDbPartsNoneConfig.ENV_CODE,
+            "USASPENDING_DB_HOST": "foobar",
+            "USASPENDING_DB_PORT": "12345",
+            "USASPENDING_DB_NAME": "fresh_new_db_name",
+            "USASPENDING_DB_USER": "dummy",
+            "USASPENDING_DB_PASSWORD": "pwd",
+            "BROKER_DB_HOST": "broker-foobar",
+            "BROKER_DB_PORT": "54321",
+            "BROKER_DB_NAME": "fresh_new_db_name_broker",
+            "BROKER_DB_USER": "broker",
+            "BROKER_DB_PASSWORD": "pass",
+            "ES_SCHEME": "https",
+            "ES_HOST": "es-foobar",
+            "ES_PORT": "9243",
+            "ES_USER": "es_user",
+            "ES_PASSWORD": "es_pass",
+        },
+        clear=True,
+    ):
+        cfg = _UnitTestDbPartsNoneConfig(_env_file=None)
+
+        assert cfg.ES_HOSTNAME == "https://es_user:es_pass@es-foobar:9243/"
+        assert cfg.ES_HOST == "es-foobar"
+        assert cfg.ES_PORT == "9243"
+        assert cfg.ES_USER == "es_user"
+        assert cfg.ES_PASSWORD.get_secret_value() == "es_pass"
+
+
+def test_local_config_builds_es_hostname_from_default_parts():
+    """LocalConfig provides ES_SCHEME/ES_HOST/ES_PORT defaults, so it must load when ES_HOSTNAME is not set"""
+    env = {k: v for k, v in os.environ.items() if k != "ES_HOSTNAME"}
+    with mock.patch.dict(os.environ, env, clear=True):
+        cfg = LocalConfig(_env_file=None)
+        assert cfg.ES_HOSTNAME == "http://usaspending-es:9200/"
+
+
 def test_cannot_instantiate_default_settings():
     with pytest.raises(NotImplementedError):
         DefaultConfig()
