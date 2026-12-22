@@ -22,7 +22,6 @@ class Command(BaseCommand):
         parser.add_argument("file", nargs="?", help="the file to load")
 
     def handle(self, *args, **options):
-
         # Create the csv reader
         csv_file = options["file"]
         if not csv_file:
