@@ -2,10 +2,21 @@ import html
 import re
 from abc import ABC, abstractmethod
 from datetime import date
+from enum import StrEnum, auto
 from functools import cached_property
 from typing import Annotated, Any, Callable, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel, computed_field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    RootModel,
+    ValidationInfo,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from pydantic_core import PydanticCustomError
 
 from usaspending_api.awards.v2.lookups.lookups import (
@@ -15,8 +26,9 @@ from usaspending_api.awards.v2.lookups.lookups import (
 )
 from usaspending_api.data.gsdm_maps import gsdm_maps
 from usaspending_api.llm.tools.helpers.code_counts import build_naics_counts, build_psc_counts, build_tas_counts
-from usaspending_api.llm.tools.helpers.code_paths import build_psc_path, build_tas_path
+from usaspending_api.llm.tools.helpers.code_paths import build_psc_path, resolve_tas_path
 from usaspending_api.references.helpers import aget_defc_code_details, get_defc_code_details
+from usaspending_api.references.models.cfda import Cfda
 from usaspending_api.references.v2.views.filter_tree.psc_filter_tree import PSC_GROUPS
 
 
@@ -57,7 +69,7 @@ class AITool(BaseModel):
 
 
 class AIToolResult(BaseModel):
-    results: dict = Field(default_factor=dict, description="Tool output to be incorporated into resulting filter")
+    results: dict = Field(default_factory=dict, description="Tool output to be incorporated into resulting filter")
     instructions: str | None = Field(default=None, description="Instructions for llm in certain tool return cases")
 
 
@@ -336,12 +348,14 @@ class PscCodeLists(CodeLists):
 
         code_pattern = re.compile(r"[A-Z0-9]{1,4}")
         return [
-            build_psc_path(path[-1])
-            if isinstance(path, list)
-            and len(path) > 1
-            and all(isinstance(segment, str) for segment in path)
-            and code_pattern.fullmatch(path[-1])
-            else path
+            (
+                build_psc_path(path[-1])
+                if isinstance(path, list)
+                and len(path) > 1
+                and all(isinstance(segment, str) for segment in path)
+                and code_pattern.fullmatch(path[-1])
+                else path
+            )
             for path in paths
         ]
 
@@ -393,17 +407,17 @@ class TasCodeLists(CodeLists):
     @field_validator("require", "exclude", mode="before")
     @classmethod
     def rebuild_tas_paths(cls, paths: Any) -> Any:
-        """Rebuild full paths from their TAS rendering label, which determines the agency and AID-MAIN above it,
-        rather than trusting the llm to assemble them (e.g. ["310", "310-2012", "310-2012/2012-3200-000"] becomes
-        ["310", "310-3200", "310-2012/2012-3200-000"]). Shorter paths are left as they are."""
+        """Rebuild full paths from their TAS rendering label, which determines the federal account and agency above
+        it, rather than trusting the llm to assemble them (e.g. ["310", "310-2012", "310-2012/2012-3200-000"] becomes
+        ["310", "310-3200", "310-2012/2012-3200-000"]). The agency is that of the TAS's federal account, which is not
+        always the AID in the label. Shorter paths, and paths whose TAS isn't found, are left as they are."""
         if not isinstance(paths, list):
             return paths
 
         rebuilt = []
         for path in paths:
             if isinstance(path, list) and len(path) == 3 and all(isinstance(segment, str) for segment in path):
-                full_path = build_tas_path(path[2])
-                path = full_path if len(full_path) == 3 else path
+                path = resolve_tas_path(path[2]) or path
             rebuilt.append(path)
         return rebuilt
 
@@ -421,7 +435,54 @@ class TasCodeLists(CodeLists):
         return build_tas_counts(self.require, self.exclude)
 
 
+# DEV-16859: execute_filter validates the llm's input with this context so code-valued filters (defCode, setAside,
+# extentCompeted, pricingType) take labels only. Without it (persisted filters, eval expected outputs) raw codes are
+# still accepted.
+LLM_INPUT_CONTEXT = {"labels_only": True}
+
+
+def _label_key(value: Any) -> str:
+    """Labels match ignoring case and extra spaces."""
+    return " ".join(str(value).lower().split())
+
+
+def _labels_only(info: ValidationInfo) -> bool:
+    return bool(info.context and info.context.get("labels_only"))
+
+
+def resolve_labels(
+    field: str,
+    values: list[Any],
+    codes_by_label: dict[str, list[str]],
+    *,
+    labels_only: bool,
+    is_code: Callable[[str], bool],
+    hint: Callable[[list[Any]], str] | None = None,
+) -> list[str]:
+    """Resolve labels (and, unless labels_only, raw codes) to their de-duplicated codes. Anything else is rejected
+    with an error listing the valid labels so the llm can retry."""
+    labels_by_key = {_label_key(label): codes for label, codes in codes_by_label.items()}
+    resolved: dict[str, None] = {}
+    unknown = []
+    for value in values:
+        key = _label_key(value)
+        code = str(value).strip().upper()
+        if key in labels_by_key:
+            resolved.update(dict.fromkeys(labels_by_key[key]))
+        elif not labels_only and value is not None and is_code(code):
+            resolved[code] = None
+        else:
+            unknown.append(value)
+    if unknown:
+        raise ValueError(
+            f"Invalid {field} value(s): {unknown}.{hint(unknown) if hint else ''} Use only the labels below, not "
+            f"codes. Valid {field} labels: {'; '.join(repr(label) for label in codes_by_label)}."
+        )
+    return list(resolved)
+
+
 DEFC_GROUPS = ("covid_19", "infrastructure")
+DEFC_GROUP_LABELS = {"covid_19": "COVID-19", "infrastructure": "Infrastructure"}
 
 # Shared by get_defc_rows()/aget_defc_rows() -- hits the DB once per process (whichever of the sync/async
 # getters is called first), then every subsequent call (sync or async) just reads this cache. A plain
@@ -438,7 +499,7 @@ def clear_defc_rows_cache() -> None:
 def get_defc_rows() -> tuple[dict, ...]:
     """DEFC rows for the frontend-supported groups; hits the DB once per process, then cached.
 
-    Sync entry point -- used by the (necessarily synchronous) Pydantic validator in DEFCodeLists.
+    Sync entry point -- used by the (necessarily synchronous) Pydantic validator in DEFCodeDict.
     See aget_defc_rows() for the async-safe counterpart.
     """
     global _defc_rows_cache
@@ -455,26 +516,41 @@ async def aget_defc_rows() -> tuple[dict, ...]:
     return _defc_rows_cache
 
 
-def get_valid_defc_codes() -> frozenset[str]:
-    return frozenset(row["code"] for row in get_defc_rows())
+async def aget_valid_def_codes() -> frozenset[str]:
+    return frozenset(row["code"] for row in await aget_defc_rows())
+
+
+def _defc_label(row: dict) -> str:
+    """The label for one DEFC row. The title alone is not unique (e.g. both Infrastructure codes share one), so the
+    public law is included."""
+    title, public_law = row["title"], row["public_law"]
+    return f"{title} ({public_law})" if title else public_law
+
+
+def _defc_codes_by_label(rows: tuple[dict, ...]) -> dict[str, list[str]]:
+    """Group labels (every DEFC in the group) followed by one label per DEFC row."""
+    codes_by_label: dict[str, list[str]] = {}
+    for group_name in DEFC_GROUPS:
+        group_codes = [row["code"] for row in rows if row["group_name"] == group_name]
+        if group_codes:
+            codes_by_label[DEFC_GROUP_LABELS[group_name]] = group_codes
+    for row in rows:
+        codes_by_label.setdefault(_defc_label(row), []).append(row["code"])
+    return codes_by_label
 
 
 def _format_defc_description(rows: tuple[dict, ...]) -> str:
-    labels = {"covid_19": "COVID-19", "infrastructure": "Infrastructure"}
     lines = [
-        "Disaster/Emergency Fund Codes (DEFC) filter with 'require'/'exclude' lists. Only COVID-19 and "
-        "Infrastructure DEFCs are supported (matching what the Advanced Search page allows). Use codes "
-        "from the matching group:",
+        "Disaster/Emergency Fund Codes (DEFC) filter. Select DEFCs by label, not by code. Only COVID-19 and "
+        "Infrastructure DEFCs are supported (matching what the Advanced Search page allows). A group label selects "
+        "every DEFC in the group; use an individual label for a specific DEFC. The codes in brackets are context only.",
     ]
-    rows_by_group: dict[str, list[dict]] = {}
-    for row in rows:
-        rows_by_group.setdefault(row["group_name"], []).append(row)
     for group_name in DEFC_GROUPS:
-        group_rows = rows_by_group.get(group_name, [])
-        codes = ", ".join(f"'{row['code']}'" for row in group_rows)
-        lines.append(f"  {labels.get(group_name, group_name)}: [{codes}]")
+        group_rows = [row for row in rows if row["group_name"] == group_name]
+        codes = ", ".join(row["code"] for row in group_rows)
+        lines.append(f"  '{DEFC_GROUP_LABELS[group_name]}' [{codes}]")
         for row in group_rows:
-            lines.append(f"    {row['code']} = {row['title']} ({row['public_law']})")
+            lines.append(f"    '{_defc_label(row)}' [{row['code']}]")
     return "\n".join(lines)
 
 
@@ -486,6 +562,24 @@ def build_defc_description() -> str:
 async def abuild_defc_description() -> str:
     """Async counterpart to build_defc_description(); safe to call from an async context."""
     return _format_defc_description(await aget_defc_rows())
+
+
+def _resolve_defc_values(value: Any, info: ValidationInfo) -> Any:
+    """Convert DEFC labels to codes. Raw codes are only accepted outside llm input, where they are passed on
+    (upper-cased) for execute_filter's existing DB check."""
+    if not isinstance(value, list) or not value:
+        return value
+    labels_only = _labels_only(info)
+    if not labels_only and all(re.fullmatch(r"[A-Za-z0-9]{1,3}", str(item).strip()) for item in value):
+        # Persisted filters hold only codes; skip the DB lookup that resolving labels needs.
+        return list(dict.fromkeys(str(item).strip().upper() for item in value))
+    return resolve_labels(
+        "defCode",
+        value,
+        _defc_codes_by_label(get_defc_rows()),
+        labels_only=labels_only,
+        is_code=lambda _code: True,
+    )
 
 
 RecipientType = Literal[
@@ -600,24 +694,28 @@ ExtentCompetedCode = Literal[
     "NDO",
 ]
 
+PRICING_TYPE_CODES = tuple(code for code in gsdm_maps["type_of_contract_pricing_map"] if code != "_DEFAULT")
+PricingTypeCode = Literal[PRICING_TYPE_CODES]
 
-class DEFCodeLists(BaseModel):
+# The llm picks these labels (same names the frontend and API show) and they are converted to codes.
+SET_ASIDE_CODES_BY_LABEL = {gsdm_maps["type_set_aside_map"][code]: [code] for code in get_args(SetAsideCode)}
+EXTENT_COMPETED_CODES_BY_LABEL = {
+    gsdm_maps["extent_competed_map"][code]: [code] for code in get_args(ExtentCompetedCode)
+}
+PRICING_TYPE_CODES_BY_LABEL = {gsdm_maps["type_of_contract_pricing_map"][code]: [code] for code in PRICING_TYPE_CODES}
+SetAsideLabel = Literal[tuple(SET_ASIDE_CODES_BY_LABEL)]
+ExtentCompetedLabel = Literal[tuple(EXTENT_COMPETED_CODES_BY_LABEL)]
+PricingTypeLabel = Literal[tuple(PRICING_TYPE_CODES_BY_LABEL)]
+
+DEFCodeList = Annotated[list[str], BeforeValidator(_resolve_defc_values)]
+
+
+class DEFCodesDict(BaseModel):
     """Validation model for DEFC code lists"""
 
     require: list[str] = Field(default_factory=list)
     exclude: list[str] = Field(default_factory=list)
-
-    @field_validator("require", "exclude")
-    @classmethod
-    def validate_def_codes(cls, value: list[str]) -> list[str]:
-        """Validate DEFC codes against the DB-sourced, supported set (COVID-19 + Infrastructure)."""
-        if not value:
-            return value
-        valid_codes = get_valid_defc_codes()
-        unknown = [code for code in value if code not in valid_codes]
-        if unknown:
-            raise ValueError(f"Invalid DEFC code(s): {unknown}. See the defCodes field description for valid codes.")
-        return value
+    counts: list[dict] = Field(default_factory=list)
 
 
 # The frontend's predefined award-amount buckets and their fixed bounds (see
@@ -787,9 +885,9 @@ class Filters(BaseModel):
     selectedCFDA: dict[str, SelectedCFDA] = Field(default_factory=dict)
     naicsCodes: NaicsCodeLists = Field(default_factory=NaicsCodeLists)
     pscCodes: PscCodeLists = Field(default_factory=PscCodeLists)
-    defCode: list[str] = []
-    defCodes: DEFCodeLists = Field(default_factory=DEFCodeLists)
-    pricingType: list[str] = Field(default_factory=list)
+    defCode: DEFCodeList = Field(default_factory=list)
+    defCodes: DEFCodesDict = Field(default_factory=DEFCodesDict)
+    pricingType: list[PricingTypeCode] = Field(default_factory=list)
     setAside: list[SetAsideCode] = Field(default_factory=list)
     extentCompeted: list[ExtentCompetedCode] = Field(default_factory=list)
     treasuryAccounts: dict[str, Any] = Field(default_factory=dict)
@@ -826,6 +924,33 @@ class Filters(BaseModel):
             rekeyed[key] = agency
         return rekeyed
 
+    @field_validator("selectedCFDA", mode="before")
+    @classmethod
+    def rebuild_selected_cfda(cls, value: Any) -> Any:
+        """The title and popular name of a program come from the Cfda table, not from the llm, so a program can't be
+        sent with a made up title or without its popular name (an empty string when it has none). Only the program
+        number is taken from the llm. A key that is not a program (e.g. an agency) is left as it is."""
+        if not isinstance(value, dict):
+            return value
+
+        program_numbers = [key for key in value if isinstance(key, str)]
+        programs = {
+            program.program_number: program for program in Cfda.objects.filter(program_number__in=program_numbers)
+        }
+        return {
+            key: (
+                {
+                    "identifier": key,
+                    "program_number": key,
+                    "program_title": programs[key].program_title or "",
+                    "popular_name": programs[key].popular_name or "",
+                }
+                if key in programs
+                else entry
+            )
+            for key, entry in value.items()
+        }
+
     @field_validator("selectedCFDA", mode="after")
     @classmethod
     def validate_selected_cfda(cls, value: dict[str, SelectedCFDA]) -> dict[str, SelectedCFDA]:
@@ -833,23 +958,54 @@ class Filters(BaseModel):
 
     @field_validator("setAside", mode="before")
     @classmethod
-    def validate_set_aside(cls, value: Any) -> Any:
-        """Name the valid codes in the error for the LLM to have additional context"""
+    def validate_set_aside(cls, value: Any, info: ValidationInfo) -> Any:
+        """The llm selects set-asides by label (see SET_ASIDE_CODES_BY_LABEL); persist them as codes. The error
+        names the valid labels for the llm to have additional context."""
         if not isinstance(value, list):
             return value
-        valid = get_args(SetAsideCode)
-        unknown = [code for code in value if code not in valid]
-        if unknown:
-            names = gsdm_maps["type_set_aside_map"]
-            options = "; ".join(f"{code} = {names.get(code, code)}" for code in valid)
-            recipient_types = [code for code in unknown if code in get_args(RecipientType)]
-            hint = (
-                f" {recipient_types} are recipientType values, not set-aside codes -- put them in recipientType."
-                if recipient_types
-                else ""
-            )
-            raise ValueError(f"Invalid setAside code(s): {unknown}.{hint} Valid setAside codes: {options}.")
-        return value
+
+        def recipient_type_hint(unknown: list[Any]) -> str:
+            recipient_types = [item for item in unknown if item in get_args(RecipientType)]
+            if not recipient_types:
+                return ""
+            return f" {recipient_types} are recipientType values, not set-asides -- put them in recipientType."
+
+        return resolve_labels(
+            "setAside",
+            value,
+            SET_ASIDE_CODES_BY_LABEL,
+            labels_only=_labels_only(info),
+            is_code=lambda code: code in get_args(SetAsideCode),
+            hint=recipient_type_hint,
+        )
+
+    @field_validator("extentCompeted", mode="before")
+    @classmethod
+    def resolve_extent_competed(cls, value: Any, info: ValidationInfo) -> Any:
+        """The llm selects extent competed by label (see EXTENT_COMPETED_CODES_BY_LABEL); persist them as codes."""
+        if not isinstance(value, list):
+            return value
+        return resolve_labels(
+            "extentCompeted",
+            value,
+            EXTENT_COMPETED_CODES_BY_LABEL,
+            labels_only=_labels_only(info),
+            is_code=lambda code: code in get_args(ExtentCompetedCode),
+        )
+
+    @field_validator("pricingType", mode="before")
+    @classmethod
+    def resolve_pricing_type(cls, value: Any, info: ValidationInfo) -> Any:
+        """The llm selects pricing types by label (see PRICING_TYPE_CODES_BY_LABEL); persist them as codes."""
+        if not isinstance(value, list):
+            return value
+        return resolve_labels(
+            "pricingType",
+            value,
+            PRICING_TYPE_CODES_BY_LABEL,
+            labels_only=_labels_only(info),
+            is_code=lambda code: code in PRICING_TYPE_CODES,
+        )
 
     @field_validator("timePeriodFY", mode="before")
     @classmethod
@@ -898,27 +1054,22 @@ class Filters(BaseModel):
 
         return self
 
-
-class DEFCodeListsWithoutEnum(BaseModel):
-    """Version of DEFCodeLists without its DB-backed validator.
-    This reduces the payload send to the llm with every call."""
-
-    require: Annotated[
-        list[str],
-        Field(
-            default_factory=list,
-            description="DEFC codes that must be present. See the defCodes field description for valid codes.",
-            json_schema_extra={"examples": [["L", "M", "N"]]},
-        ),
-    ]
-    exclude: Annotated[
-        list[str],
-        Field(
-            default_factory=list,
-            description="DEFC codes to exclude. See the defCodes field description for valid codes.",
-            json_schema_extra={"examples": [["Z"]]},
-        ),
-    ]
+    @model_validator(mode="before")
+    @classmethod
+    def move_def_codes_to_def_code(cls, data: Any) -> Any:
+        """Currently (as of November 2026) the defCodes filter is not actually populated in the API request, so we move
+        any values in it to the defCode filter which is used. defCodes is only kept so the filter keeps its shape.
+        """
+        if not isinstance(data, dict) or not data.get("defCodes"):
+            return data
+        data = dict(data)
+        legacy = data.pop("defCodes")
+        if isinstance(legacy, dict):
+            if legacy.get("exclude"):
+                raise ValueError("Excluding DEFC codes is not supported. Use defCode, a list of DEFC codes to include.")
+            legacy = legacy.get("require", [])
+        data["defCode"] = [*(data.get("defCode") or []), *legacy]
+        return data
 
 
 class ExecuteFilterInput(BaseModel):
@@ -1107,93 +1258,68 @@ class ExecuteFilterInput(BaseModel):
         default_factory=dict,
         description=(
             "CFDA / Assistance Listing filter keyed by program number. Grants and assistance programs for a "
-            "subject are found with the lookup_codes tool using code_type 'cfda'. Pass its selectedCFDA value "
-            "through unchanged."
+            "subject are found with the lookup_codes tool using code_type 'cfda'. For each program you choose from "
+            "its results, use the program's filter_value as the value."
         ),
     )
     naicsCodes: NaicsCodeLists = Field(
         default_factory=NaicsCodeLists,
         description=(
-            "Industry (NAICS) filter. Get the values from the lookup_codes tool with code_type 'naics' and pass "
-            "them through unchanged."
+            "Industry (NAICS) filter for the kind of business that received the award. Find the codes with the "
+            "lookup_codes tool using code_type 'naics' and use the filter_value of each code you choose."
         ),
     )
     pscCodes: PscCodeLists = Field(
         default_factory=PscCodeLists,
         description=(
-            "Product and Service Code (PSC) filter for what is being purchased. Get the values from the "
-            "lookup_codes tool with code_type 'psc' and pass them through unchanged."
+            "Product and Service Code (PSC) filter for what is being purchased: products, services, and research "
+            "and development. Find the codes with the lookup_codes tool using code_type 'psc' and use the "
+            "filter_value of each code you choose."
         ),
     )
-    defCodes: DEFCodeListsWithoutEnum = Field(
-        default_factory=DEFCodeListsWithoutEnum,
+    defCode: DEFCodeList = Field(
+        default_factory=list,
         description=(
-            "Disaster/Emergency Fund Codes (DEFC) filter with 'require'/'exclude' lists. Only COVID-19 and "
+            "Disaster/Emergency Fund Codes (DEFC) filter, selected by label (not by code). Only COVID-19 and "
             "Infrastructure DEFCs are supported."
         ),
-        json_schema_extra={
-            "examples": [
-                {"require": ["L", "M", "N", "O", "P", "U", "V"]},
-                {"require": ["Z", "1"]},
-            ]
-        },
+        json_schema_extra={"examples": [["COVID-19"], ["Infrastructure"]]},
     )
-    pricingType: list[str] = Field(default_factory=list, description="Contract pricing type codes (e.g. 'A', 'B').")
-    setAside: list[str] = Field(
+    pricingType: list[PricingTypeLabel] = Field(
         default_factory=list,
         description=(
-            "Type-of-set-aside codes. Valid codes:\n"
-            "  NONE     No Set Aside Used\n"
-            "  SBA      Small Business Set-Aside - Total\n"
-            "  SBP      Small Business Set-Aside - Partial\n"
-            "  RSB      Reserved for Small Business\n"
-            "  VSB      Very Small Business Set-Aside\n"
-            "  ESB      Emerging Small Business Set-Aside\n"
-            "  8A       8A Competed\n"
-            "  8AN      8(a) Sole Source\n"
-            "  8AC      SDB Set-Aside 8(a)\n"
-            "  HZC      HUBZone Set-Aside\n"
-            "  HZS      HUBZone Sole Source\n"
-            "  HS2      Combination HUBZone and 8(a)\n"
-            "  HS3      8(a) with HUBZone Preference\n"
-            "  SDVOSBC  Service-Disabled Veteran-Owned Small Business Set-Aside\n"
-            "  SDVOSBS  SDVOSB Sole Source\n"
-            "  VSA      Veteran Set-Aside\n"
-            "  VSS      Veteran Sole Source\n"
-            "  WOSB     Women-Owned Small Business\n"
-            "  WOSBSS   Women Owned Small Business Sole Source\n"
-            "  EDWOSB   Economically-Disadvantaged Women-Owned Small Business\n"
-            "  EDWOSBSS Economically Disadvantaged Women Owned Small Business Sole Source\n"
-            "  HMT      HBCU or MI Set-Aside - Total\n"
-            "  HMP      HBCU or MI Set-Aside - Partial\n"
-            "  BI       Buy Indian\n"
-            "  IEE      Indian Economic Enterprise\n"
-            "  ISBEE    Indian Small Business Economic Enterprise\n"
-            "Use this field (not recipientType or selectedRecipients) for set-aside/socioeconomic "
+            "Contract pricing type filter, selected by label (not by code). The code each label becomes is in "
+            "brackets for context only; do not send the codes:\n"
+            + "\n".join(f"  '{label}' [{codes[0]}]" for label, codes in PRICING_TYPE_CODES_BY_LABEL.items())
+        ),
+        json_schema_extra={"examples": [["Firm Fixed Price"], ["Cost Plus Fixed Fee", "Time and Materials"]]},
+    )
+    setAside: list[SetAsideLabel] = Field(
+        default_factory=list,
+        description=(
+            "Type-of-set-aside filter, selected by label (not by code). The code each label becomes is in "
+            "brackets for context only; do not send the codes:\n"
+            + "\n".join(f"  '{label}' [{codes[0]}]" for label, codes in SET_ASIDE_CODES_BY_LABEL.items())
+            + "\nUse this field (not recipientType or selectedRecipients) for set-aside/socioeconomic "
             "program language like 'Native American owned', 'HUBZone', '8(a)', or 'SDVOSB set-aside'."
         ),
+        json_schema_extra={"examples": [["HUBZone Set-Aside"], ["Veteran Set-Aside", "Veteran Sole Source"]]},
     )
-    extentCompeted: list[str] = Field(
+    extentCompeted: list[ExtentCompetedLabel] = Field(
         default_factory=list,
         description=(
-            "Extent-competed codes. Valid codes:\n"
-            "  A    Full and Open Competition\n"
-            "  B    Not Available for Competition\n"
-            "  C    Not Competed\n"
-            "  D    Full and Open Competition after exclusion of sources\n"
-            "  E    Follow On to Competed Action\n"
-            "  F    Competed under SAP\n"
-            "  G    Not Competed under SAP\n"
-            "  CDO  Competitive Delivery Order\n"
-            "  NDO  Non-Competitive Delivery Order"
+            "Extent-competed filter, selected by label (not by code). The code each label becomes is in "
+            "brackets for context only; do not send the codes:\n"
+            + "\n".join(f"  '{label}' [{codes[0]}]" for label, codes in EXTENT_COMPETED_CODES_BY_LABEL.items())
         ),
+        json_schema_extra={"examples": [["Full and Open Competition"], ["Not Competed", "Not Competed under SAP"]]},
     )
     tasCodes: TasCodeLists = Field(
         default_factory=TasCodeLists,
         description=(
-            "Treasury account (TAS) filter. Get the values from the lookup_codes tool with code_type 'tas' and "
-            "pass them through unchanged. Only for specific treasury accounts; dates, fiscal years, and time "
-            "periods belong in the time period filters instead."
+            "Treasury account (TAS) filter. Find the accounts with the lookup_codes tool using code_type 'tas' and "
+            "use the filter_value of each one you choose. Only for specific treasury accounts; dates, fiscal "
+            "years, and time periods belong in the time period filters instead."
         ),
         json_schema_extra={
             "examples": [
@@ -1232,6 +1358,7 @@ class FilterRequest(BaseModel):
 
     filters: Filters
     version: str = "2020-06-01"
+    smartAssistSearchId: str | None = None
 
 
 class FilterResponse(BaseModel):
@@ -1253,6 +1380,55 @@ class FilterSearchInput(BaseModel):
 class FilterSearchEvent(BaseModel):
     search_id: str | None = None
     tool_use_id: str | None = None
-    type: Literal["search_start", "search_error", "search_complete", "tool_start", "tool_complete", "tool_error"]
+    type: Literal[
+        "search_start",
+        "search_error",
+        "search_complete",
+        "tool_start",
+        "tool_complete",
+        "tool_error",
+        "search_blocked",
+        "out_of_scope",
+    ]
     message: str
     result: Any = None
+
+
+class QueryReviewVerdict(StrEnum):
+    ANSWERABLE = auto()
+    ANSWERABLE_AFTER_REPHRASE = auto()
+    OUT_OF_SCOPE = auto()
+
+
+class QueryReviewDecision(BaseModel):
+    """The structured decision the model submits; also used as the tool input schema."""
+
+    verdict: QueryReviewVerdict = Field(
+        description=(
+            "answerable: filters can be built from the query as written. "
+            "answerable_after_rephrase: filters can be built only after the query is reworded. "
+            "out_of_scope: no useful set of filters can be built."
+        ),
+    )
+    message: str = Field(
+        "",
+        description=(
+            "One or two plain sentences for the user. Required unless the verdict is answerable. "
+            "Refer to the product as Smart Assist, never 'the tool'. Say what Smart Assist cannot do, or what the "
+            "rewritten query will search for."
+        ),
+    )
+    rewritten_query: str | None = Field(
+        None,
+        description=(
+            "The reworded query, describing exactly ONE search. Only for answerable_after_rephrase. "
+            "Never invent dates, amounts or names, and never combine several searches into one."
+        ),
+    )
+
+
+class QueryReviewOutput(QueryReviewDecision):
+    search_id: str | None = Field(
+        default=None,
+        description="Id of the Smart Assist search. Send it back with the filter search request for the same search.",
+    )

@@ -18,7 +18,6 @@ from usaspending_api.llm.tools.exceptions import (
     AgencyNotRecognizedError,
     AwardAmountNotParseableError,
     AwardNotRecognizedError,
-    DefcCodeNotRecognizedError,
     FilterValidationError,
     RecipientNotRecognizedError,
     TimePeriodNotParseableError,
@@ -245,6 +244,26 @@ class TestFilterProcessing:
         # Verify hash was created (keys were sorted)
         assert isinstance(result, AIToolResult)
 
+    async def test_smart_assist_search_id_stored_alongside_filters_and_version(self, mock_filter_hash):
+        """smartAssistSearchId is persisted at the same level as filters and version, not inside filters."""
+        mock_filter_hash.objects.aget.side_effect = FilterHash.DoesNotExist
+        mock_filter_hash.return_value = _new_mock_instance()
+
+        await execute_filter(awardType=["A"], smartAssistSearchId="a3e2c8f1-4b6d-4e9a-9c21-7f8b2d1e5a04")
+
+        saved_filter = mock_filter_hash.call_args[1]["filter"]
+        assert saved_filter["smartAssistSearchId"] == "a3e2c8f1-4b6d-4e9a-9c21-7f8b2d1e5a04"
+        assert "version" in saved_filter
+        assert "smartAssistSearchId" not in saved_filter["filters"]
+
+    async def test_smart_assist_search_id_omitted_when_not_provided(self, mock_filter_hash):
+        mock_filter_hash.objects.aget.side_effect = FilterHash.DoesNotExist
+        mock_filter_hash.return_value = _new_mock_instance()
+
+        await execute_filter(awardType=["A"])
+
+        assert "smartAssistSearchId" not in mock_filter_hash.call_args[1]["filter"]
+
 
 class TestHashCreationAndStorage:
     """Test hash creation and database storage."""
@@ -406,12 +425,14 @@ class TestValidationErrorTranslation:
         yield
         clear_defc_rows_cache()
 
-    async def test_defc_only_failure_raises_specific_error(self):
-        with pytest.raises(DefcCodeNotRecognizedError) as exc_info:
-            await execute_filter(defCodes={"require": ["NOT_REAL"]})
+    async def test_defc_only_failure_raises_validation_error_listing_labels(self):
+        """defCode takes labels only from the llm, so an unknown value fails in Filters validation."""
+        with pytest.raises(FilterValidationError) as exc_info:
+            await execute_filter(defCode=["NOT_REAL"])
 
-        assert exc_info.value.user_message == "DEFC code not found: NOT_REAL."
-        assert "Invalid DEFC code(s)" in exc_info.value.model_detail
+        assert exc_info.value.user_message == GENERIC_USER_MESSAGE
+        assert "Invalid defCode value(s): ['NOT_REAL']" in exc_info.value.model_detail
+        assert "'COVID-19'" in exc_info.value.model_detail
 
     async def test_award_amount_business_rule_failure_raises_specific_error(self):
         with pytest.raises(AwardAmountNotParseableError) as exc_info:
@@ -443,13 +464,14 @@ class TestValidationErrorTranslation:
         looking like a success."""
         with pytest.raises(FilterValidationError) as exc_info:
             await execute_filter(
-                defCodes={"require": ["NOT_REAL"]},
+                awardAmounts={"specific": [1, 2], "range-1": [1000000, 25000000]},
                 timePeriodType="dr",
                 time_period=[{"start_date": "invalid-date", "end_date": "2023-12-31"}],
             )
 
         assert exc_info.value.user_message == GENERIC_USER_MESSAGE
-        assert "NOT_REAL" in exc_info.value.model_detail
+        assert "must be the only key" in exc_info.value.model_detail
+        assert "not a valid date" in exc_info.value.model_detail
         assert exc_info.value.instructions == FINAL_TOOL_RETRY_INSTRUCTIONS
 
 
@@ -707,7 +729,7 @@ class TestAIToolImplementation:
         off the tool surface so the assistant never emits it. `treasuryAccounts` is likewise a
         deprecated field kept on `Filters` for frontend compatibility; the assistant uses `tasCodes`.
         """
-        legacy_filters_only_fields = {"defCode", "treasuryAccounts"}
+        legacy_filters_only_fields = {"defCodes", "treasuryAccounts"}
         assert set(Filters.model_fields) - set(ExecuteFilterInput.model_fields) == legacy_filters_only_fields
         assert set(ExecuteFilterInput.model_fields) - set(Filters.model_fields) == set()
 

@@ -92,16 +92,14 @@ class LoggingMiddleware(MiddlewareMixin):
 
         try:
             # When request body is returned  as <class 'bytes'>
-            self.log["request"] = getattr(request, "_body", request.body).decode(
-                "ASCII"
-            )
+            self.log["request"] = getattr(request, "_body", request.body).decode("ASCII")
         except UnicodeDecodeError:
             self.log["request"] = getattr(request, "_body", request.body)
 
     def process_response(self, request: Request, response: Response) -> Response:
         """
         Func gets called before response is returned from server, stores response fields and logs
-        request and response to server.log
+        request and response to the server logger (stdout)
         """
 
         status_code = response.status_code
@@ -112,10 +110,7 @@ class LoggingMiddleware(MiddlewareMixin):
         if response.headers:
             if "key" in response.headers and len(response.headers["key"]) >= 2:
                 self.log["cache_key"] = response.headers["key"][1]
-            if (
-                "cache-trace" in response.headers
-                and len(response.headers["cache-trace"]) >= 2
-            ):
+            if "cache-trace" in response.headers and len(response.headers["cache-trace"]) >= 2:
                 self.log["cache_trace"] = response.headers["cache-trace"][1]
 
         if 100 <= status_code < 400:
@@ -137,9 +132,7 @@ class LoggingMiddleware(MiddlewareMixin):
             # Adding separate error message to message field for user to view error on Kibana default view
             error_msg_str = "[" + self.log["error_msg"] + "]"
 
-            self.server_logger.warning(
-                "{} {}".format(self.get_message_string(), error_msg_str), extra=self.log
-            )
+            self.server_logger.warning("{} {}".format(self.get_message_string(), error_msg_str), extra=self.log)
         else:
             # 500 or greater messages will be processed by the process_exception function
             pass
@@ -160,9 +153,7 @@ class LoggingMiddleware(MiddlewareMixin):
         400 errors return a response whether either defined by the user or as a default HTTP404 response by Django
         """
 
-        self.log["status_code"] = (
-            500  # Unable to get status code from exception server return 500 as default
-        )
+        self.log["status_code"] = 500  # Unable to get status code from exception server return 500 as default
         self.log["response_ms"] = self.get_response_ms()
         self.log["status"] = "ERROR"
         self.log["timestamp"] = now().strftime("%d/%m/%y %H:%M:%S")
@@ -191,9 +182,7 @@ class AbbrevNamespaceUTCFormatter(logging.Formatter):
         saved_name = record.name  # save and restore for other formatters if desired
         parts = saved_name.split(".")
         if len(parts) > 1:
-            record.name = (
-                ".".join(p[: self.pkg_chars] for p in parts[:-1]) + "." + parts[-1]
-            )
+            record.name = ".".join(p[: self.pkg_chars] for p in parts[:-1]) + "." + parts[-1]
         result = super().format(record)
         record.name = saved_name
         return result
@@ -211,31 +200,22 @@ def ensure_logging(  # noqa: PLR0913
     """Ensure that logging is configured as specified by the params on either the ``logger_to_use`` given,
     or on a new logger built wrapping the given ``log_record_name``"""
     if not logger_to_use and not log_record_name:
-        raise RuntimeError(
-            "One of logger_to_use or log_record_name must be provided to build and configure a logger"
-        )
+        raise RuntimeError("One of logger_to_use or log_record_name must be provided to build and configure a logger")
     if logger_to_use and log_record_name:
         raise RuntimeError(
-            "Either provide a logger with logger_to_use, or a name from which to build a logger, "
-            "not both."
+            "Either provide a logger with logger_to_use, or a name from which to build a logger, not both."
         )
     if not logger_to_use:
         logger_to_use = logging.getLogger(log_record_name)
     logger_to_use.setLevel(logging_config_dict["loggers"][cfg_logger_name]["level"])
     if logger_to_use.handlers:
-        logger_to_use.debug(
-            "Logging already configured with handlers. Will continue using as configured."
-        )
+        logger_to_use.debug("Logging already configured with handlers. Will continue using as configured.")
     else:
         handler = logging.StreamHandler(sys.stderr)
         handler.setLevel(logging_config_dict["handlers"][cfg_handler_name]["level"])
-        formatter = formatter_class(
-            logging_config_dict["formatters"][cfg_formatter_name]["format"]
-        )
+        formatter = formatter_class(logging_config_dict["formatters"][cfg_formatter_name]["format"])
         if logging_config_dict["formatters"][cfg_formatter_name].get("datefmt"):
-            formatter.datefmt = logging_config_dict["formatters"][cfg_formatter_name][
-                "datefmt"
-            ]
+            formatter.datefmt = logging_config_dict["formatters"][cfg_formatter_name]["datefmt"]
         handler.setFormatter(formatter)
         logger_to_use.addHandler(handler)
         logger_to_use.debug(
@@ -254,9 +234,7 @@ class LoggingSpanProcessor(SpanProcessor):
     def on_end(self, span: ReadableSpan) -> None:
         trace_id = span.context.trace_id
         span_id = span.context.span_id
-        logger.debug(
-            f"Span ended: trace_id={trace_id}, span_id={span_id}, {span.name}_attributes={span.attributes}"
-        )
+        logger.debug(f"Span ended: trace_id={trace_id}, span_id={span_id}, {span.name}_attributes={span.attributes}")
 
     def force_flush(self, timeout_millis: int = 30000) -> bool:
         """Simulates flushing all spans within the given timeout."""
@@ -264,9 +242,7 @@ class LoggingSpanProcessor(SpanProcessor):
         with self._lock:
             # Simulate some processing delay for flushing
             while not self._flushed:
-                elapsed_time = (
-                    time_ns() - start_time
-                ) / 1_000_000  # Convert to milliseconds
+                elapsed_time = (time_ns() - start_time) / 1_000_000  # Convert to milliseconds
                 if elapsed_time > timeout_millis:
                     logger.warning("force_flush timed out.")
                     return False
@@ -282,9 +258,7 @@ class CustomAttributeSpanProcessor(SpanProcessor):
         self.attribute_key = attribute_key
         self.attribute_value = attribute_value
 
-    def on_start(
-        self, span: Span, parent_context: context_api.Context | None = None
-    ) -> None:
+    def on_start(self, span: Span, parent_context: context_api.Context | None = None) -> None:
         # Add the custom attribute when the span starts
         span.set_attribute(self.attribute_key, self.attribute_value)
 
@@ -316,17 +290,13 @@ def configure_logging(service_name: str = "usaspending-api") -> None:
     # Check out https://opentelemetry.io/docs/languages/sdk-configuration/otlp-exporter/
     exporter = None
     if IS_LOCAL and os.getenv("TOGGLE_OTEL_CONSOLE_LOGGING") == "True":
-        logger.info(
-            f"\nOTEL Console logging enabled: {os.getenv('TOGGLE_OTEL_CONSOLE_LOGGING')}\n"
-        )
+        logger.info(f"\nOTEL Console logging enabled: {os.getenv('TOGGLE_OTEL_CONSOLE_LOGGING')}\n")
         # #custom debug information
         logging_span_processor = LoggingSpanProcessor()
         trace.get_tracer_provider().add_span_processor(logging_span_processor)
         exporter = ConsoleSpanExporter()
     elif IS_LOCAL and os.getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"):
-        logger.info(
-            f"\nOTEL exporting logs to: {os.getenv('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT')}\n"
-        )
+        logger.info(f"\nOTEL exporting logs to: {os.getenv('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT')}\n")
         exporter = OTLPSpanExporter(
             endpoint=os.getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"),
         )
@@ -339,9 +309,7 @@ def configure_logging(service_name: str = "usaspending-api") -> None:
         trace.get_tracer_provider().add_span_processor(BatchSpanProcessor(exporter))
 
     LoggingInstrumentor(logging_format=os.getenv("OTEL_PYTHON_LOG_FORMAT"))
-    LoggingInstrumentor().instrument(
-        tracer_provider=trace.get_tracer_provider(), set_logging_format=True
-    )
+    LoggingInstrumentor().instrument(tracer_provider=trace.get_tracer_provider(), set_logging_format=True)
     URLLibInstrumentor().instrument(tracer_provider=trace.get_tracer_provider())
 
     logging.getLogger("boto3").setLevel(logging.CRITICAL)
