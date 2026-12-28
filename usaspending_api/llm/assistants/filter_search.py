@@ -7,9 +7,14 @@ from typing import Any, AsyncGenerator, Callable
 
 from django.db.models import Sum
 
-from usaspending_api.common.helpers.aws_helpers import async_aws_client
-from usaspending_api.llm.models.db_models import Assistant, Message, Session, ToolUse
-from usaspending_api.llm.models.py_models import AITool, build_defc_description
+from usaspending_api.common.helpers.aws_helpers import (
+    NO_BOTOCORE_RETRIES_CONFIG,
+    async_aws_client,
+    retry_on_throttling,
+)
+from usaspending_api.llm.models.db_models import Assistant, Message, Session, SmartAssistSearch, ToolUse
+from usaspending_api.llm.models.py_models import AITool, abuild_defc_description
+from usaspending_api.llm.tools.exceptions import GENERIC_TOOL_FAILURE_INSTRUCTIONS, ToolUseRuntimeError
 
 logger = logging.getLogger(__name__)
 
@@ -21,14 +26,37 @@ class FilterSearchAssistant:
         "You are USAspending search assistant. Help the user select filters to search for federal spending"
     )
 
-    def __init__(self, assistant: Assistant, tools: list[AITool], session: Session) -> None:
+    def __init__(
+        self,
+        assistant: Assistant,
+        tools: list[AITool],
+        session: Session,
+        as_of: date | None = None,
+        search_id: str | None = None,
+    ) -> None:
+        """
+        `search_id` is the id of the SmartAssistSearch this session belongs to. It is what the events report as their
+        `search_id` (the session id is used when there is none), and the final hash is saved on it.
+        """
         self.assistant = assistant
+        self.as_of = as_of
         self.tools = tools
         self.tools_by_name = {tool.description.name: tool for tool in tools}
         self.session = session
+        self._search_id = search_id
         self.message_order = 0
         self.messages = []
         self.tool_iterations = 0
+        self._tool_config: dict[str, list[dict]] | None = None
+
+    @property
+    def search_id(self) -> str:
+        return self._search_id or str(self.session.id)
+
+    async def _record_search(self, **fields: str) -> None:
+        """Save results on the SmartAssistSearch. A no-op when this assistant was not given one (evals, tests)."""
+        if self._search_id:
+            await SmartAssistSearch.objects.filter(id=self._search_id).aupdate(**fields)
 
     @staticmethod
     def _extract_text_from_content(content: list[dict]) -> str:
@@ -96,7 +124,7 @@ class FilterSearchAssistant:
         output_message = response["output"]["message"]
 
         # Safely extract text content.
-        message_text = self._extract_text_from_content(output_message)
+        message_text = self._extract_text_from_content(output_message["content"])
 
         message = await Message.objects.acreate(
             session=self.session,
@@ -111,33 +139,38 @@ class FilterSearchAssistant:
         self.messages.append(output_message)
         return message
 
-    @cached_property
-    def tool_config(self) -> dict[str, list[dict]]:
-        specs = [tool.description.model_dump() for tool in self.tools]
-        for spec in specs:
-            def_codes_property = spec["input_schema"].get("properties", {}).get("defCodes")
-            if def_codes_property is not None:
-                def_codes_property["description"] = build_defc_description()
-        return {"tools": [{"toolSpec": {"inputSchema": {"json": spec.pop("input_schema")}, **spec}} for spec in specs]}
+    async def aget_tool_config(self) -> dict[str, Any]:
+        if self._tool_config is None:
+            specs = [tool.description.model_dump() for tool in self.tools]
+            for spec in specs:
+                def_code_property = spec["input_schema"].get("properties", {}).get("defCode")
+                if def_code_property is not None:
+                    def_code_property["description"] = await abuild_defc_description()
+            self._tool_config = {
+                "tools": [{"toolSpec": {"inputSchema": {"json": spec.pop("input_schema")}, **spec}} for spec in specs]
+            }
+
+        return {**self._tool_config, "toolChoice": {"auto": {}}}
 
     @staticmethod
-    def _fiscal_year_date_context() -> str:
-        """Build the current-date/fiscal-year string appended to the system prompt."""
-        today = date.today()
+    def _fiscal_year_date_context(today: date | None = None) -> str:
+        """Build the current-date/fiscal-year string appended to the system prompt (``today`` defaults to now)."""
+        today = today or date.today()
         current_fy = today.year + 1 if today.month >= 10 else today.year
         return (
             f"\nThe current date is {today.strftime('%m/%d/%Y')}. The current federal fiscal year is "
-            f"FY{current_fy} (the federal fiscal year runs Oct 1 - Sep 30 and is named for the calendar "
-            f"year it ends in, so FY{current_fy} runs 10/01/{current_fy - 1} - 09/30/{current_fy}). "
-            f"Use FY{current_fy} directly as 'this fiscal year' and FY{current_fy - 1} as 'last fiscal "
-            f"year' - do not recompute the fiscal year from the date yourself."
+            f"{current_fy} (the federal fiscal year runs Oct 1 - Sep 30 and is named for the calendar "
+            f"year it ends in, so Fiscal Year {current_fy} runs 10/01/{current_fy - 1} - 09/30/{current_fy}). "
+            f"Use {current_fy} directly as 'this fiscal year' and {current_fy - 1} as 'last fiscal "
+            f"year' - do not recompute the fiscal year from the date yourself. When populating "
+            f"timePeriodFY, use the bare four-digit year (e.g. '{current_fy}'), never the 'FY' prefix."
         )
 
-    @cached_property
+    @property
     def system_message(self) -> str:
         """Return the active Assistant's system prompt or the default prompt."""
         if self.assistant.system_prompt:
-            return self.assistant.system_prompt.text + self._fiscal_year_date_context()
+            return self.assistant.system_prompt.text + self._fiscal_year_date_context(self.as_of)
         return self.DEFAULT_SYSTEM_MESSAGE
 
     @cached_property
@@ -162,9 +195,23 @@ class FilterSearchAssistant:
             "stopSequences": [],
         }
 
-    async def search(self, query: str) -> AsyncGenerator[dict[str, str], None]:
-        yield {"search_id": str(self.session.id), "type": "search_start", "message": "Thinking..."}
+    @retry_on_throttling
+    async def _converse(self, client: Any) -> dict:
+        """
+        Call Bedrock's converse API, retrying with jittered backoff if AWS throttles the request.
 
+        Retrying here (rather than re-running the whole search) means a transient error late in a conversation does not
+        replay earlier iterations, which would consume more of the model's token quota.
+        """
+        return await client.converse(
+            modelId=self.assistant.ai_model.model_id,
+            messages=self.messages,
+            toolConfig=await self.aget_tool_config(),
+            system=[{"text": self.system_message}],
+            inferenceConfig=self.inference_config,
+        )
+
+    async def search(self, query: str) -> AsyncGenerator[dict[str, str], None]:
         logger.info(
             f"Starting filter search: session={self.session.id}, query_length={len(query)}",
             extra={
@@ -178,14 +225,8 @@ class FilterSearchAssistant:
         self.message_order += 1
         self.messages.append({"role": "user", "content": [{"text": query}]})
 
-        async with async_aws_client("bedrock-runtime") as client:
-            response = await client.converse(
-                modelId=self.assistant.ai_model.model_id,
-                messages=self.messages,
-                toolConfig=self.tool_config,
-                system=[{"text": self.system_message}],
-                inferenceConfig=self.inference_config,
-            )
+        async with async_aws_client("bedrock-runtime", config=NO_BOTOCORE_RETRIES_CONFIG) as client:
+            response = await self._converse(client)
             self._sanitize_tool_use_input(response["output"]["message"]["content"])
             m = await self._create_message_from_response(response)
             stop_reason = response["stopReason"]
@@ -219,13 +260,7 @@ class FilterSearchAssistant:
                 if search_complete:
                     break
 
-                response = await client.converse(
-                    modelId=self.assistant.ai_model.model_id,
-                    messages=self.messages,
-                    toolConfig=self.tool_config,
-                    system=[{"text": self.system_message}],
-                    inferenceConfig=self.inference_config,
-                )
+                response = await self._converse(client)
                 self._sanitize_tool_use_input(response["output"]["message"]["content"])
                 m = await self._create_message_from_response(response)
                 stop_reason = response["stopReason"]
@@ -246,16 +281,11 @@ class FilterSearchAssistant:
                     },
                 )
 
-        # Communicate if tool iteration limit reached.
-        if self.tool_iterations >= self.MAX_TOOL_ITERATIONS and not search_complete:
-            yield {
-                "search_id": str(self.session.id),
-                "type": "search_error",
-                "message": f"Maximum tool iterations ({self.MAX_TOOL_ITERATIONS}) reached without completing search.",
-            }
-        elif self.tool_iterations < self.MAX_TOOL_ITERATIONS and not search_complete:
-            logger.info("Search not complete. Restarting search")
-            self.search("Search is not complete.  You must call execute_filter to complete the search.")
+            if not search_complete:
+                async for event in self._aforce_completion(client, query, response, m):
+                    yield event
+                    if event.get("type") == "search_complete":
+                        search_complete = True
 
         # Calculate total token usage for this search.
         totals = await self.session.messages.aaggregate(
@@ -278,6 +308,57 @@ class FilterSearchAssistant:
             },
         )
 
+        if not search_complete:
+            raise RuntimeError(f"Filter search session {self.session.id} ended without completing")
+
+    async def _aforce_completion(
+        self, client: Any, query: str, response: dict, message: Message
+    ) -> AsyncGenerator[dict, None]:
+        """Force the completion tool after the main loop ends without it."""
+        if response["stopReason"] == "tool_use":
+            pending = [request for request in response["output"]["message"]["content"] if "toolUse" in request]
+
+            async for event in self.handle_tool_use(pending, message):
+                yield event
+                if event.get("type") == "search_complete":
+                    return
+
+        logger.info(
+            f"Search not complete after {self.tool_iterations} tool iterations. "
+            f"Force calling {self.COMPLETION_TOOL_NAME}."
+        )
+        model_message = (
+            f"Search is not complete and {self.COMPLETION_TOOL_NAME} was never called. As a last resort, "
+            f'extract a single relevant keyword from the user\'s original query ("{query}") and call '
+            f"{self.COMPLETION_TOOL_NAME} using that keyword."
+        )
+
+        await Message.objects.acreate(
+            session=self.session, role="user", message=model_message, order=self.message_order
+        )
+        self.message_order += 1
+
+        # Converse requires alternating roles, so merge into a trailing toolResult user turn.
+        if self.messages[-1]["role"] == "user":
+            self.messages[-1]["content"].append({"text": model_message})
+        else:
+            self.messages.append({"role": "user", "content": [{"text": model_message}]})
+
+        response = await client.converse(
+            modelId=self.assistant.ai_model.model_id,
+            messages=self.messages,
+            toolConfig={**await self.aget_tool_config(), "toolChoice": {"tool": {"name": self.COMPLETION_TOOL_NAME}}},
+            system=[{"text": self.system_message}],
+            inferenceConfig=self.inference_config,
+        )
+        self._sanitize_tool_use_input(response["output"]["message"]["content"])
+
+        forced_message = await self._create_message_from_response(response)
+        tool_requests = [request for request in response["output"]["message"]["content"] if "toolUse" in request]
+
+        async for event in self.handle_tool_use(tool_requests, forced_message):
+            yield event
+
     async def handle_tool_use(self, tool_requests: list[dict], message: Message) -> AsyncGenerator[dict, None]:
         tool_result_message = {"role": "user", "content": []}
         for tool_request in tool_requests:
@@ -288,16 +369,20 @@ class FilterSearchAssistant:
             tool = self.tools_by_name[tool_use["name"]]
 
             yield {
-                "search_id": str(self.session.id),
+                "search_id": self.search_id,
                 "type": "tool_start",
                 "tool_use_id": str(t.id),
-                "message": tool.logging(tool_use["input"]) + "\n",
+                "message": tool.logging(tool_use["input"]),
             }
 
             tool_start_time = time.time()
             try:
-                result = await tool.function(**tool_use["input"])
+                tool_kwargs = tool_use["input"]
+                if tool.description.name == self.COMPLETION_TOOL_NAME:
+                    tool_kwargs = {**tool_kwargs, "smartAssistSearchId": self.search_id}
+                tool_output = await tool.function(**tool_kwargs)
                 execution_time_ms = (time.time() - tool_start_time) * 1000
+                result = tool_output.model_dump(exclude_none=True)
                 t.result = result
                 await t.asave()
 
@@ -308,28 +393,48 @@ class FilterSearchAssistant:
                         "tool_name": tool.description.name,
                         "execution_time_ms": execution_time_ms,
                         "session_id": str(self.session.id),
-                        "has_error": "error" in result,
+                        "has_error": "error" in result.get("results", {}),
                         "tool_use_id": t.id,
                         "tool_input": t.tool_input,
                         "tool_result": t.result,
                     },
                 )
 
+                completion_event = None
+                if tool.description.name == self.COMPLETION_TOOL_NAME:
+                    await self._record_search(final_filter_hash=result["results"]["hash"])
+                    completion_event = {
+                        "search_id": self.search_id,
+                        "type": "search_complete",
+                        "result": result["results"]["hash"],
+                        "message": "Search complete.",
+                    }
+
                 yield {
-                    "search_id": str(self.session.id),
+                    "search_id": self.search_id,
                     "type": "tool_complete",
                     "tool_use_id": str(t.id),
                     "message": "Success.",
                 }
                 tool_result = {"toolUseId": tool_use["toolUseId"], "content": [{"json": result}]}
                 tool_result_message["content"].append({"toolResult": tool_result})
+
+                if completion_event:
+                    yield completion_event
             except Exception as e:
                 execution_time_ms = (time.time() - tool_start_time) * 1000
-                error_result = {"error": str(e)}
+                is_known_error = isinstance(e, ToolUseRuntimeError)
+                error_message = e.user_message if is_known_error else "Tool execution failed."
+                model_detail = e.model_detail if is_known_error else str(e)
+                instructions = e.instructions if is_known_error else GENERIC_TOOL_FAILURE_INSTRUCTIONS
+                error_result = {"error": model_detail}
+                if instructions:
+                    error_result["instructions"] = instructions
                 t.result = error_result
                 await t.asave()
 
-                logger.error(
+                log = logger.warning if is_known_error else logger.error
+                log(
                     f"Filter search tool execution failed: tool={tool.description.name}, "
                     f"execution_time_ms={execution_time_ms:.3f}, error={str(e)}",
                     extra={
@@ -341,20 +446,15 @@ class FilterSearchAssistant:
                         "tool_input": t.tool_input,
                         "tool_result": t.result,
                     },
-                    exc_info=True,
+                    exc_info=not is_known_error,
                 )
 
                 yield {
-                    "search_id": str(self.session.id),
+                    "search_id": self.search_id,
                     "type": "tool_error",
                     "tool_use_id": str(t.id),
-                    "message": "Tool execution failed.",
+                    "message": error_message,
                 }
-            if tool.description.name == self.COMPLETION_TOOL_NAME and "error" not in result:
-                yield {
-                    "search_id": str(self.session.id),
-                    "type": "search_complete",
-                    "result": result["hash"],
-                    "message": "Search complete.",
-                }
+                tool_result = {"toolUseId": tool_use["toolUseId"], "content": [{"json": error_result}]}
+                tool_result_message["content"].append({"toolResult": tool_result})
         self.messages.append(tool_result_message)
