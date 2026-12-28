@@ -1,8 +1,8 @@
 import ast
 from collections import OrderedDict
-from typing import Any, List
+from typing import List
 
-from django.db.models import DecimalField, Exists, F, Func, OuterRef, Q, QuerySet, Subquery, Sum
+from django.db.models import DecimalField, Exists, F, Func, OuterRef, Q, Subquery, Sum
 from django.utils.dateparse import parse_date
 from django.utils.functional import cached_property
 from django_cte import With
