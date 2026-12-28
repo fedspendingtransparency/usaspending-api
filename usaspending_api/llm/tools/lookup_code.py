@@ -168,6 +168,8 @@ class CodeTypeConfig:
     get_queryset: Callable[[], QuerySet] | None = None
     # Other fields a query is matched against as text, like the description
     extra_text_fields: tuple[str, ...] = ()
+    # Long passages that a query is matched against by word only, not by the similarity of the whole text
+    word_only_text_fields: tuple[str, ...] = ()
 
     def queryset(self) -> QuerySet:
         return self.get_queryset() if self.get_queryset else self.model_class.objects.all()
@@ -196,6 +198,7 @@ CODE_TYPE_CONFIGS = {
         get_parent_code=hierarchy_parsers.get_cfda_parent,
         get_all_ancestors=hierarchy_parsers.get_cfda_ancestors,
         extra_text_fields=("popular_name",),
+        word_only_text_fields=("objectives",),
     ),
     "tas": CodeTypeConfig(
         model_class=TreasuryAppropriationAccount,
@@ -614,7 +617,9 @@ class CodeLookupTool:
             logger.info(f"Generated variations: {queries}")
 
         descriptive_fields = (config.description_field, *config.extra_text_fields)
-        generic_words = await find_generic_words(config.queryset(), descriptive_fields, queries)
+        generic_words = await find_generic_words(
+            config.queryset(), (*descriptive_fields, *config.word_only_text_fields), queries
+        )
         if generic_words:
             logger.info(f"Words too common to match by word: {sorted(generic_words)}")
 
@@ -640,6 +645,7 @@ class CodeLookupTool:
                 whole_text_fields=(config.code_field,),
                 descriptive_text_fields=descriptive_fields,
                 generic_words=generic_words,
+                word_only_text_fields=config.word_only_text_fields,
             )
 
             qs = qs.annotate(

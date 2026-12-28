@@ -8,6 +8,8 @@ from django.db.models.functions import Greatest
 from django.db.models.lookups import GreaterThanOrEqual
 
 WORD_SIMILARITY_MIN_SCORE = 0.6
+# A passage that mentions the query is weaker evidence than a title or name that does, so the title still ranks first
+WORD_ONLY_FIELD_WEIGHT = 0.8
 GENERIC_WORD_MIN_SHARE = 0.06
 GENERIC_WORD_MIN_ROWS = 25
 
@@ -56,15 +58,25 @@ def text_similarity(
     whole_text_fields: tuple[str, ...],
     descriptive_text_fields: tuple[str, ...],
     generic_words: frozenset[str] = frozenset(),
+    word_only_text_fields: tuple[str, ...] = (),
 ) -> Expression:
     """The best text match of a query among the fields of a row.
 
     whole_text_fields are short values (codes, abbreviations) that are compared to the whole query. The query may name
     something inside a descriptive_text_field (a description, title, or name), so those are also compared by word,
     leaving out the generic_words. A query of only generic words is compared by trigram similarity alone.
+
+    word_only_text_fields are long passages (like objectives) that are compared by word alone. A short query has a
+    whole-text trigram similarity near zero against a passage, which is only noise. A match there counts for
+    WORD_ONLY_FIELD_WEIGHT of the same match in a descriptive field.
     """
     word_query = " ".join(word for word in query_words(query) if word not in generic_words)
     return Greatest(
         *(TrigramSimilarity(field_name, query) for field_name in (*whole_text_fields, *descriptive_text_fields)),
         *(word_similarity(field_name, word_query) for field_name in descriptive_text_fields if word_query),
+        *(
+            word_similarity(field_name, word_query) * Value(WORD_ONLY_FIELD_WEIGHT, output_field=FloatField())
+            for field_name in word_only_text_fields
+            if word_query
+        ),
     )
