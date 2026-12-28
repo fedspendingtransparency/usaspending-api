@@ -299,6 +299,21 @@ def test_federal_accounts_endpoint_exists(client, fixture_data):
 
 
 @pytest.mark.django_db
+def test_federal_accounts_endpoint_default_fy_ahead_of_calendar_year(client, fixture_data, monkeypatch):
+    """
+    Between October and December the fiscal year is ahead of the calendar year. Submissions for the new fiscal year
+    can already exist, and the default 'fy' must still be accepted by the validator.
+    """
+    baker.make("submissions.SubmissionAttributes", reporting_fiscal_year=2099)
+    monkeypatch.setattr("usaspending_api.accounts.views.federal_accounts_v2.current_fiscal_year", lambda: 2099)
+
+    resp = client.post("/api/v2/federal_accounts/", content_type="application/json", data=json.dumps({}))
+
+    assert resp.status_code == status.HTTP_200_OK
+    assert resp.json()["fy"] == "2099"
+
+
+@pytest.mark.django_db
 def test_federal_accounts_endpoint_correct_form(client, fixture_data):
     """Verify the correct keys exist within the response"""
     resp = client.post(
