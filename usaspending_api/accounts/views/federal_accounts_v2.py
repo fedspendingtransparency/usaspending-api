@@ -56,7 +56,7 @@ class ObjectClassFederalAccountsViewSet(APIView):
         financial_account_queryset = (
             FinancialAccountsByProgramActivityObjectClass.objects.filter(
                 treasury_account__in=tas_ids,
-                submission__submission_window__lte=now(),
+                submission__submission_window__submission_reveal_date__lte=now(),
             )
             .select_related("object_class")
             .distinct("object_class")

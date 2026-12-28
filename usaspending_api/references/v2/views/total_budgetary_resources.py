@@ -53,14 +53,17 @@ class TotalBudgetaryResources(APIView):
             if not fiscal_year:
                 raise InvalidParameterException("fiscal_period was provided without fiscal_year.")
             else:
-                fiscal_date = datetime(fiscal_year, fiscal_period, 1, tzinfo=timezone.utc)
-                if fiscal_date - relativedelta(months=3) > now():
+                # check if the provided fiscal_period has passed and can be returned
+                fiscal_reveal_date = datetime(fiscal_year, fiscal_period, 1, tzinfo=timezone.utc)
+                fiscal_reveal_date = fiscal_reveal_date - relativedelta(months=3)
+                if fiscal_reveal_date > now():
                     raise InvalidParameterException("fiscal_period provided has not yet passed.")
                 else:
                     gtas_queryset = gtas_queryset.filter(fiscal_year=fiscal_year, fiscal_period=fiscal_period)
 
         elif fiscal_year:
-            if fiscal_year > now().year:
+            current_fiscal_date = now() + relativedelta(months=3)
+            if fiscal_year > current_fiscal_date.year:
                 raise InvalidParameterException("fiscal_year provided has not yet come to be.")
             else:
                 gtas_queryset = gtas_queryset.filter(fiscal_year=fiscal_year)
