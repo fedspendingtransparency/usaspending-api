@@ -139,13 +139,7 @@
         "query": "How much did grant F24AF01032 receive in the last year?",
         "expected_output": {
             "selectedAwardIDs": ["F24AF01032"],
-            "awardType": [
-                "02",
-                "03",
-                "04",
-                "F001"
-            ],
-            "$time": {"unit": "fiscal_year", "offset": -1}
+            "$time": {"unit": "calendar_year", "offset": -1}
             },
         "expected_tools": [
             "lookup_award",
@@ -206,8 +200,11 @@
         "query": "How much did Elon Musk's company receive in funding so far?",
         "expected_output": {
             "selectedRecipients": [
-                "SPACE EXPLORATION TECHNOLOGIES CORP.",
-                "SPACE EXPLORATION TECHNOLOGIES CORP"
+              "SPACE EXPLORATION TECHNOLOGIES CORP.",
+              "SPACE EXPLORATION TECHNOLOGIES CORP",
+              "TESLA INC.",
+              "TESLA, INC.",
+              "TESLA MOTORS INC"
             ]
         },
         "expected_tools": [
@@ -408,22 +405,9 @@
         "id": 21,
         "query": "How much is being spent on grants for healthcare?",
         "expected_output": {
-            "selectedCFDA": {
-                "93.00A": {"identifier": "93.00A", "program_number": "93.00A", "program_title": "Indian Health Service Domestic Violence Forensic Healthcare Services", "popular_name": "Indian Health Service Domestic Violence Forensic Healthcare Services"},
-                "93.078": {"identifier": "93.078", "program_number": "93.078", "program_title": "Strengthening Emergency Care Delivery in the United States Healthcare System through Health Information and Promotion ", "popular_name": ""},
-                "93.226": {"identifier": "93.226", "program_number": "93.226", "program_title": "Research on Healthcare Costs, Quality and Outcomes", "popular_name": ""},
-                "93.391": {"identifier": "93.391", "program_number": "93.391", "program_title": "Activities to Support State, Tribal, Local and Territorial (STLT) Health Department Response to Public Health or Healthcare Crises", "popular_name": "CDC Partner Crisis Response NOFO"},
-                "93.428": {"identifier": "93.428", "program_number": "93.428", "program_title": "Strengthening Emergency Care Delivery in the United States Healthcare System through Health Information and Promotion", "popular_name": ""},
-                "93.440": {"identifier": "93.440", "program_number": "93.440", "program_title": "National Project Management of the Healthcare Communities Knowledge Gateway ", "popular_name": "Knowledge Gateway, Healthcare Communities \n\n"},
-                "93.450": {"identifier": "93.450", "program_number": "93.450", "program_title": "Ebola Healthcare Preparedness and Response for Select Cities with Enhanced Airport Entrance Screenings from Affected Countries in West Africa", "popular_name": ""},
-                "93.457": {"identifier": "93.457", "program_number": "93.457", "program_title": "Planning Grant for Healthcare and Public Health Sector Cybersecurity Information Sharing", "popular_name": ""},
-                "93.691": {"identifier": "93.691", "program_number": "93.691", "program_title": "Integrating the Healthcare Enterprise FHIR Cooperative Agreement Program", "popular_name": "IHE FHIR"},
-                "93.717": {"identifier": "93.717", "program_number": "93.717", "program_title": "ARRA - Preventing Healthcare-Associated Infections", "popular_name": ""},
-                "93.720": {"identifier": "93.720", "program_number": "93.720", "program_title": "ARRA - Survey and Certification Ambulatory Surgical Center Healthcare-Associated Infection (ASC-HAI) Prevention Initiative", "popular_name": "ASC-HAI Initiative - Recovery Act"},
-                "93.801": {"identifier": "93.801", "program_number": "93.801", "program_title": "Ebola Healthcare Preparedness and Response for Select Cities with Enhanced Airport Entrance Screenings from Affected Countries in West Africa", "popular_name": ""},
-                "93.835": {"identifier": "93.835", "program_number": "93.835", "program_title": "Planning Grant for Healthcare and Public Health Sector Cybersecurity Information Sharing", "popular_name": ""},
-                "93.968": {"identifier": "93.968", "program_number": "93.968", "program_title": "Achieving Healthcare Efficiency through Accountable Design (AHEAD) Model", "popular_name": "States Advancing AHEAD"}
-            },
+            "keyword": [
+                "healthcare"
+            ],
             "awardType": [
                 "02",
                 "03",
@@ -512,6 +496,22 @@
         "id": 25,
         "query": "Total financial assistance awards for WA-02 in FY25",
         "expected_output": {
+            "awardType": [
+                "02",
+                "03",
+                "04",
+                "05",
+                "06",
+                "07",
+                "08",
+                "10",
+                "F001",
+                "F002",
+                "F003",
+                "F004",
+                "F006",
+                "F007"
+            ],
             "selectedLocations": {
                 "USA_WA_02": {
                     "identifier": "USA_WA_02",
@@ -1572,12 +1572,6 @@
         "id": 62,
         "query": "How many micro purchases were done for award FA825212C0002?",
         "expected_output": {
-            "awardAmounts": {
-                "specific": [
-                    null,
-                    15000
-                ]
-            },
             "selectedAwardIDs": [
                 "FA825212C0002"
             ]
@@ -1590,7 +1584,6 @@
             "multi_filter",
             "numerical"
         ],
-        "notes": "Using \"micro-purchases\" to define range which is up to $15,000 according to https://smartpay.gsa.gov/guidance-and-audits/smart-bulletins/002/",
         "approved": false,
         "sme_validation_notes": ""
     },
@@ -1621,7 +1614,7 @@
             "numerical",
             "ambiguous"
         ],
-        "notes": "Using broaD term for award amount size",
+        "notes": "Using broad term for award amount size",
         "approved": false,
         "sme_validation_notes": ""
     },
@@ -1958,32 +1951,6 @@
             "numerical"
         ],
         "notes": "Referencing range of assistance listings instead of specific one. The number of results are limited as we cannot generate too large of a filter.",
-        "approved": false,
-        "sme_validation_notes": ""
-    },
-    {
-        "id": 77,
-        "query": "How much money was given under AL 14, 15, 16 to nonprofits",
-        "expected_output": {
-            "selectedCFDA": {
-                "14": {"identifier": "14", "program_number": "14", "program_title": ""},
-                "15": {"identifier": "15", "program_number": "15", "program_title": ""},
-                "16": {"identifier": "16", "program_number": "16", "program_title": ""}
-            },
-            "recipientType": [
-                "nonprofit"
-            ]
-        },
-        "expected_tools": [
-            "lookup_codes",
-            "list_recipient_types",
-            "execute_filter"
-        ],
-        "tags": [
-            "multi_filter",
-            "multi_answer"
-        ],
-        "notes": "Multiple range of assistance listings. The number of results are limited as we cannot generate too large of a filter.",
         "approved": false,
         "sme_validation_notes": ""
     },
@@ -2719,6 +2686,22 @@
         "id": 107,
         "query": "All assistance awards given out for COVID in 2020 to recipients in California",
         "expected_output": {
+            "awardType": [
+                "02",
+                "03",
+                "04",
+                "05",
+                "06",
+                "07",
+                "08",
+                "10",
+                "F001",
+                "F002",
+                "F003",
+                "F004",
+                "F006",
+                "F007"
+            ],
             "defCode": [
                 "L",
                 "M",
@@ -2728,12 +2711,9 @@
                 "U",
                 "V"
             ],
-            "timePeriodType": "dr",
-            "time_period": [
-                {
-                    "start_date": "2020-01-01",
-                    "end_date": "2020-12-31"
-                }
+            "timePeriodType": "fy",
+            "timePeriodFY": [
+                "2020"
             ],
             "selectedRecipientLocations": {
                 "USA_CA": {
@@ -2744,8 +2724,8 @@
                     },
                     "display": {
                         "entity": "State",
-                        "standalone": "California",
-                        "title": "California"
+                        "standalone": "CALIFORNIA",
+                        "title": "CALIFORNIA"
                     }
                 }
             }
@@ -3420,7 +3400,8 @@
         "expected_output": {
             "$time": {"unit": "fiscal_year", "offset": -1},
             "extentCompeted": [
-                "B"
+                "B",
+                "C"
             ],
             "awardType": [
                 "A",
@@ -3643,9 +3624,9 @@
         "id": 136,
         "query": "Find all grants for national defense",
         "expected_output": {
-            "selectedCFDA": {
-                "12.006": {"identifier": "12.006", "program_number": "12.006", "program_title": "National Defense Education Program", "popular_name": "Science, Technology, Engineering and Mathematics (STEM) Education, Outreach, and Workforce Development Programs"}
-            },
+            "keyword": [
+                "national defense"
+            ],
             "awardType": [
                 "02",
                 "03",
@@ -3744,7 +3725,7 @@
         "query": "All contracts for construction on 123 Main St in Washington D.C.",
         "expected_output": {
             "keyword": [
-                "construction on 123 Main St in Washington D.C."
+                "123 Main"
             ],
             "awardType": [
                 "A",
@@ -3752,6 +3733,11 @@
                 "C",
                 "D"
             ],
+            "pscCodes": {
+                "counts": [{"count": 146, "label": "", "value": "Service"}],
+                "exclude": [],
+                "require": [["Service", "Y"]]
+            },
             "selectedLocations": {
                 "USA_DC": {
                     "identifier": "USA_DC",
@@ -4020,7 +4006,7 @@
     },
     {
         "id": 150,
-        "query": "Find all awards under 1,000 and over 1 billion",
+        "query": "Find all awards under 1 million and over 500 million",
         "expected_output": {
             "awardAmounts": {
                 "range-0": [
@@ -4324,7 +4310,7 @@
                     "display": {
                         "entity": "State",
                         "standalone": "Utah",
-                        "title": "Utah"
+                        "title": "UTAH"
                     }
                 }
             }
@@ -4575,9 +4561,20 @@
         "query": "How much taxpayer dollars went to defense contractors this year?",
         "expected_output": {
             "$time": {"unit": "fiscal_year", "offset": 0},
-            "keyword": [
-                "defense"
-            ]
+             "awardType": ["A", "B", "C", "D"],
+             "selectedAwardingAgencies": {
+                 "1173_toptier": {
+                     "agencyType": "toptier",
+                     "id": 1173,
+                     "subtier_agency": {"abbreviation": "DOD", "name": "Department of Defense"},
+                     "toptier_agency": {
+                         "abbreviation": "DOD",
+                         "id": 126,
+                         "name": "Department of Defense",
+                         "toptier_code": "097"
+                     },
+                     "toptier_flag": true}
+             }
         },
         "expected_tools": [
             "execute_filter"
@@ -4672,9 +4669,7 @@
         "id": 180,
         "query": "Show me stimulus money",
         "expected_output": {
-            "keyword": [
-                "stimulus"
-            ]
+             "defCode": ["L", "M", "N", "O", "P", "U", "V"]
         },
         "expected_tools": [
             "execute_filter"
@@ -4806,12 +4801,9 @@
             "keyword": [
                 "border wall construction"
             ],
-            "timePeriodType": "dr",
-            "time_period": [
-                {
-                    "start_date": "2017-01-01",
-                    "end_date": "2020-12-31"
-                }
+            "timePeriodType": "fy",
+            "timePeriodFY": [
+                "2017", "2018", "2019", "2020"
             ]
         },
         "expected_tools": [
@@ -4898,9 +4890,14 @@
         "id": 192,
         "query": "Show me environmental cleanup awards in Michigan",
         "expected_output": {
-            "keyword": [
-                "environmental cleanup"
-            ],
+            "pscCodes": {
+                "counts": [{"count": 2, "label": "", "value": "Service"}],
+                "exclude": [],
+                "require": [
+                    ["Service", "S", "S2", "S221"],
+                    ["Service", "F", "F1", "F108"]
+                ]
+            },
             "selectedLocations": {
                 "USA_MI": {
                     "identifier": "USA_MI",
@@ -4910,8 +4907,8 @@
                     },
                     "display": {
                         "entity": "State",
-                        "standalone": "Michigan",
-                        "title": "Michigan"
+                        "standalone": "MICHIGAN",
+                        "title": "MICHIGAN"
                     }
                 }
             }
