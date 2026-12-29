@@ -939,13 +939,42 @@ class TestBuildOutputNode:
         }
 
     def test_only_the_best_scoring_children_are_shown_and_the_rest_counted(self, tool):
+        children = {f"AA{i:02d}": _node(i / 100) for i in range(1, 14)}
+
+        output = tool._build_output_node("AA", _node(0.0, children), "psc", {"AA": 13})
+
+        assert [child["code"] for child in output["children"]] == [f"AA{i:02d}" for i in range(13, 3, -1)]
+        assert output["more_children"] == 3
+        assert output["covers"] == 13
+
+    @pytest.mark.parametrize("code_type", ["naics", "psc"])
+    def test_naics_and_psc_show_seven_children_so_a_narrower_code_can_be_chosen(self, tool, code_type):
+        # The 7 codes of "guns" under the PSC weapons category
+        children = {f"10{i}5": _node(0.7) for i in range(1, 8)}
+
+        output = tool._build_output_node("10", _node(0.0, children), code_type, {"10": 7})
+
+        assert len(output["children"]) == 7
+        assert "more_children" not in output
+
+    def test_other_code_types_still_show_five_children(self, tool):
         children = {f"AA{i}": _node(i / 10) for i in range(1, 9)}
 
-        output = tool._build_output_node("AA", _node(0.0, children), "psc", {"AA": 8})
+        output = tool._build_output_node("AA", _node(0.0, children), "tas", {})
 
         assert [child["code"] for child in output["children"]] == ["AA8", "AA7", "AA6", "AA5", "AA4"]
         assert output["more_children"] == 3
-        assert output["covers"] == 8
+
+    def test_assistance_listing_agency_shows_every_program_as_it_cannot_be_chosen(self, tool):
+        # 19 programs of one agency, as for "mental health". The agency has no filter_value, so the programs it did not
+        # show could not be chosen through it.
+        children = {f"93.{i:03d}": _node(i / 100) for i in range(1, 20)}
+
+        output = tool._build_output_node("93", _node(0.0, children), "cfda", {})
+
+        assert "filter_value" not in output
+        assert len(output["children"]) == 19
+        assert "more_children" not in output
 
     def test_more_children_is_left_out_when_every_child_is_shown(self, tool):
         output = tool._build_output_node("AA", _node(0.0, {"AA1": _node(0.5), "AA2": _node(0.4)}), "psc", {})
