@@ -6,7 +6,6 @@ from django.db.models import DecimalField, Exists, F, Func, OuterRef, Q, Subquer
 from django.utils.dateparse import parse_date
 from django.utils.functional import cached_property
 from django_cte import With
-from fiscalyear import FiscalDateTime
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -34,7 +33,7 @@ class ObjectClassFederalAccountsViewSet(APIView):
     )
 
     @cache_response()
-    def get(self, request, pk, format=None):
+    def get(self, request: Request, pk: int, format: None = None) -> Response:
         """Return the view's queryset."""
         # create response
         response = {"results": {}}
@@ -93,7 +92,7 @@ class FiscalYearSnapshotFederalAccountsViewSet(APIView):
     )
 
     @cache_response()
-    def get(self, request, pk, fy=0, format=None):
+    def get(self, request: Request, pk: int, fy: int = 0, format: None = None) -> Response:
         fy = int(fy) or SubmissionAttributes.latest_available_fy()
         queryset = AppropriationAccountBalances.objects.filter(
             submission__is_final_balances_for_fy=True, treasury_account_identifier__federal_account_id=int(pk)
@@ -124,7 +123,7 @@ class SpendingOverTimeFederalAccountsViewSet(APIView):
     """
 
     @cache_response()
-    def post(self, request, pk, format=None):
+    def post(self, request: Request, pk: int, format: None = None) -> Response:  # noqa: C901, PLR0912, PLR0915
         # create response
         response = {"results": {}}
 
@@ -142,7 +141,6 @@ class SpendingOverTimeFederalAccountsViewSet(APIView):
             submission__is_final_balances_for_fy=True, treasury_account_identifier__federal_account_id=int(pk)
         )
         if group == "fy" or group == "fiscal_year":
-
             filtered_fa = financial_account_queryset
             if filters:
                 filtered_fa = filtered_fa.filter(filters)
@@ -345,13 +343,13 @@ class SpendingOverTimeFederalAccountsViewSet(APIView):
         return Response(response)
 
 
-def filter_on(prefix, key, values):
+def filter_on(prefix: str, key: str, values: list | tuple) -> Q:
     if not isinstance(values, (list, tuple)):
         values = [values]
     return Q(**{"{}__{}__in".format(prefix, key): values})
 
 
-def orred_filter_list(prefix, subfilters):
+def orred_filter_list(prefix: str, subfilters: list | tuple) -> Q:
     """Produces Q-object for a list of dicts
 
     Each dict's (key: value) pairs are ANDed together (rows must satisfy all k:v)
@@ -366,7 +364,7 @@ def orred_filter_list(prefix, subfilters):
     return result
 
 
-def orred_date_filter_list(date_ranges):
+def orred_date_filter_list(date_ranges: list | tuple) -> Q:
     """Produces Q-object for a list of dicts, each of which may include start and/or end date
 
     Each dict's (key: value) pairs are ANDed together (rows must satisfy all k:v)
@@ -385,8 +383,7 @@ def orred_date_filter_list(date_ranges):
     return result
 
 
-def federal_account_filter(filters, extra=""):
-
+def federal_account_filter(filters: dict, extra: str = "") -> Q:
     result = Q()
     for key, values in filters.items():
         if key == "object_class":
@@ -405,7 +402,7 @@ class SpendingByCategoryFederalAccountsViewSet(APIView):
     """
 
     @cache_response()
-    def post(self, request, pk, format=None):
+    def post(self, request: Request, pk: int, format: None = None) -> Response:
         json_request = request.data
         filters = json_request.get("filters", None)
 
@@ -457,7 +454,7 @@ class FederalAccountViewSet(APIView):
     endpoint_doc = "usaspending_api/api_contracts/contracts/v2/federal_accounts/account_number.md"
 
     @cached_property
-    def federal_account(self):
+    def federal_account(self) -> FederalAccount:
         federal_account_code_param = self.kwargs["federal_account_code"]
 
         # Get the bureau_title associated to the current Federal Account code
@@ -563,7 +560,7 @@ class FederalAccountViewSet(APIView):
         return results
 
     @cache_response()
-    def get(self, request: Request, federal_account_code: str, format=None):
+    def get(self, request: Request, federal_account_code: str, format: None = None) -> Response:
         self.fiscal_year = self.request.query_params.get("fiscal_year", current_fiscal_year())
         child_treasury_accounts = self._get_treasury_accounts()
 
@@ -603,10 +600,11 @@ class FederalAccountsViewSet(APIView):
 
     endpoint_doc = "usaspending_api/api_contracts/contracts/v2/federal_accounts.md"
 
-    def _parse_and_validate_request(self, request_dict):
+    def _parse_and_validate_request(self, request_dict: dict) -> dict:
         """Validate the Request object includes the required fields"""
-        fy_range = [str(i) for i in range(2001, FiscalDateTime.today().year + 1)]
-        last_fy = str(SubmissionAttributes.latest_available_fy()) or str(FiscalDateTime.today().year)
+        fy_range = [str(i) for i in range(2001, current_fiscal_year() + 1)]
+        latest_fy = SubmissionAttributes.latest_available_fy()
+        last_fy = str(latest_fy if latest_fy is not None else current_fiscal_year())
         request_settings = [
             {
                 "key": "sort",
@@ -650,7 +648,7 @@ class FederalAccountsViewSet(APIView):
         return validated_request_data
 
     @cache_response()
-    def post(self, request, format=None):
+    def post(self, request: Request, format: None = None) -> Response:
         """Return all high-level Federal Account information"""
         request_data = self._parse_and_validate_request(request.data)
         limit = request_data["limit"]
