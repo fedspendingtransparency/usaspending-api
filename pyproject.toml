@@ -133,7 +133,6 @@ server = [
     "supervisor==4.3.*",
     "uwsgi==2.0.*",
 ]
-ansible = ["ansible==14.4.*"]
 # awscli 1.x pins botocore exactly, so keep this in step with the boto3/botocore minor version.
 awscli = ["awscli>=1.42,<1.43"]
 
