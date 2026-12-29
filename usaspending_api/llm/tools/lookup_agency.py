@@ -1,8 +1,7 @@
 from dataclasses import dataclass
 
-from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models import F, Q, QuerySet
-from django.db.models.functions import Greatest, Least, Upper
+from django.db.models.functions import Least, Upper
 from pgvector.django import CosineDistance
 
 from usaspending_api.llm.embeddings.embedding_generator import EmbeddingGenerator
@@ -16,6 +15,12 @@ from usaspending_api.llm.models.py_models import (
     ToptierAgency,
 )
 from usaspending_api.llm.tools.exceptions import AgencyNotRecognizedError
+from usaspending_api.llm.tools.helpers.text_similarity import (
+    TEXT_MATCH_MIN_SCORE,
+    find_generic_words,
+    text_similarity,
+    vector_similarity,
+)
 from usaspending_api.references.models.agency import Agency
 from usaspending_api.search.models.mv_agency_autocomplete import AgencyAutocompleteMatview
 
@@ -37,6 +42,8 @@ class AgencyLookupTool:
     HYBRID_TEXT_WEIGHT = 0.5
     HYBRID_VECTOR_WEIGHT = 0.5
     VECTOR_DISTANCE_THRESHOLD = 0.75
+    # The agency names, which a query can name a part of
+    NAME_FIELDS = ("toptier_agency__name", "subtier_agency__name")
 
     SEMANTIC_ONLY_INSTRUCTIONS = (
         "STOP AND READ: no exact or prefix match was found for this query. The results below are "
@@ -75,7 +82,8 @@ class AgencyLookupTool:
         else:
             model = await AIModel.objects.aget(name="titan")
             embedding = await EmbeddingGenerator(model=model).agenerate_embedding(normalized)
-            hybrid_matches = self._hybrid_search(normalized, embedding)
+            generic_words = await find_generic_words(Agency.objects.all(), self.NAME_FIELDS, [normalized])
+            hybrid_matches = self._hybrid_search(normalized, embedding, generic_words)
             entries = [self._agency_row_to_entry(row) async for row in hybrid_matches[:top_k]]
             semantic_only = True
 
@@ -111,12 +119,14 @@ class AgencyLookupTool:
         )
         return AgencyAutocompleteMatview.objects.filter(prefix_filter)
 
-    def _hybrid_search(self, query: str, embedding: list[float]) -> QuerySet:
-        text_score = Greatest(
-            TrigramSimilarity("toptier_agency__name", query),
-            TrigramSimilarity("toptier_agency__abbreviation", query),
-            TrigramSimilarity("subtier_agency__name", query),
-            TrigramSimilarity("subtier_agency__abbreviation", query),
+    def _hybrid_search(
+        self, query: str, embedding: list[float], generic_words: frozenset[str] = frozenset()
+    ) -> QuerySet:
+        text_score = text_similarity(
+            query,
+            whole_text_fields=("toptier_agency__abbreviation", "subtier_agency__abbreviation"),
+            descriptive_text_fields=self.NAME_FIELDS,
+            generic_words=generic_words,
         )
         vector_distance = Least(
             CosineDistance("toptier_agency__embedding", embedding),
@@ -126,10 +136,10 @@ class AgencyLookupTool:
         return (
             Agency.objects.select_related("toptier_agency", "subtier_agency")
             .annotate(text_score=text_score, vector_distance=vector_distance)
-            .filter(vector_distance__lt=self.VECTOR_DISTANCE_THRESHOLD)
+            .filter(Q(vector_distance__lt=self.VECTOR_DISTANCE_THRESHOLD) | Q(text_score__gte=TEXT_MATCH_MIN_SCORE))
             .annotate(
                 hybrid_score=(self.HYBRID_TEXT_WEIGHT * F("text_score"))
-                + (self.HYBRID_VECTOR_WEIGHT * (1 - F("vector_distance")))
+                + (self.HYBRID_VECTOR_WEIGHT * vector_similarity(F("vector_distance")))
             )
             .order_by("-hybrid_score")
         )
