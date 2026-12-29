@@ -3,11 +3,12 @@ import pytest
 from usaspending_api.common.exceptions import InvalidParameterException
 from usaspending_api.download.v2.base_download_viewset import BaseDownloadViewSet
 
+
 @pytest.mark.parametrize(
     "json_request",
     [
         pytest.param({"download_types": ["elasticsearch_awards"]}, id="no-columns-key"),
-pytest.param({"download_types": ["elasticsearch_awards"], "columns": []}, id="empty-columns"),
+        pytest.param({"download_types": ["elasticsearch_awards"], "columns": []}, id="empty-columns"),
         pytest.param({"download_types": ["elasticsearch_awards"], "columns": ["award_id_piid"]}, id="award-d1-column"),
         pytest.param({"download_types": ["elasticsearch_awards"], "columns": ["award_id_fain"]}, id="award-d2-column"),
         pytest.param(
@@ -62,6 +63,7 @@ pytest.param({"download_types": ["elasticsearch_awards"], "columns": []}, id="em
 )
 def test_validate_columns_accepts_available_columns(json_request):
     BaseDownloadViewSet.validate_columns(json_request)
+
 
 @pytest.mark.parametrize(
     "json_request,expected_invalid",
