@@ -28,6 +28,8 @@ SAVE_NO_EMBED = {"auto_generate_embedding": False}
 # With the query's own vector at index 0, a row with this cosine similarity to it adds 0.5 * 0.4 = 0.2 to the hybrid
 # score. That is under SEMANTIC_MIN_SCORE (0.3) on its own, so only a text match can bring a row into the results.
 MODEST_SIMILARITY = 0.4
+# A cosine distance of 1.0, past the 0.75 cutoff for a row's embedding to count as near the query's
+FAR_SIMILARITY = 0.0
 
 # Real PSC descriptions (a few of the 12 codes eval case 100 expects, and the rest of the guns), plus unrelated codes
 PSC_DESCRIPTIONS = {
@@ -67,9 +69,9 @@ def _vector_with_similarity(dimensions: int, similarity: float) -> list[float]:
     return vector
 
 
-async def _make_with_embedding(model, **fields):
+async def _make_with_embedding(model, similarity=MODEST_SIMILARITY, **fields):
     obj = await sync_to_async(baker.make)(model, _save_kwargs=SAVE_NO_EMBED, **fields)
-    obj.embedding = _vector_with_similarity(getattr(model, "embedding_dimensions", 256), MODEST_SIMILARITY)
+    obj.embedding = _vector_with_similarity(getattr(model, "embedding_dimensions", 256), similarity)
     await sync_to_async(obj.save)(**SAVE_NO_EMBED)
     return obj
 
@@ -288,3 +290,47 @@ class TestKeywordInLongAgencyNames:
 
         codes = [entry["toptier_agency"]["toptier_code"] for entry in result.results.values()]
         assert codes[0] == "902"
+
+
+class TestTextMatchIsNotCutOffByTheVector:
+    """A row whose embedding is far from the query's (here, past the 0.75 cosine distance cutoff) is still returned
+    when the text matches it, and is not returned when it does not."""
+
+    async def test_keyword_in_a_description_is_found_when_the_embedding_is_far(self, mock_code_embeddings):
+        await _make_with_embedding(
+            PSC, similarity=FAR_SIMILARITY, code="1355", description="TORPEDOS AND COMPONENTS, INERT", length=4
+        )
+        await _make_with_embedding(
+            PSC,
+            similarity=FAR_SIMILARITY,
+            code="7010",
+            description="INFORMATION TECHNOLOGY EQUIPMENT SYSTEM CONFIGURATION",
+            length=4,
+        )
+
+        result = await CodeLookupTool().lookup_codes("torpedos", "psc", query_fanout=None)
+
+        assert _matched_codes(result) == {"1355"}
+        assert _tree_nodes(result)["1355"]["score"] >= 0.3
+
+    async def test_far_embedding_with_no_text_match_is_not_returned(self, mock_code_embeddings):
+        await _make_with_embedding(
+            PSC, similarity=FAR_SIMILARITY, code="7010", description="INFORMATION TECHNOLOGY EQUIPMENT", length=4
+        )
+
+        with pytest.raises(PscCodeNotRecognizedError):
+            await CodeLookupTool().lookup_codes("torpedos", "psc", query_fanout=None)
+
+    async def test_agency_naming_the_keyword_is_found_when_the_embedding_is_far(self, mock_agency_embeddings):
+        toptier = await _make_with_embedding(
+            ToptierAgency,
+            similarity=FAR_SIMILARITY,
+            toptier_code="902",
+            name="Office of the Assistant Secretary for Preparedness and Response",
+            abbreviation="ASPR",
+        )
+        await sync_to_async(baker.make)(Agency, toptier_agency=toptier, subtier_agency=None, toptier_flag=True)
+
+        result = await AgencyLookupTool().lookup_agencies("preparedness")
+
+        assert [entry["toptier_agency"]["toptier_code"] for entry in result.results.values()] == ["902"]

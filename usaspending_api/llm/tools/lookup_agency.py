@@ -15,7 +15,12 @@ from usaspending_api.llm.models.py_models import (
     ToptierAgency,
 )
 from usaspending_api.llm.tools.exceptions import AgencyNotRecognizedError
-from usaspending_api.llm.tools.helpers.text_similarity import find_generic_words, text_similarity
+from usaspending_api.llm.tools.helpers.text_similarity import (
+    TEXT_MATCH_MIN_SCORE,
+    find_generic_words,
+    text_similarity,
+    vector_similarity,
+)
 from usaspending_api.references.models.agency import Agency
 from usaspending_api.search.models.mv_agency_autocomplete import AgencyAutocompleteMatview
 
@@ -131,10 +136,10 @@ class AgencyLookupTool:
         return (
             Agency.objects.select_related("toptier_agency", "subtier_agency")
             .annotate(text_score=text_score, vector_distance=vector_distance)
-            .filter(vector_distance__lt=self.VECTOR_DISTANCE_THRESHOLD)
+            .filter(Q(vector_distance__lt=self.VECTOR_DISTANCE_THRESHOLD) | Q(text_score__gte=TEXT_MATCH_MIN_SCORE))
             .annotate(
                 hybrid_score=(self.HYBRID_TEXT_WEIGHT * F("text_score"))
-                + (self.HYBRID_VECTOR_WEIGHT * (1 - F("vector_distance")))
+                + (self.HYBRID_VECTOR_WEIGHT * vector_similarity(F("vector_distance")))
             )
             .order_by("-hybrid_score")
         )
