@@ -10,6 +10,7 @@ from django.db.models.lookups import GreaterThanOrEqual
 WORD_SIMILARITY_MIN_SCORE = 0.6
 # A passage that mentions the query is weaker evidence than a title or name that does, so the title still ranks first
 WORD_ONLY_FIELD_WEIGHT = 0.8
+TEXT_MATCH_MIN_SCORE = WORD_SIMILARITY_MIN_SCORE
 GENERIC_WORD_MIN_SHARE = 0.06
 GENERIC_WORD_MIN_ROWS = 25
 
@@ -41,6 +42,12 @@ async def find_generic_words(queryset: QuerySet, field_names: tuple[str, ...], q
         if totals[f"word_{index}"] >= GENERIC_WORD_MIN_ROWS
         and totals[f"word_{index}"] >= GENERIC_WORD_MIN_SHARE * totals["total"]
     )
+
+
+def vector_similarity(vector_distance: Expression) -> Expression:
+    """How close an embedding is to the query's, from 0 to 1. A far embedding takes nothing off the hybrid score, so a
+    row the text matched is not dropped by the minimum score because of its embedding."""
+    return Greatest(1.0 - vector_distance, Value(0.0), output_field=FloatField())
 
 
 def word_similarity(field_name: str, query: str) -> Expression:
