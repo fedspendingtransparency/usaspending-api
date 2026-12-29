@@ -11,9 +11,11 @@ from usaspending_api.common.helpers.sql_helpers import get_database_dsn_string
 from usaspending_api.download.filestreaming import download_generation
 from usaspending_api.download.helpers.elasticsearch_download_functions import (
     AwardsElasticsearchDownload,
+    OpenSearchDownloadIdMismatchError,
 )
-from usaspending_api.download.lookups import JOB_STATUS
+from usaspending_api.download.lookups import JOB_STATUS, JOB_STATUS_DICT
 from usaspending_api.download.models import DownloadJob
+from usaspending_api.download.models.download_job_lookup import DownloadJobLookup
 from usaspending_api.etl.award_helpers import update_awards
 from usaspending_api.search.models import TransactionSearch
 from usaspending_api.search.tests.data.utilities import setup_elasticsearch_test
@@ -157,6 +159,55 @@ def test_download_awards_with_search_after(
         size=2,
     )
     assert len(result) == 3
+
+
+def _drop_last_id(monkeypatch):
+    """Make the ids pulled from OpenSearch come up one short of the expected count"""
+    original = AwardsElasticsearchDownload._get_download_ids.__func__
+
+    def short_get_download_ids(cls, *args, **kwargs):
+        return original(cls, *args, **kwargs)[:-1]
+
+    monkeypatch.setattr(AwardsElasticsearchDownload, "_get_download_ids", classmethod(short_get_download_ids))
+
+
+@pytest.mark.django_db(databases=[settings.DOWNLOAD_DB_ALIAS, settings.DEFAULT_DB_ALIAS], transaction=True)
+def test_download_awards_id_count_mismatch_raises(
+    monkeypatch, download_test_data, elasticsearch_award_index, elasticsearch_subaward_index
+):
+    setup_elasticsearch_test(monkeypatch, elasticsearch_award_index)
+    setup_elasticsearch_test(monkeypatch, elasticsearch_subaward_index)
+    _drop_last_id(monkeypatch)
+    dj = baker.make(DownloadJob, download_job_id=99, job_status_id=2)
+
+    with pytest.raises(OpenSearchDownloadIdMismatchError, match="Expected 3 award_id values .* but pulled 2"):
+        AwardsElasticsearchDownload().query(filters={"award_type_codes": ["A"]}, download_job=dj, size=2)
+
+    # Nothing should be written to the lookup table for a download that is going to fail
+    assert not DownloadJobLookup.objects.filter(download_job_id=99).exists()
+
+
+@pytest.mark.django_db(databases=[settings.DOWNLOAD_DB_ALIAS, settings.DEFAULT_DB_ALIAS], transaction=True)
+def test_download_awards_id_count_mismatch_fails_job(
+    client, monkeypatch, download_test_data, elasticsearch_award_index, elasticsearch_subaward_index
+):
+    setup_elasticsearch_test(monkeypatch, elasticsearch_award_index)
+    setup_elasticsearch_test(monkeypatch, elasticsearch_subaward_index)
+    download_generation.retrieve_db_string = Mock(return_value=get_database_dsn_string())
+    _drop_last_id(monkeypatch)
+
+    try:
+        client.post(
+            "/api/v2/download/awards/",
+            content_type="application/json",
+            data=json.dumps({"filters": {"award_type_codes": ["A"]}, "columns": []}),
+        )
+    except Exception:
+        pass  # The in-process local download re-raises the failure; the job record is what is verified below
+
+    dj = DownloadJob.objects.get()
+    assert dj.job_status_id == JOB_STATUS_DICT["failed"]
+    assert "Expected 3 award_id values from OpenSearch based on filters but pulled 2" in dj.error_message
 
 
 @pytest.mark.django_db(databases=[settings.DOWNLOAD_DB_ALIAS, settings.DEFAULT_DB_ALIAS], transaction=True)
