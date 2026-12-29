@@ -3,9 +3,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Literal
 
-from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models import Count, Exists, F, FloatField, Model, OuterRef, Q, QuerySet, Value, Window
-from django.db.models.functions import Greatest, Length, RowNumber
+from django.db.models.functions import Length, RowNumber
 from pgvector.django import CosineDistance
 
 from usaspending_api.accounts.models.treasury_appropriation_account import TreasuryAppropriationAccount
@@ -23,6 +22,12 @@ from usaspending_api.llm.tools.expand_query import expand_query
 from usaspending_api.llm.tools.helpers import hierarchy_parsers
 from usaspending_api.llm.tools.helpers.code_counts import tas_with_file_d_data
 from usaspending_api.llm.tools.helpers.code_paths import build_psc_path, build_tas_path
+from usaspending_api.llm.tools.helpers.text_similarity import (
+    TEXT_MATCH_MIN_SCORE,
+    find_generic_words,
+    text_similarity,
+    vector_similarity,
+)
 from usaspending_api.references.models import ToptierAgency
 from usaspending_api.references.models.cfda import Cfda
 from usaspending_api.references.models.naics import NAICS
@@ -69,9 +74,13 @@ FILTER_DESTINATIONS = {
     "tas": "tasCodes.{inclusion} (a list of the filter_value paths)",
     "cfda": "selectedCFDA (an object keyed by program number, with the filter_value as each value)",
 }
-# Children shown beneath a code. A code with many near duplicates beneath it (e.g. the variants of a PSC category) is
-# summarized by its own description and covers count instead of listing all of them.
-MAX_CHILDREN_SHOWN = 5
+# Children shown beneath a code, by code type. A code with many near duplicates beneath it (e.g. the variants of a PSC
+# category) is summarized by its own description and covers count instead of listing all of them. A category can be
+# broader than what the user asked for ("guns" is 7 of the codes of the PSC weapons category), so NAICS and PSC show
+# enough children to pick the narrower codes. A code that can't be chosen itself (an assistance listing agency) shows
+# all of its children, as they are the only way to choose its programs.
+MAX_CHILDREN_SHOWN = {"naics": 10, "psc": 10}
+DEFAULT_MAX_CHILDREN_SHOWN = 5
 SELECTION_INSTRUCTIONS = (
     "Choose the code or codes in the tree that best represent what the user asked for. Judge each candidate by its "
     "description, its place in the tree, and its score together. A score is search similarity, not correctness, so a "
@@ -168,6 +177,8 @@ class CodeTypeConfig:
     get_queryset: Callable[[], QuerySet] | None = None
     # Other fields a query is matched against as text, like the description
     extra_text_fields: tuple[str, ...] = ()
+    # Long passages that a query is matched against by word only, not by the similarity of the whole text
+    word_only_text_fields: tuple[str, ...] = ()
 
     def queryset(self) -> QuerySet:
         return self.get_queryset() if self.get_queryset else self.model_class.objects.all()
@@ -196,6 +207,7 @@ CODE_TYPE_CONFIGS = {
         get_parent_code=hierarchy_parsers.get_cfda_parent,
         get_all_ancestors=hierarchy_parsers.get_cfda_ancestors,
         extra_text_fields=("popular_name",),
+        word_only_text_fields=("objectives",),
     ),
     "tas": CodeTypeConfig(
         model_class=TreasuryAppropriationAccount,
@@ -437,7 +449,8 @@ class CodeLookupTool:
             output["covers"] = covered_counts[code]
         node_path = [*(path or []), code]
         # An assistance listing agency is not a program, so it can't be filtered on
-        if code_type != "cfda" or "." in code:
+        can_be_chosen = code_type != "cfda" or "." in code
+        if can_be_chosen:
             output["filter_value"] = self._build_filter_value(
                 code, code_type, node["description"], node.get("popular_name"), node_path
             )
@@ -445,9 +458,10 @@ class CodeLookupTool:
         ranked_children = self._rank_output_nodes(node.get("children", {}), code_type, covered_counts, node_path)
         children = self._order_output_nodes(ranked_children)
         if children:
-            output["children"] = children[:MAX_CHILDREN_SHOWN]
-            if len(children) > MAX_CHILDREN_SHOWN:
-                output["more_children"] = len(children) - MAX_CHILDREN_SHOWN
+            max_children = MAX_CHILDREN_SHOWN.get(code_type, DEFAULT_MAX_CHILDREN_SHOWN) if can_be_chosen else None
+            output["children"] = children[:max_children]
+            if max_children is not None and len(children) > max_children:
+                output["more_children"] = len(children) - max_children
         return output
 
     @staticmethod
@@ -613,6 +627,13 @@ class CodeLookupTool:
             queries = await expand_query(query, expansion_model, query_fanout)
             logger.info(f"Generated variations: {queries}")
 
+        descriptive_fields = (config.description_field, *config.extra_text_fields)
+        generic_words = await find_generic_words(
+            config.queryset(), (*descriptive_fields, *config.word_only_text_fields), queries
+        )
+        if generic_words:
+            logger.info(f"Words too common to match by word: {sorted(generic_words)}")
+
         embedding_model = await AIModel.objects.aget(name="titan")
         for q in queries:
             logger.info(f"\nSearching for: '{q}'")
@@ -630,18 +651,24 @@ class CodeLookupTool:
             # Perform hybrid search
             qs = config.queryset().filter(embedding__isnull=False)
 
-            code_similarity = TrigramSimilarity(config.code_field, q)
-            desc_similarity = TrigramSimilarity(config.description_field, q)
-            extra_similarities = [TrigramSimilarity(field_name, q) for field_name in config.extra_text_fields]
-            text_score = Greatest(code_similarity, desc_similarity, *extra_similarities)
+            text_score = text_similarity(
+                q,
+                whole_text_fields=(config.code_field,),
+                descriptive_text_fields=descriptive_fields,
+                generic_words=generic_words,
+                word_only_text_fields=config.word_only_text_fields,
+            )
 
-            qs = qs.annotate(
-                vector_distance=CosineDistance("embedding", embedding),
-                hybrid_score=(
-                    (Value(TEXT_WEIGHT, output_field=FloatField()) * text_score)
-                    + (Value(VECTOR_WEIGHT, output_field=FloatField()) * (1.0 - CosineDistance("embedding", embedding)))
-                ),
-            ).filter(vector_distance__lt=0.75)
+            qs = (
+                qs.annotate(text_score=text_score, vector_distance=CosineDistance("embedding", embedding))
+                .filter(Q(vector_distance__lt=0.75) | Q(text_score__gte=TEXT_MATCH_MIN_SCORE))
+                .annotate(
+                    hybrid_score=(
+                        (Value(TEXT_WEIGHT, output_field=FloatField()) * F("text_score"))
+                        + (Value(VECTOR_WEIGHT, output_field=FloatField()) * vector_similarity(F("vector_distance")))
+                    )
+                )
+            )
             if code_type == "tas":
                 qs = self._dedupe_tas_by_period_of_availability(qs)
             qs = qs.order_by("-hybrid_score")[:top_k]
