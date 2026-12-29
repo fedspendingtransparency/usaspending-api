@@ -1,3 +1,4 @@
+import json
 from collections import OrderedDict
 from typing import List
 
@@ -6,13 +7,13 @@ from usaspending_api.search.filters.elasticsearch.tas import TasCodes
 from usaspending_api.search.filters.mixins.psc import PSCCodesMixin
 
 
-def upper_case_dict_values(input_dict):
+def upper_case_dict_values(input_dict: object) -> None:
     for key in input_dict:
         if isinstance(input_dict[key], str):
             input_dict[key] = input_dict[key].upper()
 
 
-def order_nested_filter_tree_object(nested_object):
+def order_nested_filter_tree_object(nested_object: object) -> object:
     """
     Filter tree searches look a bit like:
         {
@@ -43,14 +44,14 @@ def order_nested_filter_tree_object(nested_object):
     )
 
 
-def order_nested_object(nested_object):
+def order_nested_object(nested_object: object) -> object:
     """
     Simply recursively order the item. To be used for standardizing objects for JSON dumps
     """
     if isinstance(nested_object, list):
-        if len(nested_object) > 0 and isinstance(nested_object[0], dict):
+        sorted_subitems = []
+        if all(isinstance(item, dict) for item in nested_object):
             # Lists of dicts aren't handled by python's sorted(), so we handle sorting manually
-            sorted_subitems = []
             sort_dict = {}
             # Create a hash using keys & values
             for subitem in nested_object:
@@ -60,9 +61,10 @@ def order_nested_object(nested_object):
             # Sort by the new hash
             for sorted_hash in sorted(list(sort_dict.keys())):
                 sorted_subitems.append(sort_dict[sorted_hash])
-            return sorted_subitems
         else:
-            return sorted([order_nested_object(subitem) for subitem in nested_object])
+            sorted_subitems = sorted([order_nested_object(subitem) for subitem in nested_object], key=_sort_key)
+        return sorted_subitems
+
     elif isinstance(nested_object, dict):
         # Filter tree values are positional and require special handling.  Some filter tree filters
         # support legacy lists so only perform special handling if the filter is the newer style dictionary.
@@ -82,6 +84,10 @@ def order_nested_object(nested_object):
         )
     else:
         return nested_object
+
+
+def _sort_key(value: object) -> tuple:
+    return (type(value).__name__, json.dumps(value, default=str))
 
 
 def update_list_of_dictionaries(to_update: List[dict], update_with: List[dict], common_term: str) -> dict:
