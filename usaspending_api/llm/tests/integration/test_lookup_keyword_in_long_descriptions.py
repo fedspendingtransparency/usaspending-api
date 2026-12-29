@@ -5,6 +5,7 @@ score (see eval case 100). These tests give every row the same, modest semantic 
 score is what decides whether a row is returned.
 """
 
+import dataclasses
 import math
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -16,7 +17,7 @@ from usaspending_api.llm.tools.exceptions import AssistanceListingNotRecognizedE
 from usaspending_api.llm.tools.helpers import text_similarity
 from usaspending_api.llm.tools.helpers.text_similarity import find_generic_words
 from usaspending_api.llm.tools.lookup_agency import AgencyLookupTool
-from usaspending_api.llm.tools.lookup_code import CodeLookupTool
+from usaspending_api.llm.tools.lookup_code import CODE_TYPE_CONFIGS, CodeLookupTool
 from usaspending_api.references.models import ToptierAgency
 from usaspending_api.references.models.agency import Agency
 from usaspending_api.references.models.cfda import Cfda
@@ -197,6 +198,121 @@ class TestKeywordInLongAssistanceListingTitles:
 
         with pytest.raises(AssistanceListingNotRecognizedError):
             await CodeLookupTool().lookup_codes("banana smoothie recipes", "cfda", query_fanout=None)
+
+
+CONTINUUM_OF_CARE_OBJECTIVES = (
+    "To promote community-wide commitment to the goal of ending homelessness; to provide funding for efforts by "
+    "nonprofit providers, States, and local governments to quickly rehouse homeless individuals and families while "
+    "minimizing the trauma and dislocation caused by homelessness."
+)
+
+
+async def _make_listings_with_objectives() -> None:
+    await _make_with_embedding(
+        Cfda,
+        program_number="14.267",
+        program_title="Continuum of Care Program",
+        popular_name=None,
+        objectives=CONTINUUM_OF_CARE_OBJECTIVES,
+    )
+    await _make_with_embedding(
+        Cfda,
+        program_number="10.001",
+        program_title="Agricultural Research Basic and Applied",
+        popular_name=None,
+        objectives="To conduct research on crops, soils and the control of plant pests.",
+    )
+    await _make_with_embedding(
+        Cfda,
+        program_number="93.600",
+        program_title="Head Start",
+        popular_name="Head Start",
+        objectives="To promote school readiness of children from low-income families.",
+    )
+
+
+class TestKeywordInAssistanceListingObjectives:
+    @pytest.fixture(autouse=True)
+    def vector_dimensions(self, mock_code_embeddings):
+        mock_code_embeddings.agenerate_embedding.side_effect = lambda q: _query_vector(512)
+
+    @pytest.mark.parametrize("query", ["homelessness", "homeless"])
+    async def test_keyword_only_in_the_objectives_finds_the_listing(self, query):
+        await _make_listings_with_objectives()
+
+        result = await CodeLookupTool().lookup_codes(query, "cfda", query_fanout=None)
+
+        assert _matched_codes(result) == {"14.267"}
+        # A whole word match in the objectives is 0.8 of the text score, then 0.5 of that and the modest semantic part
+        assert _tree_nodes(result)["14.267"]["score"] >= 0.6
+
+    async def test_listing_is_not_found_by_its_objectives_without_the_word_only_field(self, monkeypatch):
+        await _make_listings_with_objectives()
+        config = dataclasses.replace(CODE_TYPE_CONFIGS["cfda"], word_only_text_fields=())
+        monkeypatch.setitem(CODE_TYPE_CONFIGS, "cfda", config)
+
+        with pytest.raises(AssistanceListingNotRecognizedError):
+            await CodeLookupTool().lookup_codes("homelessness", "cfda", query_fanout=None)
+
+    async def test_keyword_in_the_title_still_finds_the_listing(self):
+        await _make_listings_with_objectives()
+
+        result = await CodeLookupTool().lookup_codes("head start", "cfda", query_fanout=None)
+
+        assert _matched_codes(result) == {"93.600"}
+
+    async def test_listing_named_by_the_keyword_outranks_one_that_only_mentions_it_in_its_objectives(self):
+        await _make_with_embedding(
+            Cfda,
+            program_number="93.600",
+            program_title="Head Start",
+            popular_name=None,
+            objectives="To prepare children for school.",
+        )
+        await _make_with_embedding(
+            Cfda,
+            program_number="93.356",
+            program_title="Disaster Recovery Grants",
+            popular_name=None,
+            objectives="To rebuild facilities that were damaged, such as Head Start centers.",
+        )
+
+        result = await CodeLookupTool().lookup_codes("head start", "cfda", query_fanout=None)
+        nodes = _tree_nodes(result)
+
+        assert _matched_codes(result) == {"93.600", "93.356"}
+        assert nodes["93.600"]["score"] > nodes["93.356"]["score"]
+
+    async def test_unrelated_query_still_matches_nothing(self):
+        await _make_listings_with_objectives()
+
+        with pytest.raises(AssistanceListingNotRecognizedError):
+            await CodeLookupTool().lookup_codes("banana smoothie recipes", "cfda", query_fanout=None)
+
+    async def test_a_listing_without_objectives_is_still_found_by_its_title(self):
+        await _make_with_embedding(
+            Cfda, program_number="93.344", program_title=CFDA_VACCINE_TITLE, popular_name=None, objectives=None
+        )
+
+        result = await CodeLookupTool().lookup_codes("vaccine", "cfda", query_fanout=None)
+
+        assert _matched_codes(result) == {"93.344"}
+
+    async def test_a_word_in_many_objectives_is_generic_even_when_titles_do_not_have_it(self):
+        listings = baker.prepare(Cfda, _quantity=100, popular_name=None)
+        for index, listing in enumerate(listings):
+            listing.program_number = f"97.{index:03d}"
+            listing.program_title = f"Program Title {index}"
+            listing.objectives = "To support communities" if index < 30 else "To support soil practices"
+        await Cfda.objects.abulk_create(listings)
+
+        by_title = await find_generic_words(Cfda.objects.all(), ("program_title",), ["communities"])
+        by_title_and_objectives = await find_generic_words(
+            Cfda.objects.all(), ("program_title", "objectives"), ["communities"]
+        )
+
+        assert by_title == frozenset()
+        assert by_title_and_objectives == {"communities"}
 
 
 async def _make_assistance_listings() -> None:
