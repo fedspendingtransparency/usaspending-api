@@ -134,9 +134,9 @@ class BaseDownloadViewSet(APIView):
         available_columns = set()
         for download_type in json_request.get("download_types", []):
             mapping = VALUE_MAPPINGS.get(download_type, {})
-            if mapping.get("sources_type") == "account":
+            if mapping.get("source_type") == "account":
                 column_sets = [query_paths[mapping["table_name"]][json_request["account_level"]]]
-            elif mapping.get("sources_type") == "disaster":
+            elif mapping.get("source_type") == "disaster":
                 column_sets = [query_paths["disaster"][mapping["table_name"]]]
             else:
                 column_sets = query_paths[mapping["table_name"]].values()
