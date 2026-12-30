@@ -6,21 +6,18 @@ url = "/api/v2/disaster/award/count/"
 
 @pytest.mark.django_db
 def test_award_count_basic(client, basic_covid_faba_spending_data, helpers):
-    helpers.reset_dabs_cache()
     resp = _default_post(client, helpers)
     assert resp.data["count"] == 1
 
 
 @pytest.mark.django_db
 def test_award_count_non_matching_defc(client, basic_covid_faba_spending_data, helpers):
-    helpers.reset_dabs_cache()
     resp = helpers.post_for_count_endpoint(client, url, ["N"])
     assert resp.data["count"] == 0
 
 
 @pytest.mark.django_db
 def test_award_count_non_matching_award_type(client, basic_covid_faba_spending_data, helpers):
-    helpers.reset_dabs_cache()
     resp = helpers.post_for_count_endpoint(client, url, ["M"], ["B"])
     assert resp.data["count"] == 0
 

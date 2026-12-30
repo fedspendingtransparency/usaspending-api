@@ -486,7 +486,11 @@ class Command(BaseCommand):
                 path = Path(path)
             if self.verbosity > 1:
                 logger.info(f"Removing {path}")
-            path.unlink()
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                # Cleanup is best-effort; a failure here must not mask the original error or abort other removals.
+                logger.exception(f"Unable to remove {path}")
 
     def generate_download_files(self, index: int, monthly_download: MonthlyDownload) -> CSVDownloadMetadata:
         with Timer(self.thread_log_message(index, f"Generate download for {monthly_download.file_names[0]}")):
@@ -526,53 +530,59 @@ class Command(BaseCommand):
             zip_file_path = self.working_dir_path / f"{file_name}.zip"
             row_count = download_metadata.number_of_rows
 
-            # Append the deleted transactions to the end of the files, split evenly between them; this isn't done for
-            # the files that are explicitly requested to be empty. The number of files was chosen to leave room for
-            # these records (see "get_deletion_count" which is used when generating the files).
-            if self.deletion_records is not None and monthly_download.category not in self.empty_file_dfs:
-                deletions = self.deletion_records.get_deletions(
-                    monthly_download.category,
-                    monthly_download.filters.awarding_toptier_agency_code or "all",
-                    list(monthly_download.dataframes[0].columns),
-                )
-                if row_count + len(deletions.index) > len(file_paths) * EXCEL_ROW_LIMIT:
-                    raise RuntimeError(
-                        f"Unable to add {len(deletions.index):,} deletion records to {file_name} without exceeding "
-                        f"the limit of {EXCEL_ROW_LIMIT:,} rows per file"
+            try:
+                # Append the deleted transactions to the end of the files, split evenly between them; this isn't done
+                # for the files that are explicitly requested to be empty. The number of files was chosen to leave room
+                # for these records (see "get_deletion_count" which is used when generating the files).
+                if self.deletion_records is not None and monthly_download.category not in self.empty_file_dfs:
+                    deletions = self.deletion_records.get_deletions(
+                        monthly_download.category,
+                        monthly_download.filters.awarding_toptier_agency_code or "all",
+                        list(monthly_download.dataframes[0].columns),
                     )
-                deletion_count = append_deletions_to_files(deletions, file_paths)
-                row_count += deletion_count
-                logger.info(self.thread_log_message(index, f"Appended {deletion_count:,} deletion records"))
+                    if row_count + len(deletions.index) > len(file_paths) * EXCEL_ROW_LIMIT:
+                        raise RuntimeError(
+                            f"Unable to add {len(deletions.index):,} deletion records to {file_name} without "
+                            f"exceeding the limit of {EXCEL_ROW_LIMIT:,} rows per file"
+                        )
+                    deletion_count = append_deletions_to_files(deletions, file_paths)
+                    row_count += deletion_count
+                    logger.info(self.thread_log_message(index, f"Appended {deletion_count:,} deletion records"))
 
-            # Like the Postgres monthly delta files, don't keep a delta download without any rows unless an empty file
-            # was explicitly requested for the award category
-            if (
-                self.monthly_type == MonthlyType.DELTA
-                and row_count == 0
-                and monthly_download.category not in self.empty_file_dfs
-            ):
-                logger.info(self.thread_log_message(index, "No new, modified, or deleted data; discarding file"))
-                delete_s3_objects(CONFIG.BULK_DOWNLOAD_S3_BUCKET_NAME, key_list=object_keys)
-                self.cleanup(file_paths)
-                return download_metadata
+                # Like the Postgres monthly delta files, don't keep a delta download without any rows unless an empty
+                # file was explicitly requested for the award category
+                if (
+                    self.monthly_type == MonthlyType.DELTA
+                    and row_count == 0
+                    and monthly_download.category not in self.empty_file_dfs
+                ):
+                    logger.info(self.thread_log_message(index, "No new, modified, or deleted data; discarding file"))
+                    delete_s3_objects(CONFIG.BULK_DOWNLOAD_S3_BUCKET_NAME, key_list=object_keys)
+                    return download_metadata
 
-            logger.info(self.thread_log_message(index, f"Adding {len(file_paths)} files to zip file"))
-            append_files_to_zip_file(file_paths, zip_file_path)
+                if zip_file_path.exists():
+                    logger.warning(self.thread_log_message(index, f"Removing pre-existing zip file {zip_file_path}"))
+                    zip_file_path.unlink()
 
-            logger.info(self.thread_log_message(index, "Uploading zip file to S3"))
-            upload_download_file_to_s3(zip_file_path)
+                logger.info(self.thread_log_message(index, f"Adding {len(file_paths)} files to zip file"))
+                append_files_to_zip_file(file_paths, zip_file_path)
 
-            logger.info(self.thread_log_message(index, f"Attempting to delete {len(object_keys)} S3 objects"))
-            deleted_keys = delete_s3_objects(CONFIG.BULK_DOWNLOAD_S3_BUCKET_NAME, key_list=object_keys)
+                logger.info(self.thread_log_message(index, "Uploading zip file to S3"))
+                upload_download_file_to_s3(zip_file_path)
 
-            if self.verbosity > 1:
-                logger.info(self.thread_log_message(index, f"Deleted {len(deleted_keys)} S3 objects"))
-                for key in deleted_keys:
-                    logger.info(self.thread_log_message(index, f"Deleted key: {key}"))
+                logger.info(self.thread_log_message(index, f"Attempting to delete {len(object_keys)} S3 objects"))
+                deleted_keys = delete_s3_objects(CONFIG.BULK_DOWNLOAD_S3_BUCKET_NAME, key_list=object_keys)
 
-            logger.info(self.thread_log_message(index, "Cleaning up"))
+                if self.verbosity > 1:
+                    logger.info(self.thread_log_message(index, f"Deleted {len(deleted_keys)} S3 objects"))
+                    for key in deleted_keys:
+                        logger.info(self.thread_log_message(index, f"Deleted key: {key}"))
+            finally:
+                # Always remove local artifacts (CSVs and the zip), including when an error occurs above, so
+                # nothing is left behind to be picked up by a subsequent run.
+                logger.info(self.thread_log_message(index, "Cleaning up"))
+                self.cleanup([*file_paths, zip_file_path])
 
-            self.cleanup(file_paths)
             return download_metadata
 
     def get_deletion_count(self, monthly_download: MonthlyDownload) -> int:

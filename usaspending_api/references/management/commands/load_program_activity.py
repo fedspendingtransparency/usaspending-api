@@ -1,9 +1,10 @@
-import logging
-import boto3
-import os
 import csv
+import logging
+import os
+from typing import Any
 
-from django.core.management.base import BaseCommand
+import boto3
+from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import transaction
 from django.db.models.functions import Upper
 
@@ -18,11 +19,10 @@ class Command(BaseCommand):
     help = "Loads program activity codes."
     logger = logging.getLogger("script")
 
-    def add_arguments(self, parser):
+    def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("file", nargs="?", help="the file to load")
 
-    def handle(self, *args, **options):
-
+    def handle(self, *args, **options) -> None:
         # Create the csv reader
         csv_file = options["file"]
         if not csv_file:
@@ -33,27 +33,31 @@ class Command(BaseCommand):
 
             if len(keys) == 0:
                 self.logger.error("Program activity file not found in bucket. Exiting.")
-                return
+                raise CommandError("Program activity file not found in bucket.")
             elif len(keys) > 1:
                 self.logger.error("Found multiple program activity files. Exiting.")
-                return
+                raise CommandError("Found multiple program activity files.")
             else:
-                self.logger.info("Retrieving program activity file.")
                 csv_file = os.path.join("/", "tmp", FILE_NAME)
+
+        # NOTE: Anything that creates or touches the temp file must stay inside this try/finally so the
+        # downloaded copy is always cleaned up, even if the download, header rewrite, or load fails.
+        try:
+            if not options["file"]:
+                self.logger.info("Retrieving program activity file.")
                 bucket.download_file(keys[0].key, csv_file)
 
-        # lower headers
-        with open(csv_file) as data:
-            data = csv.reader(data)
-            header = [row.lower() for row in next(data)]
-            updated_data = [header] + list(data)
-        with open(csv_file, "w") as data:
-            writer = csv.writer(data)
-            writer.writerows(updated_data)
+            # lower headers
+            with open(csv_file) as data:
+                data = csv.reader(data)
+                header = [row.lower() for row in next(data)]
+                updated_data = [header] + list(data)
+            with open(csv_file, "w") as data:
+                writer = csv.writer(data)
+                writer.writerows(updated_data)
 
-        reader = CsvDataReader(csv_file)
+            reader = CsvDataReader(csv_file)
 
-        try:
             self.logger.info("Processing {}".format(FILE_NAME))
             with transaction.atomic():
                 # Upper case all existing program activity names to ensure consistent casing
@@ -61,16 +65,18 @@ class Command(BaseCommand):
 
                 # Load program activity file in a single transaction to ensure
                 # integrity and to speed things up a bit
-                for idx, row in enumerate(reader):
+                for _idx, row in enumerate(reader):
                     get_or_create_program_activity(row)
         except Exception as e:
             self.logger.exception(e)
+            raise
         finally:
-            if not options["file"]:
+            # A failed download may not have created the file, so only remove it if it exists.
+            if not options["file"] and os.path.exists(csv_file):
                 os.remove(csv_file)
 
 
-def get_or_create_program_activity(row):
+def get_or_create_program_activity(row: Any) -> bool:
     """
     Create or update a program activity object.
 
