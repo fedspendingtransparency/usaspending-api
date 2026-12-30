@@ -382,6 +382,7 @@ services:
         rc mb local/dti-da-public-files-nonprod || true
         rc mb local/bulk-download || true
         rc mb local/monthly-download || true
+        rc mb local/deleted-records || true
         rc mb local/data || true
         rc cp /usaspending-api/usaspending_api/data/Data_Dictionary_Crosswalk.xlsx local/dti-da-public-files-nonprod/user_reference_docs/Data_Dictionary_Crosswalk.xlsx
         rc cp /usaspending-api/usaspending_api/data/COVID-19_download_readme.txt local/data/files/COVID-19_download_readme.txt

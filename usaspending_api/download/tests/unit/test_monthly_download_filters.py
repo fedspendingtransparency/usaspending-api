@@ -32,7 +32,6 @@ def test_toptier_agency_code_error(mock_toptier_agency):
             fiscal_year=2008,
         )
     except ValidationError as err:
-
         assert len(err.errors()) == 1
         assert "Invalid toptier code for 'awarding_toptier_agency_code': 012" in str(err.errors()[0])
     else:
@@ -63,10 +62,7 @@ def test_default_as_of_date(mock_toptier_agency, mock_date):
     mock_today.strftime.return_value = "20210130"
     mock_date.today.return_value = mock_today
 
-    filters = MonthlyDownloadFilters(
-        awarding_toptier_agency_code="097",
-        as_of_date=None
-    )
+    filters = MonthlyDownloadFilters(awarding_toptier_agency_code="097", as_of_date=None)
 
     assert filters.as_of_date == "20210130"
 
@@ -95,5 +91,21 @@ def test_wrong_type_as_of_date(mock_toptier_agency):
     except ValidationError as err:
         assert len(err.errors()) == 1
         assert f"Received unsupported type of '{type(as_of_date)}'; expected 'str'" in str(err.errors()[0])
+    else:
+        raise AssertionError("No exception was raised")
+
+
+def test_debugging_end_date_valid_format():
+    filters = MonthlyDownloadFilters(delta_start_date="2020-01-01", debugging_end_date="2020-02-01")
+
+    assert filters.debugging_end_date == "2020-02-01"
+
+
+def test_debugging_end_date_incorrect_format():
+    try:
+        MonthlyDownloadFilters(delta_start_date="2020-01-01", debugging_end_date="20200201")
+    except ValidationError as err:
+        assert len(err.errors()) == 1
+        assert "'debugging_end_date' must be in the format YYYY-MM-DD" in str(err.errors()[0])
     else:
         raise AssertionError("No exception was raised")

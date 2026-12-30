@@ -144,9 +144,15 @@ UNLINKED_AWARDS_AGENCY_NAME_CHARS_TO_REPLACE = [".", " ", "/", "(", ")", "-", "&
 #  places with the same string value in deployed envs
 # Merging together into a new variable: DELETED_TRANSACTION_JOURNAL_FILES
 # After the new variable reaches master, work with OPS to discard old variables
+#
+# Updated Note 2026/12/29
+# Leaving the old note as a reference, but it may not entirely hold true following
+# recent config changes. The usage of these three values should be verified and ideally
+# cleaned up such that only one of them is in use.
+# TODO: Address the notes above, simplifying to only one of the three variables below.
 FPDS_BUCKET_NAME = ""
 DELETED_TRANSACTIONS_S3_BUCKET_NAME = ""
-DELETED_TRANSACTION_JOURNAL_FILES = ""
+DELETED_TRANSACTION_JOURNAL_FILES = CONFIG.DELETED_TRANSACTION_JOURNAL_FILES
 
 if not FPDS_BUCKET_NAME:
     FPDS_BUCKET_NAME = os.environ.get("FPDS_BUCKET_NAME")

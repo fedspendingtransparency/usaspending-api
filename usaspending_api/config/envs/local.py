@@ -98,6 +98,7 @@ class LocalConfig(DefaultConfig):
     BULK_DOWNLOAD_S3_BUCKET_NAME: str = "bulk-download"
     MONTHLY_DOWNLOAD_S3_BUCKET_NAME: str = "monthly-download"
     DATABASE_DOWNLOAD_S3_BUCKET_NAME: str = "dti-usaspending-db"
+    DELETED_TRANSACTION_JOURNAL_FILES: str = "deleted-records"
 
     # Since this config values is built by composing others, we want to late/lazily-evaluate their values,
     # in case the declared value is overridden by a shell env var or .env file value

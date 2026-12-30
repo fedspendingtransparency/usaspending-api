@@ -32,6 +32,7 @@ _common_schema = StructType(
         StructField("funding_toptier_agency_name_raw", StringType()),
         StructField("funding_sub_tier_agency_co", StringType()),
         StructField("funding_subtier_agency_name_raw", StringType()),
+        StructField("agency_id", StringType()),
         # Amounts
         StructField("federal_action_obligation", DecimalType(23, 2)),
         StructField("generated_pragmatic_obligation", DecimalType(23, 2)),

@@ -65,6 +65,10 @@ class AbstractMonthlyDownload(AbstractDownload):
                     raise ValueError(
                         f"'delta_start_date' is not supported for monthly_type of '{MonthlyType.FULL.value}'"
                     )
+                if self.filters.debugging_end_date is not None:
+                    raise ValueError(
+                        f"'debugging_end_date' is not supported for monthly_type of '{MonthlyType.FULL.value}'"
+                    )
 
     def _add_category_filter(self) -> None:
         match self.category:
@@ -88,6 +92,11 @@ class AbstractMonthlyDownload(AbstractDownload):
         # Filter for records modified since delta_start_date
         # This includes new records, updated records, and corrections
         delta_filter = self.sf.col("etl_update_date") >= delta_date
+
+        # Optional upper bound used for debugging; the end date itself is excluded to match the Postgres logic
+        if self.filters.debugging_end_date is not None:
+            end_date = self.sf.to_date(self.sf.lit(self.filters.debugging_end_date), "yyyy-MM-dd")
+            delta_filter &= self.sf.col("etl_update_date") < end_date
 
         self._dynamic_filters &= delta_filter
 

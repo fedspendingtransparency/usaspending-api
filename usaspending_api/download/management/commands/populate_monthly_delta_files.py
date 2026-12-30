@@ -231,7 +231,7 @@ class Command(BaseCommand):
         working_dir: str,
         award_type: str,
         agency_code: str,
-        source: pd.DataFrame,
+        source: DownloadSource,
         generate_since: str,
     ) -> None:
         """Retrieve deletion files from S3 and append necessary records to the end of the file"""
@@ -286,7 +286,7 @@ class Command(BaseCommand):
             self.add_deletions_to_file(all_deletions, award_type, source_path)
 
     def organize_deletion_columns(
-        self, source: pd.DataFrame, dataframe: pd.DataFrame, award_type: str, match_date: str
+        self, source: DownloadSource, dataframe: pd.DataFrame, award_type: str, match_date: str
     ) -> pd.DataFrame:
         """Ensure that the dataframe has all necessary columns in the correct order"""
         ordered_columns = source.columns(None)

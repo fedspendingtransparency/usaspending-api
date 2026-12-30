@@ -227,6 +227,7 @@ class TransactionDownload:
             self.transaction_search.funding_toptier_agency_name_raw,
             self.transaction_search.funding_sub_tier_agency_co,
             self.transaction_search.funding_subtier_agency_name_raw,
+            self.transaction_search.agency_id,
             # Amounts
             self.transaction_search.federal_action_obligation,
             self.transaction_search.generated_pragmatic_obligation,

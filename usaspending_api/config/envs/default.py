@@ -369,6 +369,7 @@ class DefaultConfig(BaseSettings):
     BULK_DOWNLOAD_S3_BUCKET_NAME: str | None = os.environ.get("BULK_DOWNLOAD_S3_BUCKET_NAME")
     MONTHLY_DOWNLOAD_S3_BUCKET_NAME: str = os.environ.get("MONTHLY_DOWNLOAD_S3_BUCKET_NAME", "")
     DATABASE_DOWNLOAD_S3_BUCKET_NAME: str | None = os.environ.get("DATABASE_DOWNLOAD_S3_BUCKET_NAME")
+    DELETED_TRANSACTION_JOURNAL_FILES: str = os.environ.get("DELETED_TRANSACTION_JOURNAL_FILES", "")
     DELTA_LAKE_S3_PATH: str = "data/delta"  # path within SPARK_S3_BUCKET where Delta output data will accumulate
     SPARK_CSV_S3_PATH: str = "data/csv"  # path within SPARK_S3_BUCKET where CSV output data will accumulate
     AWS_S3_ENDPOINT: str = "s3.us-gov-west-1.amazonaws.com"

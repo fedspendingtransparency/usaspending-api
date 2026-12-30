@@ -348,15 +348,16 @@ class ContractMixin:
             self.sf.col("initial_report_date"),
             self.sf.col("last_modified_date"),
         ]
-        # For delta downloads, prepend the correction_delete_indicator column. If the record was previously created
-        # then we know it was updated and deserves a status of "C".
+        # For delta downloads, prepend the correction_delete_indicator and agency_id columns. If the record was
+        # previously created then we know it was updated and deserves a status of "C". The agency_id is needed to
+        # match the Postgres delta file and to identify the agency of deleted records.
         if self.monthly_type == MonthlyType.DELTA:
             correction_indicator = (
                 self.sf.when(self.sf.col("create_date") < self.sf.lit(self.filters.delta_start_date), self.sf.lit("C"))
                 .otherwise(self.sf.lit(""))
                 .alias("correction_delete_ind")
             )
-            cols = [correction_indicator, *cols]
+            cols = [correction_indicator, self.sf.col("agency_id"), *cols]
 
         return cols
 

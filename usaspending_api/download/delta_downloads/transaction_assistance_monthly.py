@@ -165,9 +165,8 @@ class AssistanceMixin:
         ]
         # For delta downloads, prepend the correction_delete_indicator column. This is a duplicate of the
         # correction_delete_indicator_code field above but renamed to match the current delta download format as well
-        # as the structure of the contract delta file. The original Postgres logic included a "transaction_delta"
-        # table that tracked manual updates. For assistance, we use the existing field or mark as correction if in
-        # transaction_delta.
+        # as the structure of the contract delta file. This matches the Postgres logic, which also uses the existing
+        # correction_delete_indicatr value as is.
         if self.monthly_type == MonthlyType.DELTA:
             cols = [self.sf.col("correction_delete_indicatr").alias("correction_delete_ind"), *cols]
 

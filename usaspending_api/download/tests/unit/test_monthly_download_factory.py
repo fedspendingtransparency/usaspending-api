@@ -106,3 +106,21 @@ def test_monthly_full_fails_with_delta_start_date(mock_dynamic_filters):
         assert "'delta_start_date' is not supported for monthly_type of 'full'" in str(err)
     else:
         raise AssertionError("No exception was raised")
+
+
+@patch(
+    "usaspending_api.download.delta_downloads.abstract_factories.monthly_download_factory"
+    ".AbstractMonthlyDownloadFactory.dynamic_filters"
+)
+def test_monthly_full_fails_with_debugging_end_date(mock_dynamic_filters):
+    mock_spark = MagicMock()
+
+    filters = MonthlyDownloadFilters(fiscal_year=2020, debugging_end_date="2020-02-01")
+    for factory_class in (TransactionAssistanceMonthlyDownloadFactory, TransactionContractMonthlyDownloadFactory):
+        factory = factory_class(mock_spark, filters)
+        try:
+            factory.get_download(MonthlyType.FULL)
+        except ValueError as err:
+            assert "'debugging_end_date' is not supported for monthly_type of 'full'" in str(err)
+        else:
+            raise AssertionError("No exception was raised")

@@ -29,6 +29,10 @@ from usaspending_api.download.delta_downloads.abstract_factories.monthly_downloa
 )
 from usaspending_api.download.delta_downloads.filters.monthly_download_filters import MonthlyDownloadFilters
 from usaspending_api.download.delta_downloads.helpers.enums import AwardCategory, MonthlyType
+from usaspending_api.download.delta_downloads.helpers.monthly_deletions import (
+    MonthlyDeletionRecords,
+    append_deletions_to_file,
+)
 from usaspending_api.download.delta_downloads.transaction_assistance_monthly import (
     TransactionAssistanceMonthlyDownloadFactory,
 )
@@ -53,6 +57,7 @@ class Timer(BaseTimer):
 
 class Command(BaseCommand):
     bucket: "boto3.resources.factory.s3.Instance"
+    deletion_records: MonthlyDeletionRecords | None = None
     empty_file_dfs: dict[AwardCategory, DataFrame]
     monthly_type = MonthlyType
     spark: SparkSession
@@ -84,24 +89,6 @@ class Command(BaseCommand):
             action="store_true",
             default=False,
             help="Generate and upload files regardless if they have already been uploaded that day",
-        )
-        parser.add_argument(
-            "-all",
-            "--all-agencies",
-            dest="all_agencies",
-            action="store_true",
-            default=False,
-            help="Generates a download for all agencies that are user selectable",
-        )
-        parser.add_argument(
-            "-a",
-            "--agencies",
-            dest="agencies",
-            nargs="+",
-            default=[],
-            choices=["all", *self.abbreviation_to_toptier_lookup.keys(), *self.toptier_to_abbreviation_lookup.keys()],
-            type=str,
-            help="Specific toptier agency codes or abbreviations",
         )
         parser.add_argument(
             "-ac",
@@ -170,6 +157,40 @@ class Command(BaseCommand):
             ),
         )
 
+        agency_group = parser.add_mutually_exclusive_group()
+        agency_group.add_argument(
+            "-all",
+            "--all-agencies",
+            dest="all_agencies",
+            action="store_true",
+            default=False,
+            help=(
+                "Generates a download for each agency that is user selectable and the download that combines all "
+                "agencies (the 'All' file). Cannot be used with '--agencies'."
+            ),
+        )
+        agency_group.add_argument(
+            "-a",
+            "--agencies",
+            dest="agencies",
+            nargs="+",
+            default=[],
+            choices=[*self.abbreviation_to_toptier_lookup.keys(), *self.toptier_to_abbreviation_lookup.keys()],
+            type=str,
+            help="Specific toptier agency codes or abbreviations. Cannot be used with '--all-agencies'.",
+        )
+        parser.add_argument(
+            "-iaf",
+            "--include-all-file",
+            dest="include_all_file",
+            action="store_true",
+            default=False,
+            help=(
+                "Also generates the download that combines all agencies (the 'All' file). Can be used on its own "
+                "or with '--agencies'; it is already included by '--all-agencies'."
+            ),
+        )
+
         full_group = parser.add_argument_group(
             title="full", description=f"Options that are only valid for the '{MonthlyType.FULL.value}' monthly type"
         )
@@ -194,6 +215,26 @@ class Command(BaseCommand):
             default=None,
             type=str,
             help=f"Start date for delta downloads (YYYY-MM-DD); required for '{MonthlyType.DELTA.value}' monthly type",
+        )
+        delta_group.add_argument(
+            "-sd",
+            "--skip-deleted",
+            dest="skip_deleted",
+            action="store_true",
+            help=(
+                "Skips the adding of deleted transactions from S3 into the download; this should only be used for "
+                "debugging purposes"
+            ),
+        )
+        delta_group.add_argument(
+            "-ded--debugging-end-date",
+            dest="debugging_end_date",
+            default=None,
+            type=str,
+            help=(
+                "This was added to help with debugging and should not be used for production runs as the cutoff "
+                "logic is imprecise. Only records updated before this date (YYYY-MM-DD) are included."
+            ),
         )
 
     def handle(self, *args, **options) -> None:
@@ -227,7 +268,20 @@ class Command(BaseCommand):
             validated_options["fiscal_years"],
             validated_options["award_categories"],
             validated_options["delta_start_date"],
+            validated_options["debugging_end_date"],
         )
+
+        # Deleted transactions are only part of delta downloads; they are loaded once and then added to each download
+        # while finalizing it.
+        self.deletion_records = None
+        if downloads_to_process and self.monthly_type == MonthlyType.DELTA and not validated_options["skip_deleted"]:
+            self.deletion_records = MonthlyDeletionRecords(
+                validated_options["delta_start_date"], validated_options["debugging_end_date"]
+            )
+            self.deletion_records.load(
+                categories={download.category for download in downloads_to_process},
+                agency_codes=validated_options["agencies"],
+            )
 
         download_status = {"success": [], "failed": []}
 
@@ -290,11 +344,11 @@ class Command(BaseCommand):
             self.spark.stop()
 
     def validate_agency_options(self, options: dict[str, Any]) -> None:
-        if options["all_agencies"] and len(options["agencies"]) > 0:
-            raise ValueError("Only one of the following arguments is allowed: '--all-agencies' or '--agencies'")
-
-        if not options["all_agencies"] and len(options["agencies"]) == 0:
-            raise ValueError("One of the following arguments is required: '--all-agencies' or '--agencies'")
+        if not options["all_agencies"] and len(options["agencies"]) == 0 and not options["include_all_file"]:
+            raise ValueError(
+                "At least one of the following arguments is required: "
+                "'--all-agencies', '--agencies', or '--include-all-file'"
+            )
 
         if options["all_agencies"]:
             options["agencies"] = [*self.toptier_to_abbreviation_lookup.keys()]
@@ -303,6 +357,11 @@ class Command(BaseCommand):
                 val if val in self.toptier_to_abbreviation_lookup.keys() else self.abbreviation_to_toptier_lookup[val]
                 for val in options["agencies"]
             ]
+
+        # "all" is only used internally to represent the download that combines all agencies; it can't be provided
+        # as an agency by the user. The "--all-agencies" option includes this file as well.
+        if options["include_all_file"] or options["all_agencies"]:
+            options["agencies"].append("all")
 
     def validate_options(self, options: dict[str, Any]) -> dict[str, Any]:
         """
@@ -323,9 +382,15 @@ class Command(BaseCommand):
                     # This is handled outside the "default" value in argparse so delta logic can correct user input
                     # if fiscal_years is provided
                     result["fiscal_years"] = self.fiscal_year_choices
+                if result["skip_deleted"]:
+                    raise ValueError(f"--skip-deleted is not supported for '{MonthlyType.FULL.value}' monthly type")
+                if result["debugging_end_date"] is not None:
+                    raise ValueError(
+                        f"--debugging-end-date is not supported for '{MonthlyType.FULL.value}' monthly type"
+                    )
         return result
 
-    def get_downloads_to_process(
+    def get_downloads_to_process(  # noqa: PLR0913
         self,
         as_of_date: str,
         downloads_prefixes_to_skip: list[str],
@@ -333,6 +398,7 @@ class Command(BaseCommand):
         fiscal_years: list[int],
         award_categories: list[AwardCategory],
         delta_start_date: str | None = None,
+        debugging_end_date: str | None = None,
     ) -> list[MonthlyDownload]:
         result = []
 
@@ -342,7 +408,11 @@ class Command(BaseCommand):
         if self.monthly_type == MonthlyType.DELTA:
             download_combinations = itertools.product(agencies, award_categories)
             for agency_code, award_category in download_combinations:
-                filter_kwargs = {"as_of_date": as_of_date, "delta_start_date": delta_start_date}
+                filter_kwargs = {
+                    "as_of_date": as_of_date,
+                    "delta_start_date": delta_start_date,
+                    "debugging_end_date": debugging_end_date,
+                }
                 if agency_code != "all":
                     filter_kwargs["awarding_toptier_agency_code"] = agency_code
                 download_filters = MonthlyDownloadFilters(**filter_kwargs)
@@ -441,9 +511,35 @@ class Command(BaseCommand):
             file_paths = download_metadata.filepaths
             object_keys = download_metadata.object_keys
             zip_file_path = self.working_dir_path / f"{file_name}.zip"
+            row_count = download_metadata.number_of_rows
+
+            # Append the deleted transactions to the end of the last file; this isn't done for the files that are
+            # explicitly requested to be empty
+            if self.deletion_records is not None and monthly_download.category not in self.empty_file_dfs:
+                deletions = self.deletion_records.get_deletions(
+                    monthly_download.category,
+                    monthly_download.filters.awarding_toptier_agency_code or "all",
+                    list(monthly_download.dataframes[0].columns),
+                )
+                if file_paths:
+                    deletion_count = append_deletions_to_file(deletions, file_paths[-1])
+                    row_count += deletion_count
+                    logger.info(self.thread_log_message(index, f"Appended {deletion_count:,} deletion records"))
+
+            # Like the Postgres monthly delta files, don't keep a delta download without any rows unless an empty file
+            # was explicitly requested for the award category
+            if (
+                self.monthly_type == MonthlyType.DELTA
+                and row_count == 0
+                and monthly_download.category not in self.empty_file_dfs
+            ):
+                logger.info(self.thread_log_message(index, "No new, modified, or deleted data; discarding file"))
+                delete_s3_objects(CONFIG.BULK_DOWNLOAD_S3_BUCKET_NAME, key_list=object_keys)
+                self.cleanup(file_paths)
+                return download_metadata
 
             logger.info(self.thread_log_message(index, f"Adding {len(file_paths)} files to zip file"))
-            append_files_to_zip_file(download_metadata.filepaths, zip_file_path)
+            append_files_to_zip_file(file_paths, zip_file_path)
 
             logger.info(self.thread_log_message(index, "Uploading zip file to S3"))
             upload_download_file_to_s3(zip_file_path)
@@ -457,8 +553,8 @@ class Command(BaseCommand):
                     logger.info(self.thread_log_message(index, f"Deleted key: {key}"))
 
             logger.info(self.thread_log_message(index, "Cleaning up"))
-            self.cleanup(download_metadata.filepaths)
 
+            self.cleanup(file_paths)
             return download_metadata
 
     @staticmethod
