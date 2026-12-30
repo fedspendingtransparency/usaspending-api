@@ -771,6 +771,7 @@ def write_csv_file(  # noqa: PLR0913
     overwrite: bool = True,
     logger: logging.Logger = None,
     delimiter: str = ",",
+    extra_rows: int = 0,
 ) -> int:
     """Write DataFrame data to CSV file parts.
     Args:
@@ -782,6 +783,10 @@ def write_csv_file(  # noqa: PLR0913
         logger: The logger to use. If one note provided (e.g. to log to console or stdout) the underlying JVM-based
             Logger will be extracted from the ``spark`` ``SparkSession`` and used as the logger.
         delimiter: Charactor used to separate columns in the CSV
+        extra_rows: Number of rows that will be appended to the part files after they are written (e.g., deleted
+            records). The parts are evenly sized, so the number of parts is chosen with these rows included, and a
+            small margin, to leave room to spread the extra rows evenly across the parts without exceeding the row
+            limit of a file.
     Returns:
         record count of the DataFrame that was used to populate the CSV file(s)
     """
@@ -793,7 +798,12 @@ def write_csv_file(  # noqa: PLR0913
     start = time.time()
     logger.info(f"Writing source data DataFrame to csv part files for file {parts_dir}...")
     df_record_count = df.count()
-    num_partitions = math.ceil(df_record_count / EXCEL_ROW_LIMIT) or 1
+    if extra_rows > 0:
+        # An even split of the rows can be off by one for both the written rows and the extra rows; the margin of 2
+        # per file ensures the combined rows of a file stay within the limit
+        num_partitions = math.ceil((df_record_count + extra_rows) / (EXCEL_ROW_LIMIT - 2)) or 1
+    else:
+        num_partitions = math.ceil(df_record_count / EXCEL_ROW_LIMIT) or 1
     df.repartition(num_partitions).write.options(
         # NOTE: this is a suggestion, to be used by Spark if partitions yield multiple files
         maxRecordsPerFile=EXCEL_ROW_LIMIT,

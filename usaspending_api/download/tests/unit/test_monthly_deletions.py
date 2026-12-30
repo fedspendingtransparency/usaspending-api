@@ -4,6 +4,7 @@ from usaspending_api.download.delta_downloads.helpers.enums import AwardCategory
 from usaspending_api.download.delta_downloads.helpers.monthly_deletions import (
     MonthlyDeletionRecords,
     append_deletions_to_file,
+    append_deletions_to_files,
     get_deletion_file_date,
     split_transaction_id,
 )
@@ -139,4 +140,52 @@ def test_append_deletions_to_file_without_deletions(tmp_path):
     file_path.write_text("a,b\n")
 
     assert append_deletions_to_file(pd.DataFrame(columns=["a", "b"]), file_path) == 0
+    assert file_path.read_text() == "a,b\n"
+
+
+def test_count_deletions_matches_get_deletions():
+    records = _deletion_records(
+        AwardCategory.ASSISTANCE,
+        {
+            "2020-01-10": ["0091_fain1_-none-_10.001_0", "0012_fain2_-none-_10.002_0"],
+            "2020-01-12": ["0091_fain1_-none-_10.001_0"],
+        },
+    )
+    columns = ["correction_delete_ind", "awarding_sub_agency_code", "award_id_fain"]
+
+    assert records.count_deletions(AwardCategory.ASSISTANCE, "097") == 1
+    assert records.count_deletions(AwardCategory.ASSISTANCE, "all") == 2
+    assert records.count_deletions(AwardCategory.ASSISTANCE, "097") == len(
+        records.get_deletions(AwardCategory.ASSISTANCE, "097", columns).index
+    )
+
+
+def test_count_deletions_no_records():
+    assert MonthlyDeletionRecords("2020-01-01").count_deletions(AwardCategory.CONTRACT, "all") == 0
+
+
+def test_append_deletions_to_files_splits_evenly(tmp_path):
+    file_paths = []
+    for number in range(3):
+        file_path = tmp_path / f"file_{number}.csv"
+        file_path.write_text("a,b\n")
+        file_paths.append(file_path)
+    deletions = pd.DataFrame({"a": ["D"] * 7, "b": [str(number) for number in range(7)]})
+
+    appended = append_deletions_to_files(deletions, file_paths)
+
+    assert appended == 7
+    # 7 rows over 3 files: the first file gets the remainder
+    assert [len(path.read_text().splitlines()) - 1 for path in file_paths] == [3, 2, 2]
+    # Every deletion is written exactly once and in order
+    all_values = [line.split(",")[1] for path in file_paths for line in path.read_text().splitlines()[1:]]
+    assert all_values == [str(number) for number in range(7)]
+
+
+def test_append_deletions_to_files_without_deletions_or_files(tmp_path):
+    file_path = tmp_path / "file.csv"
+    file_path.write_text("a,b\n")
+
+    assert append_deletions_to_files(pd.DataFrame(columns=["a", "b"]), [file_path]) == 0
+    assert append_deletions_to_files(pd.DataFrame({"a": ["D"], "b": ["1"]}), []) == 0
     assert file_path.read_text() == "a,b\n"

@@ -160,7 +160,13 @@ class SparkToCSVStrategy(AbstractToCSVStrategy):
         spark: SparkSession | None = None,
         skip_s3_delete: bool = False,
         skip_zip_file: bool = False,
+        extra_rows: int = 0,
     ) -> CSVDownloadMetadata:
+        """
+        Same arguments as the abstract method with the addition of:
+            extra_rows: The number of rows that will be appended to the generated files by the caller; used to leave
+                room for those rows when deciding how many files the data is split into
+        """
         # Some strategies do not require spark we do not want to force all containers where
         #   other strategies run to have pyspark installed when the strategy doesn't require it.
         from usaspending_api.common.etl.spark import write_csv_file
@@ -203,6 +209,7 @@ class SparkToCSVStrategy(AbstractToCSVStrategy):
                 parts_dir=s3_destination_path,
                 logger=self._logger,
                 delimiter=delimiter,
+                extra_rows=extra_rows,
             )
             column_count = len(df.columns)
             self._logger.info("Concatenating partitioned output files ...")

@@ -154,19 +154,14 @@ class MonthlyDeletionRecords:
             .rename(columns=mapping["column_headers"])
         )
 
-    def get_deletions(self, category: AwardCategory, agency_code: str, ordered_columns: list[str]) -> pd.DataFrame:
+    def _deduplicate(self, category: AwardCategory, agency_code: str) -> tuple[pd.DataFrame, int]:
         """
-        Returns the de-duplicated deletion records for the agency (or "all") with the columns in the order they
-        appear in the download file.
+        Returns the de-duplicated deletion records for the agency (or "all") and the number of duplicates removed.
+        Only the identifying columns (and the date of the deletion file) are included so that this is inexpensive.
         """
         mapping = DELETION_MAPPINGS[category]
         header_columns = list(mapping["column_headers"].values())
-        ordered_columns = list(ordered_columns)
-        if "correction_delete_ind" not in ordered_columns:
-            ordered_columns = ["correction_delete_ind"] + ordered_columns
 
-        # Only the identifying columns are needed to find the records to keep, so the (very wide) download columns
-        # are not created until after the records have been de-duplicated
         frames = []
         for match_date, df in self._deletions.get(category, []):
             if agency_code != "all":
@@ -176,15 +171,32 @@ class MonthlyDeletionRecords:
             frames.append(df[header_columns].assign(last_modified_date=match_date))
 
         if not frames:
-            return pd.DataFrame(columns=ordered_columns)
+            return pd.DataFrame(columns=[*header_columns, "last_modified_date"]), 0
 
         all_deletions = pd.concat(frames, ignore_index=True)
         all_deletions = all_deletions.sort_values(["last_modified_date"] + header_columns)
         deduped = all_deletions.drop_duplicates(subset=header_columns, keep="last")
-        logger.info(
-            f"Removed {len(all_deletions.index) - len(deduped.index)} duplicated deletion records "
-            f"for {category.title} agency '{agency_code}'"
-        )
+        return deduped, len(all_deletions.index) - len(deduped.index)
+
+    def count_deletions(self, category: AwardCategory, agency_code: str) -> int:
+        """Returns the number of de-duplicated deletion records that will be added for the agency (or "all")"""
+        deduped, _ = self._deduplicate(category, agency_code)
+        return len(deduped.index)
+
+    def get_deletions(self, category: AwardCategory, agency_code: str, ordered_columns: list[str]) -> pd.DataFrame:
+        """
+        Returns the de-duplicated deletion records for the agency (or "all") with the columns in the order they
+        appear in the download file.
+        """
+        header_columns = list(DELETION_MAPPINGS[category]["column_headers"].values())
+        ordered_columns = list(ordered_columns)
+        if "correction_delete_ind" not in ordered_columns:
+            ordered_columns = ["correction_delete_ind"] + ordered_columns
+
+        deduped, removed = self._deduplicate(category, agency_code)
+        logger.info(f"Removed {removed} duplicated deletion records for {category.title} agency '{agency_code}'")
+
+        # The (very wide) download columns are not created until after the records have been de-duplicated
         return self._build_download_columns(deduped, header_columns, ordered_columns)
 
     @staticmethod
@@ -217,4 +229,21 @@ def append_deletions_to_file(deletions: pd.DataFrame, file_path: str | Path) -> 
                 file.write(b"\n")
 
     deletions.to_csv(file_path, mode="a", header=False, index=False)
+    return len(deletions.index)
+
+
+def append_deletions_to_files(deletions: pd.DataFrame, file_paths: list[str | Path]) -> int:
+    """
+    Append the deletion records to the end of the local CSV files, split as evenly as possible between them so that
+    no single file grows much beyond the others. Returns the number of rows appended.
+    """
+    if len(deletions.index) == 0 or not file_paths:
+        return 0
+
+    base_size, remainder = divmod(len(deletions.index), len(file_paths))
+    start = 0
+    for index, file_path in enumerate(file_paths):
+        size = base_size + (1 if index < remainder else 0)
+        append_deletions_to_file(deletions.iloc[start : start + size], file_path)
+        start += size
     return len(deletions.index)

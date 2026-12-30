@@ -23,6 +23,7 @@ class ContractMixin:
     dynamic_filters: Column | DuckDBSparkColumn
     filters: MonthlyDownloadFilters
 
+    defc_for_overall_award_col: Column | DuckDBSparkColumn
     select_cols: list[Column | DuckDBSparkColumn]
 
     def __init__(self, *args, **kwargs):
@@ -58,7 +59,7 @@ class ContractMixin:
             self.sf.col("current_total_value_award").alias("current_total_value_of_award"),
             self.sf.col("base_and_all_options_value"),
             self.sf.col("potential_total_value_awar").alias("potential_total_value_of_award"),
-            self.sf.col("defc_for_overall_award").alias("disaster_emergency_fund_codes_for_overall_award"),
+            self.defc_for_overall_award_col,
             self.sf.col("covid_19_outlayed_amount").alias(
                 "outlayed_amount_from_COVID-19_supplementals_for_overall_award"
             ),

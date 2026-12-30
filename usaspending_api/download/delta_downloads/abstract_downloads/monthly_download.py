@@ -1,14 +1,16 @@
 from abc import abstractmethod
 
 from duckdb.experimental.spark.sql import SparkSession as DuckDBSparkSession
+from duckdb.experimental.spark.sql.column import Column as DuckDBSparkColumn
 from duckdb.experimental.spark.sql.dataframe import DataFrame as DuckDBSparkDataFrame
-from pyspark.sql import DataFrame
+from pyspark.sql import Column, DataFrame
 
 from usaspending_api.download.delta_downloads.abstract_downloads.base_download import (
     AbstractDownload,
 )
 from usaspending_api.download.delta_downloads.filters.monthly_download_filters import MonthlyDownloadFilters
 from usaspending_api.download.delta_downloads.helpers.enums import AwardCategory, MonthlyType
+from usaspending_api.download.helpers.download_annotation_functions import COVID_19_PERIOD_START
 
 
 class AbstractMonthlyDownload(AbstractDownload):
@@ -41,6 +43,17 @@ class AbstractMonthlyDownload(AbstractDownload):
     @property
     def download_table(self) -> DataFrame | DuckDBSparkDataFrame:
         return self.spark.table("rpt.transaction_download")
+
+    @property
+    def defc_for_overall_award_col(self) -> Column | DuckDBSparkColumn:
+        """
+        The DEFC column is only populated for transactions on or after the start of the COVID-19 period, which is the
+        same logic as the Postgres monthly downloads.
+        """
+        covid_19_start = self.sf.to_date(self.sf.lit(COVID_19_PERIOD_START.isoformat()), "yyyy-MM-dd")
+        return self.sf.when(self.sf.col("action_date") >= covid_19_start, self.sf.col("defc_for_overall_award")).alias(
+            "disaster_emergency_fund_codes_for_overall_award"
+        )
 
     @property
     def file_name_prefix(self) -> str:

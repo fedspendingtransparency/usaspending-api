@@ -31,7 +31,7 @@ from usaspending_api.download.delta_downloads.filters.monthly_download_filters i
 from usaspending_api.download.delta_downloads.helpers.enums import AwardCategory, MonthlyType
 from usaspending_api.download.delta_downloads.helpers.monthly_deletions import (
     MonthlyDeletionRecords,
-    append_deletions_to_file,
+    append_deletions_to_files,
 )
 from usaspending_api.download.delta_downloads.transaction_assistance_monthly import (
     TransactionAssistanceMonthlyDownloadFactory,
@@ -39,8 +39,9 @@ from usaspending_api.download.delta_downloads.transaction_assistance_monthly imp
 from usaspending_api.download.delta_downloads.transaction_contract_monthly import (
     TransactionContractMonthlyDownloadFactory,
 )
+from usaspending_api.download.filestreaming.download_generation import EXCEL_ROW_LIMIT
 from usaspending_api.download.filestreaming.zip_file import append_files_to_zip_file
-from usaspending_api.download.v2.download_list_agencies import DownloadListAgenciesViewSet
+from usaspending_api.references.models import ToptierAgency
 
 logger = logging.getLogger(__name__)
 
@@ -69,17 +70,17 @@ class Command(BaseCommand):
 
         self.abbreviation_to_toptier_lookup = {}
         self.toptier_to_abbreviation_lookup = {}
-        all_toptier_agencies = DownloadListAgenciesViewSet.get_award_agencies_queryset().values(
-            "abbreviation", "toptier_code"
-        )
-        for toptier_agency in all_toptier_agencies:
-            abbreviation, toptier_code = toptier_agency.values()
-            self.abbreviation_to_toptier_lookup[abbreviation] = toptier_code
+        # All toptier agencies are used (a superset of the user selectable agencies) so that a file is available for
+        # every agency that could be requested; the agencies without any data still don't produce a delta file
+        for toptier_agency in ToptierAgency.objects.values("abbreviation", "toptier_code"):
+            abbreviation, toptier_code = toptier_agency["abbreviation"], toptier_agency["toptier_code"]
+            if abbreviation:
+                self.abbreviation_to_toptier_lookup[abbreviation] = toptier_code
             self.toptier_to_abbreviation_lookup[toptier_code] = abbreviation
 
-        self.fiscal_year_choices = create_fiscal_year_list(
-            start_year=generate_fiscal_year(datetime.strptime(settings.API_SEARCH_MIN_DATE, "%Y-%m-%d").date()),
-        )
+        # TODO: This could probably be updated to start at 2008 (similar to the settings.API_SEARCH_MIN_DATE),
+        #       however, it is left at 2007 to match current usage of the Postgres command.
+        self.fiscal_year_choices = create_fiscal_year_list(start_year=2007)
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument(
@@ -227,7 +228,7 @@ class Command(BaseCommand):
             ),
         )
         delta_group.add_argument(
-            "-ded--debugging-end-date",
+            "--debugging-end-date",
             dest="debugging_end_date",
             default=None,
             type=str,
@@ -502,6 +503,7 @@ class Command(BaseCommand):
                 spark=self.spark,
                 skip_s3_delete=True,
                 skip_zip_file=True,
+                extra_rows=self.get_deletion_count(monthly_download),
             )
             logger.info(self.thread_log_message(index, f"Download contains {download_metadata.number_of_rows} rows"))
         return download_metadata
@@ -524,18 +526,23 @@ class Command(BaseCommand):
             zip_file_path = self.working_dir_path / f"{file_name}.zip"
             row_count = download_metadata.number_of_rows
 
-            # Append the deleted transactions to the end of the last file; this isn't done for the files that are
-            # explicitly requested to be empty
+            # Append the deleted transactions to the end of the files, split evenly between them; this isn't done for
+            # the files that are explicitly requested to be empty. The number of files was chosen to leave room for
+            # these records (see "get_deletion_count" which is used when generating the files).
             if self.deletion_records is not None and monthly_download.category not in self.empty_file_dfs:
                 deletions = self.deletion_records.get_deletions(
                     monthly_download.category,
                     monthly_download.filters.awarding_toptier_agency_code or "all",
                     list(monthly_download.dataframes[0].columns),
                 )
-                if file_paths:
-                    deletion_count = append_deletions_to_file(deletions, file_paths[-1])
-                    row_count += deletion_count
-                    logger.info(self.thread_log_message(index, f"Appended {deletion_count:,} deletion records"))
+                if row_count + len(deletions.index) > len(file_paths) * EXCEL_ROW_LIMIT:
+                    raise RuntimeError(
+                        f"Unable to add {len(deletions.index):,} deletion records to {file_name} without exceeding "
+                        f"the limit of {EXCEL_ROW_LIMIT:,} rows per file"
+                    )
+                deletion_count = append_deletions_to_files(deletions, file_paths)
+                row_count += deletion_count
+                logger.info(self.thread_log_message(index, f"Appended {deletion_count:,} deletion records"))
 
             # Like the Postgres monthly delta files, don't keep a delta download without any rows unless an empty file
             # was explicitly requested for the award category
@@ -567,6 +574,14 @@ class Command(BaseCommand):
 
             self.cleanup(file_paths)
             return download_metadata
+
+    def get_deletion_count(self, monthly_download: MonthlyDownload) -> int:
+        """The number of deletion records that will be added to the download (0 if none are used for the download)"""
+        if self.deletion_records is None or monthly_download.category in self.empty_file_dfs:
+            return 0
+        return self.deletion_records.count_deletions(
+            monthly_download.category, monthly_download.filters.awarding_toptier_agency_code or "all"
+        )
 
     @staticmethod
     def thread_log_message(index: int, message: str) -> str:

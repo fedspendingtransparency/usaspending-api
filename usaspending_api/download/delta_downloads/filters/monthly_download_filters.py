@@ -63,6 +63,6 @@ class MonthlyDownloadFilters(BaseModel):
     @field_validator("fiscal_year")
     @classmethod
     def check_valid_fiscal_year(cls, fiscal_year: int) -> int:
-        if fiscal_year < 2008:
-            raise ValueError(f"Fiscal year of '{fiscal_year}' is below the minimum of 2008")
+        if fiscal_year < 2007:
+            raise ValueError(f"Fiscal year of '{fiscal_year}' is below the minimum of 2007")
         return fiscal_year

@@ -18,7 +18,7 @@ def test_valid_fiscal_year(mock_toptier_agency):
         )
     except ValidationError as err:
         assert len(err.errors()) == 1
-        assert "Fiscal year of '2000' is below the minimum of 2008" in str(err.errors()[0])
+        assert "Fiscal year of '2000' is below the minimum of 2007" in str(err.errors()[0])
     else:
         raise AssertionError("No exception was raised")
 

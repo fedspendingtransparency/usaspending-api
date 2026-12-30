@@ -7,6 +7,7 @@ from pyspark.sql import DataFrame, SparkSession, column
 from pyspark.sql import functions as sf
 from pyspark.sql.types import DecimalType
 
+from usaspending_api.disaster.v2.views.disaster_base import final_submissions_for_all_fy
 from usaspending_api.download.helpers.download_annotation_functions import AWARD_URL
 from usaspending_api.references.models import DisasterEmergencyFundCode
 
@@ -47,27 +48,57 @@ class TransactionDownload:
     def covid_defc(self) -> list[str]:
         return self.defc_by_group["covid_19"]
 
+    @cached_property
+    def closed_periods(self) -> column.Column:
+        """
+        Condition for the submissions of all closed periods, which includes every submission up to the latest closed
+        period of each fiscal year (for both quarterly and monthly submissions). This matches the Postgres download
+        logic of "filter_limit_to_closed_periods".
+        """
+        condition = sf.lit(False)
+        for final_submission in final_submissions_for_all_fy():
+            condition |= (
+                (self.submission_attributes.reporting_fiscal_year == final_submission.fiscal_year)
+                & (self.submission_attributes.quarter_format_flag == final_submission.is_quarter)
+                & (self.submission_attributes.reporting_fiscal_period <= final_submission.fiscal_period)
+            )
+        return condition
+
+    def outlay_amount(self, condition: column.Column, require_any_component: bool = False) -> column.Column:
+        """
+        Sum of the outlay components for the rows matching the condition. Like the Postgres download logic, each
+        component is summed separately and a missing (NULL) component is treated as 0. If no rows match then the
+        result is NULL; if "require_any_component" is True then the result is also NULL when every component is NULL.
+        """
+        component_sums = [
+            sf.sum(sf.when(condition, component))
+            for component in (
+                self.faba.gross_outlay_amount_by_award_cpe,
+                self.faba.ussgl487200_down_adj_pri_ppaid_undel_orders_oblig_refund_cpe,
+                self.faba.ussgl497200_down_adj_pri_paid_deliv_orders_oblig_refund_cpe,
+            )
+        ]
+        total = sum((sf.coalesce(component_sum, sf.lit(0)) for component_sum in component_sums), sf.lit(0))
+        if require_any_component:
+            has_value = component_sums[0].isNotNull() | component_sums[1].isNotNull() | component_sums[2].isNotNull()
+        else:
+            has_value = sf.count(sf.when(condition, sf.lit(1))) > 0
+        return sf.when(has_value, total).cast(DecimalType(23, 2))
+
     @property
     def faba_aggs_df(self) -> DataFrame:
         faba_aggs = {
             "covid_19_obligated_amount": (
                 sf.sum(
                     sf.when(
-                        self.faba.disaster_emergency_fund_code.isin(self.covid_defc),
+                        self.faba.disaster_emergency_fund_code.isin(self.covid_defc) & self.closed_periods,
                         self.faba.transaction_obligated_amount,
                     )
                 ).cast(DecimalType(23, 2))
             ),
-            "covid_19_outlayed_amount": (
-                sf.sum(
-                    sf.when(
-                        self.faba.disaster_emergency_fund_code.isin(self.covid_defc)
-                        & self.submission_attributes.is_final_balances_for_fy,
-                        self.faba.gross_outlay_amount_by_award_cpe
-                        + self.faba.ussgl487200_down_adj_pri_ppaid_undel_orders_oblig_refund_cpe
-                        + self.faba.ussgl497200_down_adj_pri_paid_deliv_orders_oblig_refund_cpe,
-                    )
-                ).cast(DecimalType(23, 2))
+            "covid_19_outlayed_amount": self.outlay_amount(
+                self.faba.disaster_emergency_fund_code.isin(self.covid_defc)
+                & self.submission_attributes.is_final_balances_for_fy
             ),
             "defc_for_overall_award": (
                 sf.concat_ws(
@@ -75,7 +106,7 @@ class TransactionDownload:
                     sf.sort_array(
                         sf.collect_set(
                             sf.when(
-                                self.faba.disaster_emergency_fund_code.isNotNull(),
+                                self.faba.disaster_emergency_fund_code.isNotNull() & self.closed_periods,
                                 sf.concat(
                                     self.faba.disaster_emergency_fund_code,
                                     sf.lit(": "),
@@ -92,21 +123,14 @@ class TransactionDownload:
             "iija_obligated_amount": (
                 sf.sum(
                     sf.when(
-                        self.faba.disaster_emergency_fund_code.isin(self.iija_defc),
+                        self.faba.disaster_emergency_fund_code.isin(self.iija_defc) & self.closed_periods,
                         self.faba.transaction_obligated_amount,
                     )
                 ).cast(DecimalType(23, 2))
             ),
-            "iija_outlayed_amount": (
-                sf.sum(
-                    sf.when(
-                        self.faba.disaster_emergency_fund_code.isin(self.iija_defc)
-                        & self.submission_attributes.is_final_balances_for_fy,
-                        self.faba.gross_outlay_amount_by_award_cpe
-                        + self.faba.ussgl487200_down_adj_pri_ppaid_undel_orders_oblig_refund_cpe
-                        + self.faba.ussgl497200_down_adj_pri_paid_deliv_orders_oblig_refund_cpe,
-                    )
-                ).cast(DecimalType(23, 2))
+            "iija_outlayed_amount": self.outlay_amount(
+                self.faba.disaster_emergency_fund_code.isin(self.iija_defc)
+                & self.submission_attributes.is_final_balances_for_fy
             ),
             "object_classes_funding_this_award": (
                 sf.concat_ws(
@@ -114,8 +138,7 @@ class TransactionDownload:
                     sf.sort_array(
                         sf.collect_set(
                             sf.when(
-                                self.submission_attributes.is_final_balances_for_fy
-                                & self.faba.object_class_id.isNotNull(),
+                                self.closed_periods & self.faba.object_class_id.isNotNull(),
                                 sf.concat(
                                     self.object_class.object_class, sf.lit(": "), self.object_class.object_class_name
                                 ),
@@ -130,8 +153,7 @@ class TransactionDownload:
                     sf.sort_array(
                         sf.collect_set(
                             sf.when(
-                                self.submission_attributes.is_final_balances_for_fy
-                                & self.faba.program_activity_id.isNotNull(),
+                                self.closed_periods & self.faba.program_activity_id.isNotNull(),
                                 sf.concat(
                                     self.ref_program_activity.program_activity_code,
                                     sf.lit(": "),
@@ -142,18 +164,8 @@ class TransactionDownload:
                     ),
                 )
             ),
-            "total_outlayed_amount_for_overall_award": (
-                sf.sum(
-                    sf.when(
-                        self.submission_attributes.is_final_balances_for_fy
-                        & self.faba.gross_outlay_amount_by_award_cpe.isNotNull()
-                        & self.faba.ussgl487200_down_adj_pri_ppaid_undel_orders_oblig_refund_cpe.isNotNull()
-                        & self.faba.ussgl497200_down_adj_pri_paid_deliv_orders_oblig_refund_cpe.isNotNull(),
-                        self.faba.gross_outlay_amount_by_award_cpe
-                        + self.faba.ussgl487200_down_adj_pri_ppaid_undel_orders_oblig_refund_cpe
-                        + self.faba.ussgl497200_down_adj_pri_paid_deliv_orders_oblig_refund_cpe,
-                    )
-                ).cast(DecimalType(23, 2))
+            "total_outlayed_amount_for_overall_award": self.outlay_amount(
+                self.submission_attributes.is_final_balances_for_fy, require_any_component=True
             ),
             "treasury_accounts_funding_this_award": (
                 sf.concat_ws(

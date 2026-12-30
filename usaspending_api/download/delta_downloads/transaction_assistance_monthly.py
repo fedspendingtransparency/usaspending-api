@@ -23,6 +23,7 @@ class AssistanceMixin:
     dynamic_filters: Column | DuckDBSparkColumn
     filters: MonthlyDownloadFilters
 
+    defc_for_overall_award_col: Column | DuckDBSparkColumn
     select_cols: list[Column | DuckDBSparkColumn]
 
     def __init__(self, *args, **kwargs):
@@ -59,7 +60,7 @@ class AssistanceMixin:
             self.sf.col("total_loan_value").alias("total_face_value_of_loan"),
             self.sf.col("total_subsidy_cost").alias("total_loan_subsidy_cost"),
             self.sf.col("generated_pragmatic_obligation").alias("generated_pragmatic_obligations"),
-            self.sf.col("defc_for_overall_award").alias("disaster_emergency_fund_codes_for_overall_award"),
+            self.defc_for_overall_award_col,
             self.sf.col("covid_19_outlayed_amount").alias(
                 "outlayed_amount_from_COVID-19_supplementals_for_overall_award"
             ),
