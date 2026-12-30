@@ -400,7 +400,9 @@ def boeing_recipients_index(monkeypatch, elasticsearch_recipient_index):
         {"recipient_name": "BOEING LEGACY", "recipient_hash": "h4", "recipient_level": "C"},  # no award_count
     ]
     for doc in docs:
-        elasticsearch_recipient_index.client.index(index=elasticsearch_recipient_index.index_name, body=doc)
+        elasticsearch_recipient_index.client.index(
+            index=elasticsearch_recipient_index.index_name, body=doc, routing="boeing"
+        )
     elasticsearch_recipient_index.client.indices.refresh(index=elasticsearch_recipient_index.index_name)
     return elasticsearch_recipient_index
 
