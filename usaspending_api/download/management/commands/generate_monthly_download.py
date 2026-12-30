@@ -261,15 +261,7 @@ class Command(BaseCommand):
             [] if validated_options["overwrite"] else self.get_existing_download_file_prefixes(current_date)
         )
 
-        downloads_to_process = self.get_downloads_to_process(
-            current_date,
-            download_prefixes_to_skip,
-            validated_options["agencies"],
-            validated_options["fiscal_years"],
-            validated_options["award_categories"],
-            validated_options["delta_start_date"],
-            validated_options["debugging_end_date"],
-        )
+        downloads_to_process = self.get_downloads_to_process(current_date, download_prefixes_to_skip, validated_options)
 
         # Deleted transactions are only part of delta downloads; they are loaded once and then added to each download
         # while finalizing it.
@@ -390,66 +382,85 @@ class Command(BaseCommand):
                     )
         return result
 
-    def get_downloads_to_process(  # noqa: PLR0913
+    def get_downloads_to_process(
+        self, as_of_date: str, downloads_prefixes_to_skip: list[str], options: dict[str, Any]
+    ) -> list[MonthlyDownload]:
+        """Build the downloads for the validated options of the monthly type, excluding any that should be skipped"""
+        award_categories = set(options["award_categories"]) | set(self.empty_file_dfs)
+
+        if self.monthly_type == MonthlyType.DELTA:
+            return self._get_delta_downloads(
+                as_of_date,
+                downloads_prefixes_to_skip,
+                options["agencies"],
+                award_categories,
+                options["delta_start_date"],
+                options["debugging_end_date"],
+            )
+        return self._get_full_downloads(
+            as_of_date, downloads_prefixes_to_skip, options["agencies"], options["fiscal_years"], award_categories
+        )
+
+    def _get_delta_downloads(
+        self,
+        as_of_date: str,
+        downloads_prefixes_to_skip: list[str],
+        agencies: list[str],
+        award_categories: set[AwardCategory],
+        delta_start_date: str,
+        debugging_end_date: str | None,
+    ) -> list[MonthlyDownload]:
+        # For DELTA downloads, we don't iterate over fiscal years
+        result = []
+        for agency_code, award_category in itertools.product(agencies, award_categories):
+            filter_kwargs = {
+                "as_of_date": as_of_date,
+                "delta_start_date": delta_start_date,
+                "debugging_end_date": debugging_end_date,
+            }
+            download = self._build_download(agency_code, award_category, filter_kwargs, downloads_prefixes_to_skip)
+            if download is not None:
+                result.append(download)
+        return result
+
+    def _get_full_downloads(
         self,
         as_of_date: str,
         downloads_prefixes_to_skip: list[str],
         agencies: list[str],
         fiscal_years: list[int],
-        award_categories: list[AwardCategory],
-        delta_start_date: str | None = None,
-        debugging_end_date: str | None = None,
+        award_categories: set[AwardCategory],
     ) -> list[MonthlyDownload]:
         result = []
-
-        award_categories = set(award_categories) | set(self.empty_file_dfs)
-
-        # For DELTA downloads, we don't iterate over fiscal years
-        if self.monthly_type == MonthlyType.DELTA:
-            download_combinations = itertools.product(agencies, award_categories)
-            for agency_code, award_category in download_combinations:
-                filter_kwargs = {
-                    "as_of_date": as_of_date,
-                    "delta_start_date": delta_start_date,
-                    "debugging_end_date": debugging_end_date,
-                }
-                if agency_code != "all":
-                    filter_kwargs["awarding_toptier_agency_code"] = agency_code
-                download_filters = MonthlyDownloadFilters(**filter_kwargs)
-                factory_class = (
-                    TransactionAssistanceMonthlyDownloadFactory
-                    if award_category == AwardCategory.ASSISTANCE
-                    else TransactionContractMonthlyDownloadFactory
-                )
-                download_factory = factory_class(self.spark, download_filters)
-                download = download_factory.get_download(self.monthly_type)
-
-                if download.file_name_prefix in downloads_prefixes_to_skip:
-                    logger.info(f"Skipping {download.file_names[0]}")
-                else:
-                    result.append(download)
-        else:
-            # FULL downloads
-            download_combinations = itertools.product(agencies, fiscal_years, award_categories)
-            for agency_code, fiscal_year, award_category in download_combinations:
-                filter_kwargs = {"as_of_date": as_of_date, "fiscal_year": fiscal_year}
-                if agency_code != "all":
-                    filter_kwargs["awarding_toptier_agency_code"] = agency_code
-                download_filters = MonthlyDownloadFilters(**filter_kwargs)
-                factory_class = (
-                    TransactionAssistanceMonthlyDownloadFactory
-                    if award_category == AwardCategory.ASSISTANCE
-                    else TransactionContractMonthlyDownloadFactory
-                )
-                download_factory = factory_class(self.spark, download_filters)
-                download = download_factory.get_download(self.monthly_type)
-
-                if download.file_name_prefix in downloads_prefixes_to_skip:
-                    logger.info(f"Skipping {download.file_names[0]}")
-                else:
-                    result.append(download)
-
+        for agency_code, fiscal_year, award_category in itertools.product(agencies, fiscal_years, award_categories):
+            filter_kwargs = {"as_of_date": as_of_date, "fiscal_year": fiscal_year}
+            download = self._build_download(agency_code, award_category, filter_kwargs, downloads_prefixes_to_skip)
+            if download is not None:
+                result.append(download)
         return result
+
+    def _build_download(
+        self,
+        agency_code: str,
+        award_category: AwardCategory,
+        filter_kwargs: dict[str, Any],
+        downloads_prefixes_to_skip: list[str],
+    ) -> MonthlyDownload | None:
+        """Returns the download for the agency and award category, or None if it should be skipped"""
+        if agency_code != "all":
+            filter_kwargs = {**filter_kwargs, "awarding_toptier_agency_code": agency_code}
+        download_filters = MonthlyDownloadFilters(**filter_kwargs)
+        factory_class = (
+            TransactionAssistanceMonthlyDownloadFactory
+            if award_category == AwardCategory.ASSISTANCE
+            else TransactionContractMonthlyDownloadFactory
+        )
+        download = factory_class(self.spark, download_filters).get_download(self.monthly_type)
+
+        if download.file_name_prefix in downloads_prefixes_to_skip:
+            logger.info(f"Skipping {download.file_names[0]}")
+            return None
+        return download
 
     def get_existing_download_file_prefixes(self, as_of_date: str) -> list[str]:
         result = []
