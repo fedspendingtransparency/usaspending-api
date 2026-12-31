@@ -81,6 +81,7 @@ FILTER_DESTINATIONS = {
 # all of its children, as they are the only way to choose its programs.
 MAX_CHILDREN_SHOWN = {"naics": 10, "psc": 10}
 DEFAULT_MAX_CHILDREN_SHOWN = 5
+MAX_OBJECTIVES_LENGTH = 500
 SELECTION_INSTRUCTIONS = (
     "Choose the code or codes in the tree that best represent what the user asked for. Judge each candidate by its "
     "description, its place in the tree, and its score together. A score is search similarity, not correctness, so a "
@@ -229,6 +230,7 @@ class CodeResult:
     score: float = 0.0
     matched_query: str | None = None
     popular_name: str | None = None  # only used for cfda results
+    objectives: str | None = None  # only used for cfda results
     # Only used for tas results, whose parents come from the database instead of the code. A parent of "" is none.
     parent_code: str | None = None
     ancestors: list["CodeResult"] = field(default_factory=list)  # the agency and federal account above a tas
@@ -255,11 +257,13 @@ class SearchResultNode:
         all_results: dict[str, CodeResult],
         config: CodeTypeConfig,
         popular_name: str | None = None,
+        objectives: str | None = None,
     ):
         self.code = code
         self.description = description
         self.score = score
         self.popular_name = popular_name
+        self.objectives = objectives
         self.children: list[SearchResultNode] = []
         self.config = config
 
@@ -278,6 +282,7 @@ class SearchResultNode:
                     all_results=all_results,
                     config=self.config,
                     popular_name=child_data.popular_name,
+                    objectives=child_data.objectives,
                 )
                 self.children.append(child_node)
 
@@ -298,6 +303,8 @@ class SearchResultNode:
         }
         if self.popular_name is not None:
             node["popular_name"] = self.popular_name
+        if self.objectives:
+            node["objectives"] = self.objectives
         return node
 
 
@@ -431,6 +438,17 @@ class CodeLookupTool:
                 ranked.append((self._get_best_score_in_tree(node), output))
         return ranked
 
+    @staticmethod
+    def _describe(description: str | None, objectives: str | None) -> str | None:
+        """What the llm reads as the description of a code. An assistance listing's objectives follow its title, cut to
+        MAX_OBJECTIVES_LENGTH at a word, so the llm can tell what a program does when only the objectives matched."""
+        if not objectives:
+            return description
+        objectives = " ".join(objectives.split())
+        if len(objectives) > MAX_OBJECTIVES_LENGTH:
+            objectives = objectives[:MAX_OBJECTIVES_LENGTH].rsplit(" ", 1)[0] + "..."
+        return f"{description}. Objectives: {objectives}"
+
     def _build_output_node(
         self, code: str, node: dict, code_type: str, covered_counts: dict[str, int], path: list[str] | None = None
     ) -> dict:
@@ -439,7 +457,7 @@ class CodeLookupTool:
         covered when the node is chosen."""
         output = {
             "code": code,
-            "description": node["description"],
+            "description": self._describe(node["description"], node.get("objectives")),
             "score": round(node["score"], 2),
             "matched": node["score"] > 0,
         }
@@ -687,6 +705,7 @@ class CodeLookupTool:
                         score=result.hybrid_score,
                         matched_query=q,
                         popular_name=self._popular_name(code_type, result),
+                        objectives=self._objectives(code_type, result),
                     )
                     if code_type == "tas":
                         self._add_tas_lineage(entry, result)
@@ -750,6 +769,7 @@ class CodeLookupTool:
                 description=getattr(result, config.description_field, None),
                 score=score,
                 popular_name=CodeLookupTool._popular_name(code_type, result),
+                objectives=CodeLookupTool._objectives(code_type, result),
             )
             if code_type == "tas":
                 CodeLookupTool._add_tas_lineage(entry, result)
@@ -768,6 +788,11 @@ class CodeLookupTool:
         """The popular name of an assistance listing, which is an empty string when it has none, as the client sends
         it. Other code types have none."""
         return (getattr(result, "popular_name", None) or "") if code_type == "cfda" else None
+
+    @staticmethod
+    def _objectives(code_type: str, result: Model) -> str | None:
+        """The objectives of an assistance listing. Other code types have none."""
+        return getattr(result, "objectives", None) if code_type == "cfda" else None
 
     @staticmethod
     def _add_tas_lineage(entry: CodeResult, tas: TreasuryAppropriationAccount) -> None:
@@ -859,6 +884,7 @@ class CodeLookupTool:
                 all_results=subset_results,
                 config=config,
                 popular_name=root_data.popular_name,
+                objectives=root_data.objectives,
             )
             hierarchy[root_code] = root_node.to_dict()
         if code_type == "psc":

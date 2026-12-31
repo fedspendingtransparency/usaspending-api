@@ -17,7 +17,7 @@ from usaspending_api.llm.tools.exceptions import AssistanceListingNotRecognizedE
 from usaspending_api.llm.tools.helpers import text_similarity
 from usaspending_api.llm.tools.helpers.text_similarity import find_generic_words
 from usaspending_api.llm.tools.lookup_agency import AgencyLookupTool
-from usaspending_api.llm.tools.lookup_code import CODE_TYPE_CONFIGS, CodeLookupTool
+from usaspending_api.llm.tools.lookup_code import CODE_TYPE_CONFIGS, MAX_OBJECTIVES_LENGTH, CodeLookupTool
 from usaspending_api.references.models import ToptierAgency
 from usaspending_api.references.models.agency import Agency
 from usaspending_api.references.models.cfda import Cfda
@@ -245,6 +245,30 @@ class TestKeywordInAssistanceListingObjectives:
         assert _matched_codes(result) == {"14.267"}
         # A whole word match in the objectives is 0.8 of the text score, then 0.5 of that and the modest semantic part
         assert _tree_nodes(result)["14.267"]["score"] >= 0.6
+
+    async def test_objectives_follow_the_title_in_the_description_but_not_in_the_filter_value(self):
+        await _make_listings_with_objectives()
+
+        result = await CodeLookupTool().lookup_codes("homelessness", "cfda", query_fanout=None)
+
+        node = _tree_nodes(result)["14.267"]
+        assert node["description"] == f"Continuum of Care Program. Objectives: {CONTINUUM_OF_CARE_OBJECTIVES}"
+        assert node["filter_value"]["program_title"] == "Continuum of Care Program"
+
+    async def test_long_objectives_are_cut_at_a_word(self):
+        await _make_with_embedding(
+            Cfda,
+            program_number="14.267",
+            program_title="Continuum of Care Program",
+            popular_name=None,
+            objectives="homelessness " * 100,
+        )
+
+        result = await CodeLookupTool().lookup_codes("homelessness", "cfda", query_fanout=None)
+
+        description = _tree_nodes(result)["14.267"]["description"]
+        assert description.endswith("homelessness...")
+        assert len(description) <= len("Continuum of Care Program. Objectives: ") + MAX_OBJECTIVES_LENGTH + 3
 
     async def test_listing_is_not_found_by_its_objectives_without_the_word_only_field(self, monkeypatch):
         await _make_listings_with_objectives()
