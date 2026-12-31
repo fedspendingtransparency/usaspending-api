@@ -25,7 +25,7 @@ dependencies = [
     "asyncpg==0.29.*",
     "attrs==23.2.*",
     "boto3>=1.37",
-    "certifi==2024.7.4",
+    "certifi==2026.10.18",
     "daphne>=4.2.3",
     "databricks-sdk==0.44.1",
     "dataclasses-json==0.6.*",
@@ -133,7 +133,6 @@ server = [
     "supervisor==4.3.*",
     "uwsgi==2.0.*",
 ]
-ansible = ["ansible==14.4.*"]
 # awscli 1.x pins botocore exactly, so keep this in step with the boto3/botocore minor version.
 awscli = ["awscli>=1.42,<1.43"]
 
