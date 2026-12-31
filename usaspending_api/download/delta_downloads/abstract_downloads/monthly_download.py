@@ -1,4 +1,5 @@
 from abc import abstractmethod
+from functools import cached_property
 
 from duckdb.experimental.spark.sql import SparkSession as DuckDBSparkSession
 from duckdb.experimental.spark.sql.column import Column as DuckDBSparkColumn
@@ -39,6 +40,17 @@ class AbstractMonthlyDownload(AbstractDownload):
     @property
     @abstractmethod
     def monthly_type(self) -> MonthlyType: ...
+
+    @cached_property
+    def column_names(self) -> list[str]:
+        """The names of the columns in the download file, in order"""
+        return list(self.dataframes[0].columns)
+
+    def release_dataframes(self) -> None:
+        # The column names remain available after releasing the dataframes
+        if "dataframes" in self.__dict__:
+            _ = self.column_names
+        super().release_dataframes()
 
     @property
     def download_table(self) -> DataFrame | DuckDBSparkDataFrame:

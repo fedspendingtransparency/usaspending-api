@@ -48,6 +48,14 @@ class AbstractDownload(ABC):
     def dataframes(self) -> list[DataFrame | DuckDBSparkDataFrame]:
         return self._build_dataframes()
 
+    def release_dataframes(self) -> None:
+        """
+        Drop the cached dataframes (if they were built). Each dataframe holds on to its query plan in the memory of
+        the Spark driver for as long as the download is referenced; for a long-running process that generates many
+        downloads this should be called once a download no longer needs its dataframes.
+        """
+        self.__dict__.pop("dataframes", None)
+
     @abstractmethod
     def _build_file_names(self) -> list[str]: ...
 

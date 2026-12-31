@@ -29,7 +29,7 @@ def monthly_download():
     download.file_names = [FILE_NAME]
     download.category = AwardCategory.ASSISTANCE
     download.filters.awarding_toptier_agency_code = "097"
-    download.dataframes[0].columns = ["correction_delete_ind", "award_id_fain"]
+    download.column_names = ["correction_delete_ind", "award_id_fain"]
     return download
 
 

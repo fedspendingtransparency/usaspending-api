@@ -45,6 +45,16 @@ from usaspending_api.references.models import ToptierAgency
 
 logger = logging.getLogger(__name__)
 
+# This command runs thousands of Spark jobs in a single Spark session. The Spark driver keeps the history of recent
+# SQL executions, jobs and stages (including the description of each query plan, which for these downloads lists
+# hundreds of columns) in memory for the UI and history server. These are static settings, so they only take effect
+# when this command creates the Spark session; the defaults are 1000 for each of them.
+SPARK_HISTORY_CONF = {
+    "spark.sql.ui.retainedExecutions": "50",
+    "spark.ui.retainedJobs": "100",
+    "spark.ui.retainedStages": "100",
+}
+
 
 class DownloadFuture(NamedTuple):
     download: MonthlyDownload
@@ -477,7 +487,7 @@ class Command(BaseCommand):
         spark_created_by_command = False
         if not spark:
             spark_created_by_command = True
-            spark = configure_spark_session(**DEFAULT_EXTRA_CONF, spark_context=spark)
+            spark = configure_spark_session(**DEFAULT_EXTRA_CONF, **SPARK_HISTORY_CONF, spark_context=spark)
         return spark, spark_created_by_command
 
     def cleanup(self, path_list: list[Path | str]) -> None:
@@ -494,21 +504,30 @@ class Command(BaseCommand):
 
     def generate_download_files(self, index: int, monthly_download: MonthlyDownload) -> CSVDownloadMetadata:
         with Timer(self.thread_log_message(index, f"Generate download for {monthly_download.file_names[0]}")):
-            df = self.empty_file_dfs.get(monthly_download.category, monthly_download.dataframes[0])
-            download_file_name = monthly_download.file_names[0]
-            zip_file_path = self.working_dir_path / f"{download_file_name}.zip"
-            download_metadata = SparkToCSVStrategy(logger).download_to_csv(
-                source_sql=None,
-                destination_path=str(self.working_dir_path / download_file_name),
-                destination_file_name=download_file_name,
-                working_dir_path=str(self.working_dir_path),
-                download_zip_path=str(zip_file_path),
-                source_df=df,
-                spark=self.spark,
-                skip_s3_delete=True,
-                skip_zip_file=True,
-                extra_rows=self.get_deletion_count(monthly_download),
-            )
+            try:
+                df = self.empty_file_dfs.get(monthly_download.category, monthly_download.dataframes[0])
+                download_file_name = monthly_download.file_names[0]
+                zip_file_path = self.working_dir_path / f"{download_file_name}.zip"
+                download_metadata = SparkToCSVStrategy(logger).download_to_csv(
+                    source_sql=None,
+                    destination_path=str(self.working_dir_path / download_file_name),
+                    destination_file_name=download_file_name,
+                    working_dir_path=str(self.working_dir_path),
+                    download_zip_path=str(zip_file_path),
+                    source_df=df,
+                    spark=self.spark,
+                    skip_s3_delete=True,
+                    skip_zip_file=True,
+                    extra_rows=self.get_deletion_count(monthly_download),
+                )
+            finally:
+                # This only concerns in-memory Python objects in this process, not the generated files. The
+                # "MonthlyDownload" objects stay referenced until the command finishes (by the list of downloads, the
+                # futures, and the success / failed results reported at the end). Each object caches its Spark
+                # DataFrame, and a DataFrame keeps its wide query plan in the memory of the Spark driver for as long
+                # as it is referenced. Release it now that the data has been written so the driver's memory doesn't
+                # grow with every download that is generated.
+                monthly_download.release_dataframes()
             logger.info(self.thread_log_message(index, f"Download contains {download_metadata.number_of_rows} rows"))
         return download_metadata
 
@@ -538,7 +557,7 @@ class Command(BaseCommand):
                     deletions = self.deletion_records.get_deletions(
                         monthly_download.category,
                         monthly_download.filters.awarding_toptier_agency_code or "all",
-                        list(monthly_download.dataframes[0].columns),
+                        monthly_download.column_names,
                     )
                     if row_count + len(deletions.index) > len(file_paths) * EXCEL_ROW_LIMIT:
                         raise RuntimeError(
@@ -596,7 +615,7 @@ class Command(BaseCommand):
     @staticmethod
     def thread_log_message(index: int, message: str) -> str:
         """Convenience method to consistently format logs across threads"""
-        return f"Thread #{index:04d} -- {message}"
+        return f"Thread #{index:05d} -- {message}"
 
     def get_empty_dataframe(self, category: AwardCategory) -> DataFrame:
         """
