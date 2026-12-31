@@ -67,6 +67,23 @@ class AbstractMonthlyDownload(AbstractDownload):
             "disaster_emergency_fund_codes_for_overall_award"
         )
 
+    def _booleans_as_text(self, df: DataFrame | DuckDBSparkDataFrame) -> DataFrame | DuckDBSparkDataFrame:
+        """
+        Postgres writes booleans to the CSV as "t" and "f" but Spark writes "true" and "false". Convert the boolean
+        columns so the files match the Postgres monthly downloads; NULL values stay NULL.
+        """
+        boolean_columns = {name for name, data_type in df.dtypes if str(data_type).lower() == "boolean"}
+        if not boolean_columns:
+            return df
+
+        columns = []
+        for name in df.columns:
+            column = self.sf.col(name)
+            if name in boolean_columns:
+                column = self.sf.when(column, self.sf.lit("t")).when(~column, self.sf.lit("f")).alias(name)
+            columns.append(column)
+        return df.select(*columns)
+
     @property
     def file_name_prefix(self) -> str:
         agency = self.filters.awarding_toptier_agency_code or "All"

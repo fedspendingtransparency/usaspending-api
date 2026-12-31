@@ -25,13 +25,13 @@ _common_schema = StructType(
         StructField("transaction_unique_key", StringType(), False),
         # Agencies
         StructField("awarding_agency_code", StringType()),
-        StructField("awarding_toptier_agency_name_raw", StringType()),
+        StructField("awarding_toptier_agency_name", StringType()),
         StructField("awarding_sub_tier_agency_c", StringType()),
-        StructField("awarding_subtier_agency_name_raw", StringType()),
+        StructField("awarding_subtier_agency_name", StringType()),
         StructField("funding_agency_code", StringType()),
-        StructField("funding_toptier_agency_name_raw", StringType()),
+        StructField("funding_toptier_agency_name", StringType()),
         StructField("funding_sub_tier_agency_co", StringType()),
-        StructField("funding_subtier_agency_name_raw", StringType()),
+        StructField("funding_subtier_agency_name", StringType()),
         StructField("agency_id", StringType()),
         # Amounts
         StructField("federal_action_obligation", DecimalType(23, 2)),
@@ -190,6 +190,8 @@ _fpds_specific_schema = StructType(
         StructField("vendor_doing_as_business_n", StringType()),
         # Recipient Location
         StructField("legal_entity_zip4", StringType()),
+        # Amounts
+        StructField("total_obligated_amount", StringType()),
         # Additional FPDS Fields
         StructField("a_76_fair_act_action", StringType()),
         StructField("a_76_fair_act_action_desc", StringType()),

@@ -208,13 +208,18 @@ class TransactionDownload:
             self.award_search.generated_unique_award_id,
             self.award_search.description.alias("award_description"),
             self.award_search.total_obligation,
-            # TODO: Update to use url_encode Spark SQL function
+            # The Postgres "urlencode" function percent-encodes everything except A-Z, a-z, 0-9, "-", "_", ".", and "~".
+            # Java's URLEncoder (also used by the url_encode Spark SQL function) differs in that it encodes a space as
+            # "+", does not encode "*", and encodes "~"; the replacements below make the result match Postgres. A "+" in
+            # the original value is already encoded as "%2B" so only spaces are affected by the first replacement.
             sf.when(
                 self.award_search.generated_unique_award_id.isNotNull(),
                 sf.concat(
                     sf.lit(AWARD_URL),
                     sf.expr(
-                        "java_method('java.net.URLEncoder', 'encode', award_search.generated_unique_award_id, 'UTF-8')"
+                        "replace(replace(replace("
+                        "java_method('java.net.URLEncoder', 'encode', award_search.generated_unique_award_id, 'UTF-8'),"
+                        " '+', '%20'), '*', '%2A'), '%7E', '~')"
                     ),
                     sf.lit("/"),
                 ),
@@ -232,13 +237,13 @@ class TransactionDownload:
             ).alias("transaction_unique_key"),
             # Agencies
             self.transaction_search.awarding_agency_code,
-            self.transaction_search.awarding_toptier_agency_name_raw,
+            self.transaction_search.awarding_toptier_agency_name,
             self.transaction_search.awarding_sub_tier_agency_c,
-            self.transaction_search.awarding_subtier_agency_name_raw,
+            self.transaction_search.awarding_subtier_agency_name,
             self.transaction_search.funding_agency_code,
-            self.transaction_search.funding_toptier_agency_name_raw,
+            self.transaction_search.funding_toptier_agency_name,
             self.transaction_search.funding_sub_tier_agency_co,
-            self.transaction_search.funding_subtier_agency_name_raw,
+            self.transaction_search.funding_subtier_agency_name,
             self.transaction_search.agency_id,
             # Amounts
             self.transaction_search.federal_action_obligation,
@@ -267,7 +272,9 @@ class TransactionDownload:
                     sf.lit("-"),
                     self.transaction_search.pop_congressional_code_current,
                 ),
-            ).alias("pop_cd_current"),
+            )
+            .otherwise(self.transaction_search.pop_congressional_code_current)
+            .alias("pop_cd_current"),
             sf.when(
                 self.transaction_search.pop_state_code.isNotNull()
                 & self.transaction_search.pop_congressional_code.isNotNull()
@@ -277,7 +284,9 @@ class TransactionDownload:
                     sf.lit("-"),
                     self.transaction_search.pop_congressional_code,
                 ),
-            ).alias("pop_cd_original"),
+            )
+            .otherwise(self.transaction_search.pop_congressional_code)
+            .alias("pop_cd_original"),
             self.transaction_search.pop_city_name,
             self.transaction_search.pop_country_code,
             self.transaction_search.pop_country_name,
@@ -308,7 +317,9 @@ class TransactionDownload:
                     sf.lit("-"),
                     self.transaction_search.recipient_location_congressional_code_current,
                 ),
-            ).alias("recipient_location_cd_current"),
+            )
+            .otherwise(self.transaction_search.recipient_location_congressional_code_current)
+            .alias("recipient_location_cd_current"),
             sf.when(
                 self.transaction_search.recipient_location_state_code.isNotNull()
                 & self.transaction_search.recipient_location_congressional_code.isNotNull()
@@ -318,7 +329,9 @@ class TransactionDownload:
                     sf.lit("-"),
                     self.transaction_search.recipient_location_congressional_code,
                 ),
-            ).alias("recipient_location_cd_original"),
+            )
+            .otherwise(self.transaction_search.recipient_location_congressional_code)
+            .alias("recipient_location_cd_original"),
             self.transaction_search.recipient_location_city_name,
             self.transaction_search.recipient_location_country_code,
             self.transaction_search.recipient_location_country_name,
@@ -342,7 +355,7 @@ class TransactionDownload:
             # --- Award ---
             self.award_search.total_loan_value,
             self.award_search.total_subsidy_cost,
-            self.transaction_search.non_federal_funding_amount.alias("total_non_federal_funding_amount"),
+            self.award_search.non_federal_funding_amount.alias("total_non_federal_funding_amount"),
             # --- self.Transaction ---
             self.transaction_search.fain,
             self.transaction_search.uri,
@@ -418,6 +431,8 @@ class TransactionDownload:
             self.transaction_search.vendor_doing_as_business_n,
             # Recipient Location
             self.transaction_search.legal_entity_zip4,
+            # Amounts
+            self.transaction_search.total_obligated_amount,
             # Additional FPDS Fields
             self.transaction_search.a_76_fair_act_action,
             self.transaction_search.a_76_fair_act_action_desc,

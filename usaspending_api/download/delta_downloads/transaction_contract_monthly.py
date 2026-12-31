@@ -53,7 +53,7 @@ class ContractMixin:
             self.sf.col("parent_award_id").alias("parent_award_id_piid"),
             self.sf.col("referenced_idv_modificatio").alias("parent_award_modification_number"),
             self.sf.col("federal_action_obligation"),
-            self.sf.col("total_obligation").alias("total_dollars_obligated"),
+            self.sf.col("total_obligated_amount").alias("total_dollars_obligated"),
             self.sf.col("total_outlayed_amount_for_overall_award"),
             self.sf.col("base_exercised_options_val").alias("base_and_exercised_options_value"),
             self.sf.col("current_total_value_award").alias("current_total_value_of_award"),
@@ -76,15 +76,15 @@ class ContractMixin:
             self.sf.col("ordering_period_end_date"),
             self.sf.col("solicitation_date"),
             self.sf.col("awarding_agency_code"),
-            self.sf.col("awarding_toptier_agency_name_raw").alias("awarding_agency_name"),
+            self.sf.col("awarding_toptier_agency_name").alias("awarding_agency_name"),
             self.sf.col("awarding_sub_tier_agency_c").alias("awarding_sub_agency_code"),
-            self.sf.col("awarding_subtier_agency_name_raw").alias("awarding_sub_agency_name"),
+            self.sf.col("awarding_subtier_agency_name").alias("awarding_sub_agency_name"),
             self.sf.col("awarding_office_code"),
             self.sf.col("awarding_office_name"),
             self.sf.col("funding_agency_code"),
-            self.sf.col("funding_toptier_agency_name_raw").alias("funding_agency_name"),
+            self.sf.col("funding_toptier_agency_name").alias("funding_agency_name"),
             self.sf.col("funding_sub_tier_agency_co").alias("funding_sub_agency_code"),
-            self.sf.col("funding_subtier_agency_name_raw").alias("funding_sub_agency_name"),
+            self.sf.col("funding_subtier_agency_name").alias("funding_sub_agency_name"),
             self.sf.col("funding_office_code"),
             self.sf.col("funding_office_name"),
             self.sf.col("treasury_accounts_funding_this_award"),
@@ -115,7 +115,7 @@ class ContractMixin:
             self.sf.col("recipient_location_state_fips").alias("prime_award_transaction_recipient_state_fips_code"),
             self.sf.col("recipient_location_state_code").alias("recipient_state_code"),
             self.sf.col("recipient_location_state_name").alias("recipient_state_name"),
-            self.sf.col("legal_entity_zip_last4").alias("recipient_zip_4_code"),
+            self.sf.col("legal_entity_zip4").alias("recipient_zip_4_code"),
             self.sf.col("recipient_location_cd_original").alias("prime_award_transaction_recipient_cd_original"),
             self.sf.col("recipient_location_cd_current").alias("prime_award_transaction_recipient_cd_current"),
             self.sf.col("vendor_phone_number").alias("recipient_phone_number"),
@@ -363,7 +363,7 @@ class ContractMixin:
         return cols
 
     def _build_dataframes(self) -> list[DataFrame | DuckDBSparkDataFrame]:
-        return [self.download_table.filter(self.dynamic_filters).select(*self.select_cols)]
+        return [self._booleans_as_text(self.download_table.filter(self.dynamic_filters).select(*self.select_cols))]
 
 
 class ContractDeltaMonthlyDownload(ContractMixin, AbstractMonthlyDownload):

@@ -74,15 +74,15 @@ class AssistanceMixin:
             self.sf.col("period_of_performance_start_date"),
             self.sf.col("period_of_performance_current_end_date"),
             self.sf.col("awarding_agency_code"),
-            self.sf.col("awarding_toptier_agency_name_raw").alias("awarding_agency_name"),
+            self.sf.col("awarding_toptier_agency_name").alias("awarding_agency_name"),
             self.sf.col("awarding_sub_tier_agency_c").alias("awarding_sub_agency_code"),
-            self.sf.col("awarding_subtier_agency_name_raw").alias("awarding_sub_agency_name"),
+            self.sf.col("awarding_subtier_agency_name").alias("awarding_sub_agency_name"),
             self.sf.col("awarding_office_code"),
             self.sf.col("awarding_office_name"),
             self.sf.col("funding_agency_code"),
-            self.sf.col("funding_toptier_agency_name_raw").alias("funding_agency_name"),
+            self.sf.col("funding_toptier_agency_name").alias("funding_agency_name"),
             self.sf.col("funding_sub_tier_agency_co").alias("funding_sub_agency_code"),
-            self.sf.col("funding_subtier_agency_name_raw").alias("funding_sub_agency_name"),
+            self.sf.col("funding_subtier_agency_name").alias("funding_sub_agency_name"),
             self.sf.col("funding_office_code"),
             self.sf.col("funding_office_name"),
             self.sf.col("treasury_accounts_funding_this_award"),
@@ -174,7 +174,7 @@ class AssistanceMixin:
         return cols
 
     def _build_dataframes(self) -> list[DataFrame | DuckDBSparkDataFrame]:
-        return [self.download_table.filter(self.dynamic_filters).select(*self.select_cols)]
+        return [self._booleans_as_text(self.download_table.filter(self.dynamic_filters).select(*self.select_cols))]
 
 
 class AssistanceDeltaMonthlyDownload(AssistanceMixin, AbstractMonthlyDownload):
